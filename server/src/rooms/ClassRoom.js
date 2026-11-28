@@ -127,6 +127,7 @@ import { STALLS, SHOPS as FOOD_SHOPS, BAG_MAX as FOOD_BAG_MAX, sanitizeFood, res
 import { deviceOf } from '../usage/usage.js';
 import { ask as askLesson, LessonError, MAX_HEARD as LESSON_MAX_HEARD, THANKS as LESSON_THANKS, newRun as newLessonRun, thanksVerdict, sanitizeThanks } from '../game/lesson-talk.js';
 import { grantFirst } from '../game/grants.js';
+import { askTalk, judgeTalk, settleTalk, adjustGift, sanitizeVillagers, blankVillagers, festivalOf, VillagerTalkError, TALK_GAP_MS } from '../game/villager-talk.js';
 const LESSON_ASK_TTL_MS = 30 * 60 * 1000;   // 出した 会話の ターンに 答えられる あいだ
 
 // 学習ログの 1 行 → 保護者レポートの 箱（roblox_events）の quiz。もう 自分で 書いて いる あそび（英検・つり島・宿題・英単語ハウス・復習）と、
@@ -136,7 +137,7 @@ export function quizEventOf(row, lastQid = '') {
   const qid = String(row?.[3] || ''); const mode = String(row?.[4] || '');
   const head = qid.split(':')[0];
   if (!qid || mode === 'chat' || mode === 'speak' || mode === 'conv' || mode === 'conv-free' || mode === 'mission' || mode === 'interview') return null;
-  if (['quick', 'eiken', 'fw', 'hw', 'wh', 'review', 'interview', 'conv', 'mission', 'chat', 'read', 'abc', 'shop'].includes(head)) return null;
+  if (['quick', 'eiken', 'fw', 'hw', 'wh', 'review', 'interview', 'conv', 'mission', 'chat', 'read', 'abc', 'shop', 'vtalk'].includes(head)) return null;
   const parts = qid.split(':');
   const data = { correct: Number(row[6]) === 1, fast: false, retry: qid === lastQid };
   const word = (w) => { if (ENGLISH_WORD.test(String(w || ''))) data.word = String(w); };
@@ -399,6 +400,8 @@ export class ClassRoom extends Room {
     this.onMessage('order:quit', (client) => { const priv = this.priv.get(client.sessionId); if (priv) priv.order = null; });
     this.onMessage('food:eat', (client, msg) => this.onFoodEat(client, msg));
     this.onMessage('food:give', (client, msg) => this.onFoodGive(client, msg));
+    this.onMessage('vtalk:ask', (client, msg) => this.onVillagerAsk(client, msg));
+    this.onMessage('vtalk:answer', (client, msg) => this.onVillagerAnswer(client, msg));
     this.onMessage('home:visit', (client, msg) => this.onHomeVisit(client, msg));
     this.onMessage('park:ride', (client, msg) => this.onParkRide(client, msg));
     this.onMessage('main:leave', (client) => this.onMainLeave(client.sessionId));
@@ -1467,6 +1470,7 @@ export class ClassRoom extends Room {
       tasks: sanitizeTasks(parseJson(record.tasks_json, null)),
       weekHist: sanitizeWeekHist(parseJson(record.week_hist_json, null)),
       thanks: sanitizeThanks(parseJson(record.thanks_json, null)),
+      villagers: sanitizeVillagers(parseJson(record.villagers_json, null)),
       reviewDay: typeof record.review_day === 'string' ? record.review_day : '',
       review: null,
       // Blocks moved out of the room and onto the plaza; a save from before that keeps
@@ -1551,6 +1555,7 @@ export class ClassRoom extends Room {
       recent_json: JSON.stringify(recentForSave(priv.recent)),
       whgift_json: JSON.stringify(priv.whGift || {}),
       thanks_json: JSON.stringify(priv.thanks || {}),
+      villagers_json: JSON.stringify(priv.villagers || blankVillagers()),
       review_day: priv.reviewDay || '',
       // Kept so a teacher's own row is not mistaken for a child's when the family
       // report links are drawn up.
@@ -4289,12 +4294,59 @@ export class ClassRoom extends Room {
     if (!priv) return;
     try {
       const out = giveFood(priv.food, msg?.island, msg?.spot, typeof msg?.id === 'string' ? msg.id : '');
+      // 英語の 反応・にがてな ものは へる・たんじょうびに おめでとうを 言えた 日は 5 ばい（villager-talk.js）。
+      priv.villagers = priv.villagers || blankVillagers();
+      const adj = adjustGift(priv.villagers, priv.food.friends, out.key, out.item.id, out);
+      if (adj.points !== undefined) Object.assign(out, { gained: adj.gained, points: adj.points, hearts: adj.hearts, heartUp: adj.heartUp });
+      out.reaction = adj.reaction; out.birthday = !!adj.birthday;
       this.persist(client.sessionId);
       const pay = foodPayload(priv.food);   // max は ❤ の 数（おなかの max と まぜない）＝ かばんと なかよしの 表だけ のせる
-      client.send('food:gave', { ok: true, key: out.key, id: out.item.id, gained: out.gained, points: out.points, hearts: out.hearts, max: HEARTS_MAX, heartUp: out.heartUp, favourite: out.favourite, left: out.left, bag: pay.bag, friends: pay.friends, friendRules: pay.friendRules });
+      client.send('food:gave', { ok: true, key: out.key, id: out.item.id, gained: out.gained, points: out.points, hearts: out.hearts, max: HEARTS_MAX, heartUp: out.heartUp, favourite: out.favourite, left: out.left, reaction: out.reaction, birthday: out.birthday, bag: pay.bag, friends: pay.friends, friendRules: pay.friendRules });
     } catch (err) {
       if (!(err instanceof FoodError)) throw err;
       client.send('food:give:error', { reason: err.message });
+    }
+  }
+
+  // 住民との まいにちの 会話（villager-talk.js）：住民が 英語で 1 こと → 子どもが 英語で へんじ（えらぶ・マイク）。○ なら 1 日 1 回 ❤ の 点 +1。
+  onVillagerAsk(client, msg) {
+    const priv = this.priv.get(client.sessionId);
+    if (!priv) return;
+    const now = Date.now();
+    if (now - (priv.vtalkAt || 0) < TALK_GAP_MS) { client.send('vtalk:ask', { ok: false, key: msg?.key, error: 'too fast' }); return; }
+    priv.vtalkAt = now;
+    priv.villagers = priv.villagers || blankVillagers();
+    try {
+      const out = askTalk(priv.villagers, priv.food.friends, typeof msg?.key === 'string' ? msg.key : '', priv.name, now);
+      priv.vtalk = out;
+      client.send('vtalk:ask', { ok: true, ...out.ask, festival: festivalOf(now) });
+    } catch (err) {
+      if (!(err instanceof VillagerTalkError)) throw err;
+      client.send('vtalk:ask', { ok: false, key: msg?.key, error: err.message });
+    }
+  }
+
+  onVillagerAnswer(client, msg) {
+    const priv = this.priv.get(client.sessionId);
+    if (!priv) return;
+    const t = priv.vtalk;
+    const now = Date.now();
+    if (!t || t.turn.key !== msg?.key || now - t.turn.at > LESSON_ASK_TTL_MS) { client.send('vtalk:result', { ok: false, key: msg?.key, error: 'not asked' }); return; }
+    if (now - (priv.lastAnswerAt || 0) < config.answerMinIntervalMs) { client.send('vtalk:result', { ok: false, key: msg?.key, error: 'too fast' }); return; }
+    priv.lastAnswerAt = now;
+    try {
+      const said = typeof msg.said === 'string' ? msg.said.slice(0, LESSON_MAX_HEARD) : undefined;
+      const v = judgeTalk(t.turn, t.line, t.opts, priv.name, { c: msg.c, said, level: this.state.eikenLevel });
+      const got = settleTalk(priv.villagers, priv.food.friends, t.turn, t.line, v, now);
+      if (v.correct) priv.vtalk = null;
+      this.appendLearning([new Date(now).toISOString(), this.classCode, priv.name, `vtalk:${t.turn.key}:${t.turn.id}`, said !== undefined ? 'speaking' : 'conv-reply',
+        (said !== undefined ? `said:${v.heard}` : String(msg.c)).slice(0, 80), v.correct ? 1 : 0, 0, client.sessionId]);
+      this.persist(client.sessionId);
+      const pay = foodPayload(priv.food);
+      client.send('vtalk:result', { ok: true, key: t.turn.key, correct: v.correct, close: !!v.close, ...(v.correct ? { pick: v.pick } : {}), ...(said !== undefined ? { heard: v.heard } : {}), ...got, friends: pay.friends, friendRules: pay.friendRules });
+    } catch (err) {
+      if (!(err instanceof VillagerTalkError)) throw err;
+      client.send('vtalk:result', { ok: false, key: msg?.key, error: err.message });
     }
   }
 

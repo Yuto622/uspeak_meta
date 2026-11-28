@@ -13,7 +13,7 @@ import { normalise, distance } from './eiken.js';
 
 export class OrderError extends Error {}
 
-export const ORDER_TTL_MS = 3 * 60_000;   // 注文の 問題は 3 分で きれる（ひらいた まま 放って おいた とき）
+export const ORDER_TTL_MS = 10 * 60_000;  // 注文の 問題は さいごに 答えてから 10 分で きれる（ひらいた まま 放って おいた とき）
 export const PASS_TTL_MS = 10_000;        // 正解から 買いものまでの 券（部屋の 中で すぐ つかう）
 export const QTY_MAX = 3;
 export const NUMBER_WORDS = ['', 'one', 'two', 'three'];
@@ -202,7 +202,7 @@ export function answerOrder(o, { choice, heard } = {}, now = Date.now()) {
     correct = i === o.correct;
     if (!correct) why = o.choices[i].id !== o.id ? 'item' : 'number';
   }
-  if (!correct) o.tries += 1;
+  if (!correct) { o.tries += 1; o.exp = now + ORDER_TTL_MS; }   // まちがえても まだ たのんで いる：のこり時間を のばす
   return { correct, why, mode, tries: o.tries, showJa: o.tries >= 2, answer: o.choices[o.correct].en };
 }
 

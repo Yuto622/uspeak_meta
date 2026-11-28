@@ -23,7 +23,7 @@ export function residentInfo(island, spot) {
   return { key: `${island}:${spot.id}`, name: { en: name, ja: name }, seed: villagerSeed(spot), color: Number(spot.color) || 0xcbbb95, ...(spot.cast ? { cast: spot.cast } : {}) };
 }
 
-export function createNpcSocial({ player, camera, rpg, food, send, toast = () => {}, speak = null, isOnline = () => false, give = null }) {
+export function createNpcSocial({ player, camera, rpg, food, send, toast = () => {}, speak = null, isOnline = () => false, give = null, reply = null }) {
   let pending = null; let pendingTimer = 0; let colors = null;
   const talk = createNpcTalk({
     speak,
@@ -32,6 +32,7 @@ export function createNpcSocial({ player, camera, rpg, food, send, toast = () =>
     onVisit: (who) => visit(who),
     bag: () => food?.state?.bag || [],
     onGive: (who, id) => { try { give?.(who, id); } catch { /* あげられなくても 会話は つづく */ } },
+    reply,
   });
   const home = createNpcHome({
     player, camera, toast,
@@ -89,7 +90,7 @@ export function createNpcSocial({ player, camera, rpg, food, send, toast = () =>
       const info = at?.info || (at?.spot?.id ? residentInfo(at.island, at.spot) : null);
       if (!info || info.key !== m?.key) return;
       // 会話の 中から あげた ときは、その 会話を お礼の ひとことに かえる。
-      setTimeout(() => { openTalk(info, { mode: 'thanks', favourite: !!m.favourite, inHome: home.active }); }, talk.isOpen ? 350 : 900);
+      setTimeout(() => { openTalk(info, { mode: 'thanks', favourite: !!m.favourite, reaction: m.reaction || null, inHome: home.active }); }, talk.isOpen ? 350 : 900);
     } catch { /* お礼が 出なくても あげた ことは かわらない */ }
   }
 

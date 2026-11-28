@@ -2,6 +2,7 @@
 //
 // あつかう データ（会話の 4 たくを 足したら ここの SOURCES に 1 行）：
 //   - client/dist/lesson-data.js … U-Speak島の Emma・Oliver・Luna・Finn と カフェの Mia（部屋が 出して はかる）
+//   - server/src/game/villager-talk.js … 住民との まいにちの へんじ・ハートイベント・たんじょうび・おぼえた ことを 言う
 //   - server/src/game/farm-bank.json … ぼくじょう島の 村の 人との 会話（talk）・おまつり（festival）・たんじょうび（birthday）
 // 落とす もの：(a) 答えと 同じ まちがい、(b) ばかげた・こわれた 英語（"I am a bread." など）、(c) いみ（日本語）が ない、
 // (d) 画面が 日本語を さいしょから 出して いる。ほかに、ぜんぶの データファイルに ばかげた 文が のこって いないかも 見る。
@@ -12,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const L = await import('../../client/dist/lesson-data.js');
+const V = await import('../src/game/villager-talk.js');
 const farmBank = JSON.parse(readFileSync(root + 'server/src/game/farm-bank.json', 'utf8'));
 
 // 1 つの 会話の ターン ＝ { where, says, saysJa, answer:{en,ja}, wrong:[{en,ja}] }
@@ -27,6 +29,15 @@ function turns() {
   for (const r of farmBank.talk) farm(r, 'talk');
   for (const [id, lines] of Object.entries(farmBank.festival)) for (const r of lines) farm(r, `festival ${id}`);
   farm(farmBank.birthday, 'birthday');
+  // 住民との まいにちの へんじ（villager-talk.js）：まいにち・おぼえる 質問（正しい ものは どれも）・おぼえた ことを 言う・ハートイベント・たんじょうび。
+  const vt = (l, where) => {
+    const answers = l.memory ? l.memory.valid : [l.answer];
+    for (const a of answers) out.push({ where: `villager-talk.js ${where}`, says: l.say, saysJa: l.ja, answer: a, wrong: l.wrong, full: true });
+  };
+  for (const l of V.DAILY) vt(l, l.id);
+  for (const [topic, make] of Object.entries({ colour: 'blue', food: 'apples', animal: 'dogs', sport: 'soccer' })) vt(V.REMEMBER_LINES[topic](make), `remember ${topic}`);
+  for (const [h, ev] of Object.entries(V.EVENTS)) { vt(ev, `event ${h}`); for (const l of ev.lines) if (!l.en || !l.ja) out.push({ where: `villager-talk.js event ${h} story`, says: l.en, saysJa: l.ja, answer: {}, wrong: [], full: true }); }
+  vt(V.BIRTHDAY_LINE, 'birthday');
   return out;
 }
 
@@ -75,7 +86,7 @@ test('(a)(b)(c) 会話の 4 たく：まちがいは 答えと ちがう、ば�
 test('(b) ばかげた 文は どの データファイルにも のこって いない', () => {
   const files = [
     ...readdirSync(root + 'client/dist').filter((f) => /\.json$|-data\.js$/.test(f)).map((f) => root + 'client/dist/' + f),
-    ...readdirSync(root + 'server/src/game').filter((f) => /\.json$/.test(f)).map((f) => root + 'server/src/game/' + f),
+    ...readdirSync(root + 'server/src/game').filter((f) => /\.json$/.test(f) || /-talk\.js$/.test(f)).map((f) => root + 'server/src/game/' + f),
   ];
   // 見はりが 本当に 見つけるか（むかしの 文で ためす）。
   const caught = (en) => ABSURD.some(([re]) => re.test(en));
@@ -106,6 +117,10 @@ test('(d) 画面は 日本語を さいしょ かくす（🇯🇵 いみ／2 �
   const game = readFileSync(root + 'client/dist/game.js', 'utf8');
   assert.match(game, /mountTalk\(\$\('#dialog-content'\),item/, 'the island lessons use the hidden-ja screen');
   assert.ok(!/s\[1\]|s\[5\]/.test(game.slice(game.indexOf('async function showStep'), game.indexOf('function complete'))), 'the old always-on ja lines are gone');
+  const ntk = readFileSync(root + 'client/dist/npc-talk.js', 'utf8');
+  assert.match(ntk, /ui\.sub\.hidden = !!main && !state\.meaning;/, 'villager talk hides the Japanese line until 🇯🇵');
+  assert.match(ntk, /state\.meaning = false;/, 'each talk starts hidden');
+  assert.match(ntk, /mountTalk\(ui\.reply/, 'the reply uses the same hidden-ja screen');
   const farm = readFileSync(root + 'client/dist/farm.js', 'utf8');
   const reply = farm.slice(farm.indexOf("if (q.kind === 'reply')"), farm.indexOf("if (q.kind === 'reply')") + 1400);
   assert.match(reply, /data-revealed="\$\{state\.meaning \? 1 : 0\}"/);

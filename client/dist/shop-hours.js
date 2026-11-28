@@ -9,7 +9,17 @@ let skew = 0;
 export function setClockSkew(ms) { skew = Number(ms) || 0; }
 const forced = (() => { try { return new URLSearchParams(location.search).get('hours'); } catch { return null; } })();
 const auto = (() => { try { return !!navigator.webdriver; } catch { return true; } })();
+// 授業中（クラスに 先生が つながって いる 間）は 夜でも あける（設計書 1.4 #2「授業モードの ときは 夜でも 開く」）。
+// net-client.js が 部屋の players（role・connected）を 見て 入れる。きりかわったら 'uspeak:shop-hours' を 出す。
+let classOpen = false;
+export function setClassOpen(on) {
+  const v = !!on; if (v === classOpen) return;
+  classOpen = v;
+  try { dispatchEvent(new CustomEvent('uspeak:shop-hours', { detail: { classOpen: v } })); } catch { /* Node */ }
+}
+export const isClassOpen = () => classOpen;
 export function shopsOpen(now = Date.now() + skew) {
+  if (classOpen) return true;
   if (forced === 'closed') return false;
   if (auto && forced !== '1') return true;
   return phaseAt(now).id !== 'night';

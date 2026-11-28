@@ -490,6 +490,10 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
     if (now !== onIsland) { onIsland = now; send(now ? 'main:enter' : 'main:leave', {}); }
   }, 1000);
 
+  // 開きなおした とき（net-client の welcome）：メインの島の スタート（★・main-world.js の START＝island.arrival）に 立たせる。トーストは 出さない。
+  function atStart() {
+    try { rpg.activate('main', true, true); faceEast(); homeState.homed = true; } catch { /* 検査の にせの 画面 */ }
+  }
   // 検査用：はじめのホームを取り消して、入ったときの場所に戻す（e2e は U-Speak島の上で歩く）。
   function skipHome() {
     close();
@@ -500,5 +504,5 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
     if (player) player.position.set(f.x, f.y, f.z);
   }
 
-  return { open, close, refresh, pick, walkIn, label, goHome, skipHome, get homed() { return homeState.homed; }, get isOpen() { return state.open; }, state };
+  return { open, close, refresh, pick, walkIn, label, goHome, atStart, skipHome, get homed() { return homeState.homed; }, get isOpen() { return state.open; }, state };
 }

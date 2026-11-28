@@ -72,3 +72,24 @@
 @media (max-height:560px) and (orientation:landscape){
   .tc-gift{padding:8px 10px}.tc-get{font-size:28px}.tc-gift-pic{width:84px;height:84px;margin:4px auto}.tc-gift-icon{font-size:40px}.tc-gift-name strong{font-size:22px}
 }
+/* 住民との まいにちの へんじ（npc-talk.js の .ntk-reply）：こい 色の はこの 中。 */
+#ntk .ntk-sub[hidden],#ntk .ntk-line[hidden]{display:none}
+#ntk .ntk-reply[hidden]{display:none}
+#ntk .ntk-reply .tc-head{display:none}
+#ntk .ntk-reply .tc-prompt{background:#ffffff14;margin:4px 0 6px;padding:8px 12px}
+#ntk .ntk-reply .tc-say{color:#fff4d6;font-size:18px}
+#ntk .ntk-reply .tc-ja{color:#e9dcb8}
+#ntk .ntk-reply .tc-hint{color:#e9dcb8;margin:2px 0}
+#ntk .ntk-reply .tc-opt{background:#fff8e6;color:#1b3a2f}
+#ntk .ntk-reply .tc-opt-ja{color:#5d6a57}
+#ntk .ntk-reply .tc-feedback{color:#fff4d6}
+#ntk .ntk-reply .tc-feedback.ng{color:#ffb4a0}
+#ntk .ntk-reply .tc-feedback.ok{color:#a8f0b0}
+#ntk .ntk-mean{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid #ffb06688;background:#ffffff14;color:#fff4d6;font-size:13px;font-weight:700;cursor:pointer}
+#ntk .ntk-mean[aria-pressed="true"]{background:#fff4d6;color:#1b3a2f}
+@media (max-height:560px) and (orientation:landscape){
+  #ntk .ntk-reply .tc{display:block}
+  #ntk .ntk-reply .tc-say{font-size:15px}
+  #ntk .ntk-reply .tc-opts{gap:4px}
+  #ntk .ntk-reply .tc-opt{min-height:36px;padding:4px 10px}
+}

@@ -14,6 +14,8 @@ import { isJa, onLangChange } from './i18n.js';
 import { phaseAt } from './world-clock.js';
 import { seasonNow } from './main-seasons.js';
 import { PERSONALITIES, personalityOf, linesFor, conversation, homeTalk } from './npc-lines.js';
+import { portraitsEnabled, portraitSet } from './npc-portrait.js';   // 【2D の 立ち絵】?portraits=1 の ときだけ（npc-portrait.js）
+import { mountTalk } from './talk-choice.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const L = (en, ja) => (isJa() ? ja : en);
@@ -87,6 +89,7 @@ export function portraitModel({ color, seed }, kind = 'smile') {
 
 const shots = new Map();      // seed|color → Promise<{ smile: url, … } | null>
 export function portraitShots(who) {
+  if (portraitsEnabled()) return Promise.resolve(portraitSet(who));   // 【2D の 立ち絵】ひょうじょう 8 まい（SVG）
   // 島の キャラクター（spot.cast。いまは ゆぴちゃん だけ）は その 子の 絵（yupi.js）。
   if (who?.cast === 'yupi') return import('./yupi.js').then((m) => m.yupiPortraits()).catch(() => null);
   const id = `${who.seed}|${who.color}`;
@@ -100,7 +103,8 @@ export function portraitShots(who) {
 }
 
 // ---- 画面 ---------------------------------------------------------------------------------
-export function createNpcTalk({ speak = null, friends = () => ({}), rules = () => ({ max: 10, per: 3, perDay: 3, invite: 3 }), onVisit = null, onClose = null, bag = () => [], onGive = null } = {}) {
+// reply：住民への へんじ（net-client の villagerTalk：{ online, ask(key), answer(key, {c|said, m}) }）。ない・オフラインなら いままでの 会話だけ。
+export function createNpcTalk({ speak = null, friends = () => ({}), rules = () => ({ max: 10, per: 3, perDay: 3, invite: 3 }), onVisit = null, onClose = null, bag = () => [], onGive = null, reply = null } = {}) {
   const state = { open: false, who: null, lines: [], at: 0, variant: 'talk', choice: false, pics: null, sig: '' };
   const turns = new Map();     // key → 話した 回数（この ページの 間だけ）
   let el = null; let ui = null;
@@ -108,6 +112,7 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
   try {
     el = document.createElement('div');
     el.id = 'ntk'; el.hidden = true; el.setAttribute('translate', 'no');
+    if (portraitsEnabled()) el.classList.add('ntk-2d');   // 【2D の 立ち絵】クリームの はこ・木の わく（npc-portrait.css）
     el.innerHTML = `<div class="ntk-portrait" aria-hidden="true"><div class="ntk-frame"><span class="ntk-emoji"></span><img alt="" decoding="async" hidden></div><b class="ntk-badge"></b></div>
       <div class="ntk-box" role="dialog" aria-live="polite">
         <div class="ntk-tab"><span class="ntk-chip" aria-hidden="true"><img alt="" hidden></span><b class="ntk-name"></b><small class="ntk-kind"></small></div>
@@ -115,6 +120,7 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
         <div class="ntk-hearts"></div>
         <p class="ntk-line"></p>
         <p class="ntk-sub"></p>
+        <div class="ntk-reply" hidden></div>
         <div class="ntk-gift" hidden></div>
         <div class="ntk-acts"></div>
       </div>`;
@@ -122,10 +128,10 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
     ui = {
       frame: el.querySelector('.ntk-frame'), img: el.querySelector('.ntk-frame img'), emoji: el.querySelector('.ntk-emoji'), badge: el.querySelector('.ntk-badge'),
       chip: el.querySelector('.ntk-chip img'), name: el.querySelector('.ntk-name'), kind: el.querySelector('.ntk-kind'), hearts: el.querySelector('.ntk-hearts'),
-      line: el.querySelector('.ntk-line'), sub: el.querySelector('.ntk-sub'), acts: el.querySelector('.ntk-acts'), gift: el.querySelector('.ntk-gift'), box: el.querySelector('.ntk-box'),
+      line: el.querySelector('.ntk-line'), sub: el.querySelector('.ntk-sub'), reply: el.querySelector('.ntk-reply'), acts: el.querySelector('.ntk-acts'), gift: el.querySelector('.ntk-gift'), box: el.querySelector('.ntk-box'),
     };
     el.querySelector('.ntk-close').addEventListener('click', (e) => { e.stopPropagation(); close(); });
-    ui.box.addEventListener('click', (e) => { if (e.target?.closest?.('button')) return; advance(); });
+    ui.box.addEventListener('click', (e) => { if (e.target?.closest?.('button') || e.target?.closest?.('.ntk-reply')) return; advance(); });
     el.querySelector('.ntk-portrait').addEventListener('click', () => advance());
     for (const ev of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(ev, (e) => e.stopPropagation());
     // キーは 世界に 流さない（スペースで とぶ・E で 家に 入る を ふせぐ）。
@@ -161,7 +167,7 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
   function setFace(mood) {
     if (!ui) return;
     const face = FACE_OF[mood] || 'smile';
-    const url = state.pics?.[face] || state.pics?.smile || '';
+    const url = state.pics?.[mood] || state.pics?.[face] || state.pics?.smile || '';   // 【2D の 立ち絵】love・sad・angry にも 絵が ある
     ui.emoji.textContent = EMOJI[mood] || EMOJI.smile;
     if (url) { if (ui.img.getAttribute('src') !== url) ui.img.src = url; ui.img.hidden = false; ui.emoji.hidden = true; }
     else { ui.img.hidden = true; ui.emoji.hidden = false; }
@@ -183,12 +189,37 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
     ui.kind.textContent = p ? `${p.icon} ${isJa() ? p.ja : p.en}` : '';
     ui.hearts.innerHTML = heartsHtml(who.key);
     // 英語が 主役（大きく）・日本語は 小さく 下に。どちらの 言語の 画面でも 同じ（英語を 学ぶ ための 会話）。
+    // 日本語は さいしょ かくす（🇯🇵 いみ で 出す）。英語を よむ ための 会話。
     const main = line.en; const sub = line.ja;
     ui.line.textContent = main || sub || ''; ui.line.lang = main ? 'en' : 'ja';
     ui.sub.textContent = main ? sub || '' : ''; ui.sub.lang = 'ja';
+    ui.sub.hidden = !!main && !state.meaning;
     setFace(line.mood);
     const last = state.at >= state.lines.length - 1;
+    // へんじの 行：talk-choice.js（えらぶ／🎤・まちがい 2 回で いみ）を はこの 中に。きめるのは 部屋。
+    const replying = !!line.reply && !state.answered;
+    ui.line.hidden = replying; if (replying) ui.sub.hidden = true;
+    ui.reply.hidden = !replying;
+    if (replying) {
+      if (state.mounted !== line) {
+        state.mounted = line;
+        const ask = line.reply; const key = who.key; let ctl = null;
+        ctl = mountTalk(ui.reply, { who: '', tag: '', say: ask.say, ja: ask.ja, options: ask.options }, {
+          speak, micAllowed: !!reply?.online,
+          onPick: async (i) => { const r = await reply.answer(key, { c: i, ...(ctl?.peeked ? { m: 1 } : {}) }); if (r?.ok && r.correct) state.result = r; return r?.ok ? { correct: !!r.correct } : { error: true }; },
+          onSaid: async (text) => { const r = await reply.answer(key, { said: text, ...(ctl?.peeked ? { m: 1 } : {}) }); if (r?.ok && r.correct) state.result = r; return r?.ok ? { correct: !!r.correct, close: !!r.close, pick: r.pick } : { error: true }; },
+          onDone: (o, slot) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'ntk-next'; b.innerHTML = `${L('Next', 'つぎへ')} <i>▼</i>`;
+            b.onclick = (e) => { e.stopPropagation(); afterReply(who, state.result); };
+            slot.appendChild(b);
+          },
+        });
+      }
+    } else if (ui.reply.childElementCount) { ui.reply.innerHTML = ''; state.mounted = null; }
     let acts = `<button type="button" class="ntk-say" aria-label="${L('Listen', 'きく')}">🔊</button>`;
+    if (!replying && main && sub) acts += `<button type="button" class="ntk-mean" aria-pressed="${state.meaning ? 'true' : 'false'}">🇯🇵 ${L('Meaning', 'いみ')}</button>`;
+    if (replying) { ui.acts.innerHTML = ''; ui.gift.hidden = true; if (state.spoken !== line) { state.spoken = line; sayLine(); } return; }
+    if (last && info0(state).practice) acts += `<button type="button" class="ntk-go" data-do="practice">📘 ${L('Practice again', 'もう いちど れんしゅう')}</button>`;
     if (state.choice && last) {
       acts += `<button type="button" class="ntk-go" data-do="visit">🏠 ${L('Visit', 'おじゃまする')}</button><button type="button" class="ntk-later" data-do="later">${L('Later', 'また こんど')}</button>`;
     } else {
@@ -210,6 +241,8 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
       };
     } else ui.gift.innerHTML = '';
     ui.acts.querySelector('.ntk-say').onclick = (e) => { e.stopPropagation(); sayLine(); };
+    const mean = ui.acts.querySelector('.ntk-mean');
+    if (mean) mean.onclick = (e) => { e.stopPropagation(); state.meaning = !state.meaning; paint(); };
     // 行が かわったら 自動で 読み上げる（🔊 を おさなくても 流れる。同じ 行の 描きなおしでは 読まない）。
     if (state.spoken !== line) { state.spoken = line; sayLine(); }
     for (const b of ui.acts.querySelectorAll('[data-do]')) b.onclick = (e) => { e.stopPropagation(); act(b.dataset.do); };
@@ -226,10 +259,28 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
       return;
     }
     if (what === 'visit') { close(); try { onVisit?.(who); } catch { /* いえが なくても 会話は とじる */ } }
+    if (what === 'practice') { const fn = info0(state).practice; close(); try { fn?.(); } catch { /* */ } }
+  }
+  function info0(st) { return st.info || {}; }
+
+  // へんじが ○ だった あと：住民の ひとこと（❤・おぼえた・たんじょうび）。
+  function afterReply(who, r) {
+    if (!state.open || state.who !== who) return;
+    state.answered = true;
+    const say = [];
+    if (r?.birthday) say.push({ en: 'Thank you! Do you have a present for me? 🎁', ja: 'ありがとう！ プレゼント ある？ 🎁', mood: 'love' });
+    else if (r?.event) say.push({ en: 'Thank you, my friend!', ja: 'ありがとう、ともだち！', mood: 'love' });
+    else if (r?.remembered) say.push({ en: `OK! You like ${r.remembered.value}. I’ll remember!`, ja: `${r.remembered.value} が すき なんだね。 おぼえて おくね！`, mood: 'happy' });
+    else say.push({ en: 'That’s right! I like talking with you.', ja: 'そう そう！ きみと はなすのは たのしいな。', mood: 'happy' });
+    if (r?.gained > 0) say[0] = { ...say[0], en: `${say[0].en} ❤`, ja: `${say[0].ja} ❤` };
+    state.lines = state.lines.slice(0, state.at + 1).concat(say);
+    state.at += 1;
+    paint();
   }
 
   function advance() {
     if (!state.open) return;
+    if (state.lines[state.at]?.reply && !state.answered) return;   // へんじを するまで すすまない（✕ で とじる のは いつでも）
     if (state.at < state.lines.length - 1) { state.at += 1; paint(); return; }
     if (state.choice) return;                       // えらぶまで とじない（✕ か Esc は いつでも）
     close();
@@ -253,7 +304,8 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
       const turn = turns.get(who.key) || 0;
       const set = linesFor({ personality: who.personality, hearts, phase, season, favouriteKnown: !!info.favourite });
       let lines;
-      if (mode === 'thanks') lines = [info.favourite ? set.favourite : set.thanks];
+      if (mode === 'thanks' && info.reaction?.en) lines = [{ en: info.reaction.en, ja: info.reaction.ja, mood: info.reaction.kind === 'love' ? 'love' : info.reaction.kind === 'dislike' ? 'shy' : 'happy' }];
+      else if (mode === 'thanks') lines = [info.favourite ? set.favourite : set.thanks];
       else if (mode === 'welcome') lines = [set.welcome];
       else if (mode === 'home') { lines = homeTalk({ personality: who.personality, turn, hearts }); turns.set(who.key, turn + 1); }
       else { lines = conversation({ personality: who.personality, hearts, phase, season, turn, extra: who.lines }); turns.set(who.key, turn + 1); }
@@ -264,11 +316,23 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
         lines = lines.concat([set.invite]); state.choice = true; markInvited(who.key);
       }
       state.who = who; state.lines = lines; state.at = 0; state.pics = null; state.open = true;
+      state.info = info; state.meaning = false; state.answered = false; state.result = null; state.mounted = null;
+      // まいにちの へんじ：部屋に 1 こと たずねて、あいさつの あとに ならべる（つながって いない・いえの 中・さそいの ときは いままで どおり）。
+      if (mode === 'talk' && state.variant !== 'home' && !state.choice && reply?.online && !info.noReply) {
+        const mine0 = who; const greet = lines.slice(0, 1);
+        reply.ask(who.key).then((ask) => {
+          if (!state.open || state.who !== mine0 || !ask?.ok) return;
+          const fest = ask.festival?.today && ask.festival.en ? [{ en: ask.festival.en, ja: ask.festival.ja, mood: 'happy' }] : [];   // ひろばの ステージの おまつりの しらせ
+          state.lines = greet.concat(fest, (ask.lines || []).map((l) => ({ ...l, mood: 'smile' })), [{ en: ask.say, ja: ask.ja, mood: ask.kind === 'birthday' ? 'happy' : ask.kind === 'event' ? 'love' : 'smile', reply: ask }]);
+          if (state.at >= state.lines.length) state.at = state.lines.length - 1;
+          paint();
+        }).catch(() => {});
+      }
       el.hidden = false;
       document.body.dataset.npcTalk = state.variant;
       paint();
       const mine = who;
-      portraitShots(who).then((pics) => { if (state.open && state.who === mine && pics) { state.pics = pics; setFace((state.lines[state.at] || {}).mood); } }).catch(() => {});
+      portraitShots({ ...who, cast: info.cast }).then((pics) => { if (state.open && state.who === mine && pics) { state.pics = pics; setFace((state.lines[state.at] || {}).mood); } }).catch(() => {});
       return true;
     } catch (err) { try { console.warn('[npc-talk] ひらけない', err); } catch { /* */ } close(); return false; }
   }

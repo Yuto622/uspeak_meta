@@ -1,0 +1,91 @@
+/* 住民の 会話の 2D の 立ち絵（npc-portrait.js）と クリームの ことばの はこ。#ntk.ntk-2d の ときだけ（?portraits=1）。
+   見本：設計書 2.3（右に 胸から 上の 絵が はこに 少し かさなる・左上に なまえの 札と ハート・クリームの はこに 木の わく）。
+   うごかすのは transform と opacity だけ。字は 11px 以上・おす ところは 34px 以上。 */
+#ntk.ntk-2d { --wood: #b9874f; --wood-d: #8a5f32; --wood-l: #d9b07a; --cream: #fff8e6; --cream-2: #fbeed2; --ink: #2f2418; --ink-2: #6a5642; }
+
+/* ---- 立ち絵（右・はこの うしろ）---- */
+#ntk.ntk-2d .ntk-portrait { right: max(22px, 6vw); bottom: 158px; height: min(58vh, 480px); aspect-ratio: 400 / 460; transform: none; animation: ntk2-in .3s ease-out both; }
+#ntk.ntk-2d .ntk-frame { border: 0; border-radius: 0; box-shadow: none; background: none; overflow: visible; place-items: end center; }
+#ntk.ntk-2d .ntk-frame img { object-fit: contain; object-position: 50% 100%; }
+#ntk.ntk-2d .ntk-badge { display: none; }
+#ntk.ntk-2d .ntk-emoji { align-self: center; }
+@keyframes ntk2-in { from { transform: translateY(22px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* ひょうじょうが かわった とき 少し はねる（npc-talk.js の setFace が .pop を つけなおす バッジの かわり） */
+#ntk.ntk-2d .ntk-frame img { transition: transform .18s ease-out; }
+
+/* ---- ことばの はこ：クリーム＋木の わく・四すみの くぎ ---- */
+#ntk.ntk-2d .ntk-box { left: max(16px, 5vw); right: max(16px, 5vw); width: auto; max-width: 1400px; bottom: 26px; min-height: 150px; padding: 30px 26px 14px;
+  border-radius: 20px; color: var(--ink); cursor: pointer;
+  background:
+    radial-gradient(circle at 14px 14px, var(--wood-d) 0 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 14px) 14px, var(--wood-d) 0 3.5px, transparent 4.5px),
+    radial-gradient(circle at 14px calc(100% - 14px), var(--wood-d) 0 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), var(--wood-d) 0 3.5px, transparent 4.5px),
+    linear-gradient(180deg, var(--cream) 0%, var(--cream-2) 100%);
+  border: 5px solid var(--wood);
+  box-shadow: 0 0 0 2px var(--wood-d), inset 0 0 0 2px var(--wood-l), inset 0 0 0 5px var(--cream), inset 0 0 0 6.5px #e9cf9e, 0 12px 28px #0006; }
+/* なまえの 札（左上・こい 緑）。ハートの 色で 仲よし度（0＝はいいろ・1〜3＝きいろ・4〜6＝オレンジ・7〜9＝ピンク・10＝あか） */
+#ntk.ntk-2d .ntk-tab { left: 22px; top: -22px; height: 40px; padding: 0 16px 0 12px; gap: 8px; background: linear-gradient(180deg, #2c5a48, #1b3a2f); color: #fff8e6;
+  border: 3px solid var(--cream); box-shadow: 0 0 0 2px var(--wood-d), 0 4px 10px #0005; border-radius: 12px; }
+#ntk.ntk-2d .ntk-tab::before { content: '♥'; font-size: 22px; line-height: 1; color: #b9b0a2; text-shadow: 0 1px 0 #0004; }
+#ntk.ntk-2d .ntk-box:has(.ntk-h:is([aria-label^="1 "], [aria-label^="2 "], [aria-label^="3 "])) .ntk-tab::before { color: #ffd23c; }
+#ntk.ntk-2d .ntk-box:has(.ntk-h:is([aria-label^="4 "], [aria-label^="5 "], [aria-label^="6 "])) .ntk-tab::before { color: #ff9a3c; }
+#ntk.ntk-2d .ntk-box:has(.ntk-h:is([aria-label^="7 "], [aria-label^="8 "], [aria-label^="9 "])) .ntk-tab::before { color: #ff6f9c; }
+#ntk.ntk-2d .ntk-box:has(.ntk-h[aria-label^="10 "]) .ntk-tab::before { color: #ff3b5c; }
+#ntk.ntk-2d .ntk-name { font-size: 17px; letter-spacing: .02em; }
+#ntk.ntk-2d .ntk-kind { background: #fff8e6; color: #1b3a2f; }
+#ntk.ntk-2d .ntk-close { background: #f1dfbd; color: var(--ink); box-shadow: inset 0 0 0 2px #dcc196; }
+#ntk.ntk-2d .ntk-close:hover { background: #ead2a6; }
+#ntk.ntk-2d .ntk-hearts { margin: 0 44px 4px 0; }
+#ntk.ntk-2d .ntk-h { font-size: 15px; }
+#ntk.ntk-2d .ntk-h b { color: #ff5d8f; }
+#ntk.ntk-2d .ntk-h i { color: #d8c6a6; }
+#ntk.ntk-2d .ntk-fav { color: #2f8f5b; }
+#ntk.ntk-2d .ntk-line { color: var(--ink); font-size: 22px; }
+/* 日本語（ふりがなが 入っても 行が かさならない 高さ） */
+#ntk.ntk-2d .ntk-sub { color: var(--ink-2); line-height: 1.9; }
+#ntk.ntk-2d .ntk-sub rt, #ntk.ntk-2d .ntk-line rt { font-size: 11px; color: var(--ink-2); }
+#ntk.ntk-2d .ntk-gift-cap { color: #c2571a; }
+#ntk.ntk-2d .ntk-food { background: #fff; color: var(--ink); border-color: #e2c48f; }
+#ntk.ntk-2d .ntk-food small { color: #2f8f5b; }
+#ntk.ntk-2d .ntk-say { background: #f1dfbd; color: var(--ink); }
+#ntk.ntk-2d .ntk-next { background: #1b3a2f; color: #fff8e6; box-shadow: 0 3px 0 #0e221b; }
+#ntk.ntk-2d .ntk-next i { color: #ffb066; }
+#ntk.ntk-2d .ntk-later { background: #f1dfbd; color: var(--ink); }
+#ntk.ntk-2d .ntk-mean { background: #fff; color: var(--ink); border-color: #e2c48f; }
+#ntk.ntk-2d .ntk-mean[aria-pressed="true"] { background: #1b3a2f; color: #fff8e6; }
+/* へんじ（talk-choice.js）も クリームの 上で 読める 色に */
+#ntk.ntk-2d .ntk-reply .tc-prompt { background: #fff; box-shadow: inset 0 0 0 2px #ecd8b2; }
+#ntk.ntk-2d .ntk-reply .tc-say { color: var(--ink); }
+#ntk.ntk-2d .ntk-reply .tc-ja, #ntk.ntk-2d .ntk-reply .tc-hint, #ntk.ntk-2d .ntk-reply .tc-feedback { color: var(--ink-2); }
+#ntk.ntk-2d .ntk-reply .tc-opt { background: #fff; color: #1b3a2f; box-shadow: inset 0 0 0 2px #2f8f5b66; }
+#ntk.ntk-2d .ntk-reply .tc-feedback.ok { color: #2f8f5b; }
+#ntk.ntk-2d .ntk-reply .tc-feedback.ng { color: #c2571a; }
+/* いえの 中：立ち絵は 出さない（へやを 見せる）。はこは 小さく */
+#ntk.ntk-2d[data-variant="home"] .ntk-box { right: auto; width: min(600px, 62vw); }
+
+/* ---- はばの せまい 画面 ---- */
+@media (max-width: 900px) {
+  #ntk.ntk-2d .ntk-box { left: 12px; right: 12px; width: auto; }
+  #ntk.ntk-2d .ntk-portrait { right: 14px; height: min(50vh, 44vw); bottom: 150px; }
+  #ntk.ntk-2d .ntk-line { font-size: 19px; }
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  #ntk.ntk-2d .ntk-box, #ntk.ntk-2d[data-variant="home"] .ntk-box { left: 10px; right: 10px; width: auto; bottom: 14px; }
+  #ntk.ntk-2d .ntk-portrait { right: 8px; bottom: 150px; top: auto; height: 40vh; }
+}
+/* 横もちの スマホ（844×390）：立ち絵は 右に 高さの 62%・はこは 下に 横いっぱい（立ち絵の むねに かさなる） */
+@media (max-height: 560px) {
+  #ntk.ntk-2d .ntk-portrait { right: 16px; bottom: 122px; height: 62vh; }
+  #ntk.ntk-2d .ntk-hearts { display: none; }   /* 仲よし度は 札の ハートの 色で（高さが たりない） */
+  #ntk.ntk-2d .ntk-box, #ntk.ntk-2d[data-variant="home"] .ntk-box { left: 12px; right: 12px; bottom: 8px; width: auto; min-height: 0; padding: 22px 16px 8px; border-width: 4px; border-radius: 16px; }
+  #ntk.ntk-2d[data-variant="home"] .ntk-box { right: auto; width: min(520px, 62vw); }
+  #ntk.ntk-2d .ntk-tab { height: 34px; top: -18px; left: 14px; padding: 0 12px 0 9px; }
+  #ntk.ntk-2d .ntk-tab::before { font-size: 18px; }
+  #ntk.ntk-2d .ntk-name { font-size: 14px; }
+  #ntk.ntk-2d .ntk-line { font-size: 16px; }
+  #ntk.ntk-2d .ntk-sub { line-height: 1.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ntk.ntk-2d .ntk-portrait { animation: none; }
+}

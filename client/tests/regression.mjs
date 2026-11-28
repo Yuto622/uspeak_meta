@@ -930,3 +930,35 @@ for(const [hub,mod,near,unwrap,least=3] of [['school','school','schoolNearby'],[
  if (bad.length) { console.error(`FAIL: ${bad.join('\n  ')}`); process.exit(1); }
  console.log(`PASS: 会話の 4 たく — ${all.length} 人・${turns} ターン、まちがいは 答えと ちがう 完全な 文・訳つき、なまえは 安全に 入る、日本語は さいしょ かくれる。`);
 }
+
+// 2026-11：授業中（先生が つながって いる 間）は 夜でも お店が あく（設計書 1.4 #2・shop-hours.js の setClassOpen）／
+// 住民の 2D の 立ち絵（npc-portrait.js）は ぜんいん × ぜんぶの ひょうじょうが 正しい SVG に なる。
+{
+ const bad = [];
+ const H = await import('../dist/shop-hours.js');
+ const nightAt = (() => { for (let t = 0; t < 900e3; t += 5e3) { const now = 1.7e12 + t; if (H.isNight(now)) return now; } return null; })();
+ if (nightAt == null) bad.push('夜の 時こくが 見つからない');
+ else {
+   // 自動の 検査（navigator.webdriver が ない Node では auto＝false）では 夜は しまる
+   const before = H.shopsOpen(nightAt);
+   H.setClassOpen(true);
+   if (!H.shopsOpen(nightAt) || !H.isClassOpen()) bad.push('先生が いる 間は 夜でも あく');
+   if (H.opensIn(nightAt) !== 0) bad.push('授業中は opensIn が 0');
+   H.setClassOpen(false);
+   if (H.shopsOpen(nightAt) !== before) bad.push('先生が でたら もとに もどる');
+ }
+ const P = await import('../dist/npc-portrait.js');
+ const casts = ['yupi', 'willow', 'school', 'mini'];
+ const whos = [...Object.keys(P.LOOKS).map((p, i) => ({ seed: `p${i}`, color: 0x3d6fb0, personality: p })), ...casts.map((c) => ({ cast: c, seed: c })), ...Array.from({ length: 60 }, (_, i) => ({ seed: `villager:${i}`, color: 0x40a080 + i * 7919 }))];
+ let n = 0;
+ for (const w of whos) for (const m of P.PORTRAIT_MOODS) {
+   const svg = P.renderPortrait(P.portraitSpec(w), m); n += 1;
+   if (!svg.startsWith('<svg') || /NaN|undefined/.test(svg)) { bad.push(`${JSON.stringify(w)} ${m}: こわれた SVG`); continue; }
+   for (const tag of svg.match(/<[a-zA-Z][^>]*>/g)) { const names = [...tag.matchAll(/\s([a-zA-Z:-]+)=/g)].map((x) => x[1]); if (new Set(names).size !== names.length) { bad.push(`${m}: 属性が 2 つ ${tag.slice(0, 60)}`); break; } }
+ }
+ const a = P.portraitSet({ seed: 'x', color: 1 }), b2 = P.portraitSet({ seed: 'x', color: 1 });
+ if (!a || a.smile !== b2.smile || a.smile === a.happy) bad.push('portraitSet：同じ 人は 同じ 絵・ひょうじょうで ちがう 絵');
+ if (P.PORTRAITS_ON !== false) bad.push('2D の 立ち絵は 持ち主が 見るまで 本番で 出さない（PORTRAITS_ON = false）');
+ if (bad.length) { console.error(`FAIL: ${bad.join('\n  ')}`); process.exit(1); }
+ console.log(`PASS: 授業中は 夜でも お店が あく・2D の 立ち絵 ${n} まい（${whos.length} 人 × ${P.PORTRAIT_MOODS.length}）が 正しい SVG。`);
+}

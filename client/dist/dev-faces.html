@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>U-Speak 住民の 顔（2D の 立ち絵・見本）</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="talk-choice.css">
+<link rel="stylesheet" href="npc-talk.css">
+<link rel="stylesheet" href="npc-portrait.css">
+<style>
+  :root { color-scheme: light; }
+  html, body { overflow: auto !important; height: auto !important; }
+  body.gallery { margin: 0; background: #fbf4e4; color: #2f2418; font-family: "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif; position: static !important; }
+  .gallery h1 { margin: 0; padding: 26px 30px 2px; font-size: 28px; color: #1b3a2f; letter-spacing: .03em; }
+  .gallery h1 small { font-size: 14px; color: #e27a2d; font-weight: 700; margin-left: 12px; }
+  .gallery .lead { padding: 4px 30px 10px; font-size: 14px; line-height: 1.7; color: #5a4a3a; max-width: 1100px; }
+  .gallery h2 { margin: 26px 30px 10px; font-size: 20px; color: #1b3a2f; border-bottom: 3px solid #e27a2d; padding-bottom: 6px; display: flex; align-items: baseline; gap: 12px; }
+  .gallery h2 small { font-size: 13px; color: #6a5642; font-weight: 600; }
+  .gallery .moods { display: grid; grid-template-columns: 210px repeat(8, 1fr); gap: 0; padding: 0 30px; position: sticky; top: 0; background: #fbf4e4ee; z-index: 2; }
+  .gallery .moods span { text-align: center; font-size: 12px; font-weight: 800; color: #1b3a2f; padding: 6px 0; }
+  .gallery .moods span i { display: block; font-style: normal; font-size: 11px; color: #8a7258; font-weight: 600; }
+  .gallery .row { display: grid; grid-template-columns: 210px repeat(8, 1fr); align-items: end; padding: 4px 30px; border-bottom: 1px solid #ecdcbc; }
+  .gallery .row:nth-child(even) { background: #f6ead0; }
+  .gallery .who { align-self: center; padding-right: 10px; }
+  .gallery .who b { display: block; font-size: 17px; color: #1b3a2f; }
+  .gallery .who small { display: block; font-size: 12px; color: #6a5642; line-height: 1.5; }
+  .gallery .who .chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; }
+  .gallery .row img { width: 100%; aspect-ratio: 400/460; display: block; }
+  .gallery .big .row img { max-width: 220px; margin: 0 auto; }
+  .gallery .mocks { display: flex; flex-wrap: wrap; gap: 18px; padding: 0 30px 20px; }
+  .gallery .mock { border-radius: 14px; overflow: hidden; box-shadow: 0 6px 20px #0003; background: #000; }
+  .gallery .mock iframe { border: 0; display: block; transform-origin: 0 0; }
+  .gallery .mock p { margin: 0; padding: 6px 10px; font-size: 12px; background: #1b3a2f; color: #fff8e6; }
+  .gallery .count { padding: 0 30px; font-size: 13px; color: #6a5642; }
+  /* 見本の 1 まい（?mock=…）：島の 代わりの けしき */
+  body.mockpage { margin: 0; height: 100vh; overflow: hidden; background:
+    radial-gradient(ellipse 60% 30% at 30% 70%, #7cc36a 0 60%, transparent 61%),
+    repeating-linear-gradient(90deg, #e9dcc0 0 54px, #e2d2b2 54px 108px),
+    #e9dcc0; }
+  body.mockpage::before { content: ''; position: fixed; inset: 0 0 58% 0; background: linear-gradient(#9fd4ee, #cdeaf5); }
+  body.mockpage::after { content: ''; position: fixed; left: 8%; bottom: 46%; width: 34%; height: 22%; background: linear-gradient(#c9784a, #a8613a); border-radius: 10px 10px 0 0; box-shadow: 0 -40px 0 -6px #8b3f2a; }
+</style>
+</head>
+<body>
+<script type="module">
+import { portraitSpec, portraitUrl, PORTRAIT_MOODS, MOOD_LABEL, LOOKS } from './npc-portrait.js';
+import { villagerSeed } from './villager.js';
+import { PERSONALITIES, personalityOf } from './npc-lines.js';
+import { PLAZA_NPCS } from './plaza-npcs.js';
+import { WILLOW_LESSONS } from './lesson-data.js';
+
+const q = new URLSearchParams(location.search);
+const hex = (c) => `#${(Number(c) >>> 0 & 0xffffff).toString(16).padStart(6, '0')}`;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---- だれが 会話の はこに 出るか（ぜんいん）---------------------------------------------
+const ISLAND_FILES = { main: 'main_island.json', farm: 'farm.json', land: 'land.json', fishworld: 'fishworld.json', school: 'school.json', arena: 'arena.json', talk: 'talk.json', town: 'town.json', ride: 'vehicles.json', wear: 'wardrobe.json', pet: 'pets.json', homework: 'homework.json', reading: 'reading.json', abc: 'abc-island.json', mini: 'minigames.json', errand: 'missions.json', eiken: 'eiken.json' };
+const ISLAND_JA = { main: 'メインの島', farm: 'ぼくじょう島', land: '土地島', fishworld: 'つり島', school: 'ことばの学校島', arena: 'えいごアリーナ島', talk: 'みんなで はなす しま', town: 'まちづくり島', ride: 'のりもの島', wear: 'きせかえ島', pet: 'ペット島', homework: 'しゅくだい島', reading: 'よみもの島', abc: 'ABC の 島', mini: 'ミニゲーム島', errand: 'おつかい島', eiken: '英検の 島' };
+function spotsOf(node, out = []) {
+  if (Array.isArray(node)) { for (const n of node) spotsOf(n, out); return out; }
+  if (node && typeof node === 'object') {
+    if (typeof node.character === 'string' && node.character && node.id) out.push(node);
+    for (const v of Object.values(node)) if (v && typeof v === 'object') spotsOf(v, out);
+  }
+  return out;
+}
+async function everyone() {
+  const groups = [];
+  groups.push({ title: 'ひろばの 人（歩く 8 人・お店の 6 人）', list: PLAZA_NPCS.map((n) => ({ name: n.name.en, sub: n.name.ja + (n.stall ? ' · お店の 人' : ' · 歩く 人'), seed: n.id, color: n.color, personality: n.personality })) });
+  groups.push({ title: 'U-Speak島の レッスンの 人', list: WILLOW_LESSONS.map((l) => ({ name: l.name, sub: l.place, seed: `${l.name}:${l.x}`, color: l.color })) });
+  for (const [id, file] of Object.entries(ISLAND_FILES)) {
+    let data = null; try { data = await (await fetch(file)).json(); } catch { continue; }
+    const seen = new Set(); const list = [];
+    for (const s of spotsOf(data)) {
+      const seed = villagerSeed(s); if (seen.has(seed)) continue; seen.add(seed);
+      list.push({ name: s.character, sub: (s.label?.ja || s.name?.ja || s.name || s.kind || '') + (s.cast ? ' · キャラクター' : ''), seed, color: Number(s.color) || 0xcbbb95, cast: s.cast || null });
+    }
+    if (list.length) groups.push({ title: `${ISLAND_JA[id] || id} の 住民`, list });
+  }
+  return groups;
+}
+
+const PCOL = { cheerful: '#e58a1f', relaxed: '#4f9a5c', shy: '#c4588a', bookish: '#3d6fc4', foodie: '#b0602a', stylish: '#8a55d6', earnest: '#2a8f8c', playful: '#7fae2a' };
+function rowHtml(w) {
+  const spec = portraitSpec(w); const p = spec.personality; const P = PERSONALITIES[p];
+  const imgs = PORTRAIT_MOODS.map((m) => `<img loading="lazy" alt="${esc(w.name)} ${m}" src="${portraitUrl(w, m)}">`).join('');
+  return `<div class="row"><div class="who"><b>${esc(w.name)}</b><small>${esc(w.sub || '')}</small><span class="chip" style="background:${PCOL[p] || '#888'}">${P ? `${P.icon} ${P.ja}・${P.en}` : p}</span></div>${imgs}</div>`;
+}
+const moodHead = () => `<div class="moods"><span></span>${PORTRAIT_MOODS.map((m) => `<span>${MOOD_LABEL[m][0]}<i>${MOOD_LABEL[m][1]}</i></span>`).join('')}</div>`;
+
+// ---- 見本の 1 まい：本物の 会話の はこ（npc-talk.js）を ?portraits=1 で ひらく ---------------------------
+async function mockPage() {
+  document.body.className = 'mockpage';
+  const { createNpcTalk } = await import('./npc-talk.js');
+  const hearts = Number(q.get('hearts') ?? 4);
+  const talk = createNpcTalk({ friends: () => ({ 'mock:who': { hearts } }), speak: null });
+  const who = { key: 'mock:who', name: { en: q.get('name') || 'Riko', ja: q.get('name') || 'Riko' }, seed: q.get('seed') || 'Riko', color: Number(q.get('color')) || 0x5cc4b0, personality: q.get('p') || undefined, cast: q.get('cast') || undefined, noReply: true };
+  talk.open(who);
+  const mood = q.get('mood') || 'happy';
+  const en = q.get('en') || 'Oh, an apple! I love apples. Thank you!';
+  const ja = q.get('ja') || 'りんご！ だいすき なの。 ありがとう！';
+  talk.state.lines = [{ en, ja, mood }]; talk.state.at = 0; talk.state.meaning = true; talk.refresh();
+  document.body.dataset.ready = '1';
+}
+
+async function gallery() {
+  document.body.className = 'gallery';
+  const root = document.createElement('div'); document.body.append(root);
+  // 1. せいかく 8 つ（ひろばの 人を 1 人ずつ）
+  const byP = {};
+  for (const n of PLAZA_NPCS) if (!byP[n.personality]) byP[n.personality] = n;
+  const eight = Object.keys(LOOKS).map((p) => byP[p] ? { name: byP[p].name.en, sub: `${byP[p].name.ja} · ひろば`, seed: byP[p].id, color: byP[p].color, personality: p } : { name: `(${p})`, sub: '見本', seed: `sample-${p}`, color: 0x6aa0d0, personality: p });
+  root.innerHTML = `<h1>住民の 顔 — 2D の 立ち絵 <small>見本（まだ 本番では 出して いない ・ ゲームで 見るには URL に ?portraits=1）</small></h1>
+  <p class="lead">設計書「2. 住民の 顔：牧場物語風の 2D の 絵に する」。<b>まねるのは 見せ方だけ</b>（胸から 上の 大きな 絵・大きな 目と 光・ほおの 赤み・やわらかい 色の ふち線・クリームの はこと 木の わく・名前の 札に ハート）。髪型・服・顔は U-Speak の オリジナル。
+  ぜんぶ その場で 作る SVG（npc-portrait.js）で、はだ・かみの 色・ぼうし・めがね などは 島の 3D の 体（villager.js）と 同じ たねから。<b>せいかく 8 つで 髪型・目・服の 形が かわる</b>。ひょうじょうは 8 まい（いまの ことばが つかうのは ふつう・うれしい・だいすき・びっくり・てれる・ねむい。かなしい・おこるは これからの 返事 よう）。</p>
+  <h2>せいかく 8 つ <small>げんき・のんびり・てれや・ものしり・くいしんぼう・おしゃれ・しっかり・いたずら</small></h2>
+  <div class="big">${moodHead()}${eight.map(rowHtml).join('')}</div>
+  <h2>ゆぴちゃん と 島の キャラクター <small>spot.cast（いま 会話の はこに 出るのは ゆぴちゃん だけ）</small></h2>
+  <div class="big">${moodHead()}${[{ name: 'Yupi', sub: 'ゆぴちゃん · おはなしルーム', seed: 'yupi', color: 0xff9cc2, cast: 'yupi' }, { name: 'Lily', sub: 'リリー · U-Speak島', seed: 'lily', color: 0xf6c63c, cast: 'willow' }, { name: 'Mr. Pen', sub: 'ペン先生 · ことばの学校島', seed: 'pen', color: 0x3d7a5a, cast: 'school' }, { name: 'Pico', sub: 'ピコ · ミニゲーム島', seed: 'pico', color: 0x6a5acd, cast: 'mini' }].map(rowHtml).join('')}</div>
+  <h2>会話の はこ（本物の npc-talk.js・?portraits=1）<small>PC 1280×720 と スマホ よこ 844×390</small></h2>
+  <div class="mocks" id="mocks"></div>
+  <h2>ぜんいん × ぜんぶの ひょうじょう <small id="total"></small></h2>
+  <div id="all"></div>`;
+  const mocks = [
+    { w: 1280, h: 720, k: 0.5, qs: 'name=Mika&seed=plaza_mika&color=15898954&p=cheerful&mood=happy&hearts=4', cap: 'げんき（Mika）・うれしい・❤4' },
+    { w: 1280, h: 720, k: 0.5, qs: 'name=Yui&seed=plaza_yui&color=11832575&p=shy&mood=shy&hearts=8&en=Oh...%20hello.%20Thank%20you%20for%20talking%20to%20me.&ja=あ……%20こんにちは。%20はなして%20くれて%20ありがとう。', cap: 'てれや（Yui）・てれる・❤8' },
+    { w: 844, h: 390, k: 0.76, qs: 'name=Ken&seed=plaza_ken&color=4026288&p=bookish&mood=surprised&hearts=1&en=Did%20you%20know%3F%20The%20shops%20close%20at%20night.&ja=しってる？%20よるに%20なると%20おみせは%20しまるんだ。', cap: 'スマホ よこ：ものしり（Ken）・びっくり' },
+    { w: 844, h: 390, k: 0.76, qs: 'name=Yupi&seed=yupi&color=16751810&cast=yupi&mood=love&hearts=10&en=I%20am%20so%20happy%20to%20see%20you!&ja=あえて%20とっても%20うれしいな！', cap: 'スマホ よこ：ゆぴちゃん・だいすき・❤10' },
+  ];
+  document.getElementById('mocks').innerHTML = mocks.map((m) => `<div class="mock" style="width:${m.w * m.k}px"><div style="width:${m.w * m.k}px;height:${m.h * m.k}px;overflow:hidden"><iframe src="dev-faces.html?mock=1&portraits=1&${m.qs}" width="${m.w}" height="${m.h}" style="transform:scale(${m.k})"></iframe></div><p>${m.cap}</p></div>`).join('');
+  const groups = await everyone();
+  let n = 0;
+  document.getElementById('all').innerHTML = groups.map((g) => { n += g.list.length; return `<h2 style="font-size:17px">${esc(g.title)} <small>${g.list.length} 人</small></h2>${moodHead()}${g.list.map(rowHtml).join('')}`; }).join('');
+  document.getElementById('total').textContent = `${n} 人 × ${PORTRAIT_MOODS.length} ＝ ${n * PORTRAIT_MOODS.length} まい`;
+  document.body.dataset.ready = '1';
+}
+
+if (q.get('one')) {
+  // ?one=<personality>&moods=smile,happy：大きな 絵を ならべる（しあげの ための ページ）
+  document.body.className = 'gallery';
+  const p = q.get('one'); const n = PLAZA_NPCS.find((x) => x.personality === p) || { id: `sample-${p}`, color: 0x6aa0d0 };
+  const w = { seed: q.get('seed') || n.id, color: Number(q.get('color')) || n.color, personality: q.get('cast') ? undefined : p, cast: q.get('cast') || undefined };
+  const size = Number(q.get('size')) || 460;
+  document.body.innerHTML = `<div style="display:flex;gap:8px;padding:8px;background:${q.get('bg') || '#9fc9a0'}">${(q.get('moods') || 'smile,happy').split(',').map((m) => `<img style="width:${size}px" src="${portraitUrl(w, m)}">`).join('')}</div>`;
+  document.body.dataset.ready = '1';
+} else if (q.get('mock')) mockPage(); else if (q.get('only')) {
+  // ?only=<personality>：その せいかくの 見本だけ 大きく（しあげの ための ページ）
+  document.body.className = 'gallery';
+  const p = q.get('only');
+  const n = PLAZA_NPCS.find((x) => x.personality === p) || { id: `sample-${p}`, name: { en: p, ja: p }, color: 0x6aa0d0 };
+  const w = { name: n.name.en, sub: '', seed: q.get('seed') || n.id, color: Number(q.get('color')) || n.color, personality: p, cast: q.get('cast') || undefined };
+  document.body.innerHTML = `<div class="big">${moodHead()}${rowHtml(w)}</div>`;
+  document.body.dataset.ready = '1';
+} else gallery();
+</script>
+</body>
+</html>

@@ -62,7 +62,7 @@ html:not([data-lang=ja]) #wh-dialog .en, html[data-lang=ja] #wh-dialog .ja { dis
 .whg-tags { margin: 8px 0 0; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; font-size: 12px; }
 .whg-tags span { padding: 3px 9px; border-radius: 99px; background: #e3f3e6; border: 1px solid #9ed3a8; color: #22603a; }
 .whg-tags .star { background: #fff2dd; border-color: #f0b45c; color: #9a5a12; }
-.whg-say { position: absolute; right: 10px; bottom: 10px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #1b3a2f; color: #fff; }
+.whg-say { position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #1b3a2f; color: #fff; }
 @keyframes whg-in { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .whg-sum { margin: 10px auto; padding: 10px; border: 2px solid #cfe7d4; border-radius: 16px; background: #fffdf6; max-width: 460px; }
 .whg-sum h3 { margin: 0; font-size: 20px; color: #183a2c; }

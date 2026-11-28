@@ -1,7 +1,7 @@
 // Multiplayer client layer. Owns the Colyseus room, the 20 Hz position stream, remote
 // avatars, reconnection (iPad background / lock / reload), server-authoritative wallet
 // mirroring, chat and teacher commands. Offline mode = this module stays idle.
-import { setClockSkew } from './shop-hours.js';
+import { setClockSkew, setClassOpen } from './shop-hours.js';
 import { NET, STORAGE_KEYS, resolveServerUrl, defaultClassCode, storage } from './net-config.js';
 import { createIslandPick } from './mini-pick.js';
 import { hooks } from './net-hooks.js';
@@ -495,7 +495,25 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
   // 持ち物（🎒）：たべもの・ふく・いえ・ブロック。中身は 部屋（bag:get）。
   // たべものを 頭の 上に もつ・住民に あげる（food-give.js）。そばの 住民は いまの 島の island-kit の nearest。
   // 住民と はなす・なかよしの 住民の いえ（npc-social.js）。いえは マイルームと 同じ しくみ（rpg.attachHome）。
-  social = createNpcSocial({ player, camera, rpg, food, send: plainSend, toast, speak, isOnline: () => state.mode === 'online', give: (info, id) => foodGive.giveTo(info, id) });
+  // 住民との まいにちの 会話（へんじ）。きめるのは 部屋（vtalk:ask → vtalk:answer）。5 秒 こなければ null。
+  const villagerWaits = new Map();
+  function settleVillager(kind, m) {
+    const w = villagerWaits.get(`${kind}|${m?.key || ''}`);
+    if (!w) return;
+    villagerWaits.delete(`${kind}|${m?.key || ''}`); clearTimeout(w.timer); w.resolve(m);
+  }
+  function villagerWait(kind, key, send) {
+    if (!room || state.mode !== 'online') return Promise.resolve(null);
+    const id = `${kind}|${key}`;
+    villagerWaits.get(id)?.resolve(null);
+    return new Promise((resolve) => { const timer = setTimeout(() => { villagerWaits.delete(id); resolve(null); }, 5000); villagerWaits.set(id, { resolve, timer }); send(); });
+  }
+  const villagerTalk = {
+    get online() { return !!room && state.mode === 'online'; },
+    ask: (key) => villagerWait('ask', key, () => room.send('vtalk:ask', { key })),
+    answer: (key, p) => villagerWait('res', key, () => room.send('vtalk:answer', { key, ...p })),
+  };
+  social = createNpcSocial({ player, camera, rpg, food, send: plainSend, toast, speak, isOnline: () => state.mode === 'online', give: (info, id) => foodGive.giveTo(info, id), reply: villagerTalk });
   // としょかんの 中（library.js）：ほんだな＝よみもの島の 本だな、つくえ＝しゅくだい・ふくしゅう・たんごちょう（どれも 前から ある 画面）。
   library = createLibrary({
     player, camera, toast, rpg, isOnline: () => state.mode === 'online',
@@ -834,6 +852,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
       if (m.classPaused && m.role !== 'teacher') classMode.setPaused(true);
       state.chatPaused = !!m.chatPaused;
       state.teacherId = m.teacherId || '';
+      state.classCheck?.();
       setMode('online');
       saveSession();
       chat.setPaused();
@@ -872,7 +891,13 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
       petBuddy.set(state.pet?.species);
       if (!viaToken) {
         restoreProgress(m.progressJson);
-        if (m.position && m.restored) teleportTo(m.position, 'restore');
+        // 開きなおしても（ページの 再読みこみ・つなぎなおし）いつも メインの島の スタート（★）に 着く（設計書 1.4 #3・ワールド設計書「メインの島の 大通りに 着く」）。
+        // 前は 部屋が おぼえて いた 場所（m.position：U-Speak島 など）へ とんで いた。場所は homeNow() が つなぎはじめに 決めて いる。
+        // 先生の あつまれ・いどう（class:goto / call）は この あとの メッセージで いつもどおり とぶ。
+        // 進み具合の よみこみ（restoreProgress）などで ほかの 島に うつって いたら、スタートに もどす。
+        // この ページで はじめての welcome だけ（とちゅうで 名前から 入りなおした ときは いる 場所の まま）。
+        if (!state.arrivedOnce && rpg.state.current !== 'main' && rpg.state.mode !== 'flight' && !state.pendingTeleport) main.atStart?.();
+        state.arrivedOnce = true;
         toast(tr(m.role === 'teacher' ? '先生として クラス「{code}」に 入りました。' : 'クラス「{code}」に 入りました！', { code: m.classCode }));
       } else {
         toast(tr('また つながりました。'));
@@ -988,6 +1013,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
       state.role = m.role === 'teacher' ? 'teacher' : 'student';
       state.teacherId = m.teacherId || '';
       classMode.setRole(state.role);
+      state.classCheck?.();
       setMode(state.mode);
     });
     r.onMessage('kids', (m) => { state.kids = !!m.kids && state.role !== 'teacher'; chat.setFree(); kids.set(state.kids); });
@@ -1002,6 +1028,8 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     r.onMessage('order:done', (m) => onOrderDone(m));
     r.onMessage('order:error', (m) => onOrderError(m));
     r.onMessage('food:gave', (m) => foodGive.onGave(m));
+    r.onMessage('vtalk:ask', (m) => settleVillager('ask', m));
+    r.onMessage('vtalk:result', (m) => { if (m?.friends && food?.state) food.state.friends = m.friends; settleVillager('res', m); });
     r.onMessage('food:give:error', (m) => foodGive.onError(m));
     r.onMessage('home:visit:ok', (m) => social.onVisitOk(m));
     r.onMessage('home:visit:error', (m) => social.onVisitError(m));
@@ -1079,13 +1107,23 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     r.onMessage('pong', () => { clearTimeout(probeTimer); probeTimer = null; });
 
     const seen = new Map();
+    // 授業中（先生が つながって いる 間）は 夜でも お店を あける（設計書 1.4 #2・shop-hours.js の setClassOpen）。
+    const classCheck = () => {
+      if (room !== r) return;
+      let on = state.role === 'teacher';
+      try { if (!on) for (const p of r.state.players.values()) if (p?.role === 'teacher' && p.connected !== false) { on = true; break; } } catch { /* まだ ない */ }
+      setClassOpen(on);
+    };
+    state.classCheck = classCheck;
     r.state.players.onAdd((p, id) => {
+      classCheck();
       if (id === r.sessionId) { chip.count(r.state.players.size); return; }
       remotes.upsert(id, snapshot(p));
       remotes.pushSample(id, { x: p.x, z: p.z, yaw: p.yaw });
       seen.set(id, { x: p.x, z: p.z, yaw: p.yaw });
       p.onChange(() => {
         remotes.upsert(id, snapshot(p));
+        if (p.role === 'teacher') classCheck();
         const prev = seen.get(id);
         if (!prev || prev.x !== p.x || prev.z !== p.z || prev.yaw !== p.yaw) {
           remotes.pushSample(id, { x: p.x, z: p.z, yaw: p.yaw });
@@ -1094,14 +1132,14 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
       });
       chip.count(r.state.players.size);
     });
-    r.state.players.onRemove((p, id) => { remotes.remove(id); seen.delete(id); chip.count(r.state.players.size); });
+    r.state.players.onRemove((p, id) => { remotes.remove(id); if (p?.role === 'teacher') setTimeout(classCheck, 0); seen.delete(id); chip.count(r.state.players.size); });
     r.state.listen('chatPaused', (v) => { state.chatPaused = !!v; chat.setPaused(); teacher.setChatPaused(!!v); });
     r.state.listen('freeChat', (v) => { state.freeChat = v !== false; chat.setFree(); voice.setFree(state.freeChat); teacher.setFree(state.freeChat); });
     r.state.listen('voice', (v) => { voice.setMode(v); teacher.setVoice(v); });
     // 英検の はんていの きびしさ。先生が変えると、その場で 全員の画面の札が変わる。
     r.state.listen('eikenLevel', (v) => { teacher.setEikenLevel(v); eiken.setLevel(v); });
     r.state.listen('stageOpen', (v) => voice.setStage(v));
-    r.state.listen('teacherId', (v) => { state.teacherId = v || ''; });
+    r.state.listen('teacherId', (v) => { state.teacherId = v || ''; classCheck(); });
     r.state.listen('missionId', (v) => { mission.setClassMission(v); teacher.setMission(v); });
 
     r.onError((code, message) => console.warn('[net] room error', code, message));
@@ -1109,6 +1147,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
       clearTimeout(probeTimer); probeTimer = null;
       if (room !== r) return;
       room = null;
+      setClassOpen(false);
       if (state.intentionalLeave) { setMode('offline'); return; } // ログアウト（ロビーは logout が ひらく）
       // 停止（admin の 名簿）：つなぎなおさず、わけを 言って ロビーへ。
       if (code === 4008) {
@@ -1289,7 +1328,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
       if (local?.starter) return; // this device already has a journey; keep it
       const data = JSON.parse(json);
       rpg.adventure.progress.restore(data);
-      rpg.activate('willow', true, true);
+      rpg.activate('main', true, true);   // 前は U-Speak島（willow）へ うつして いた＝開きなおすと U-Speak島から はじまった（設計書 1.4 #3）
       rpg.syncBuddy?.(true);
       toast(tr('まえの つづきを よみこみました。'));
     } catch (err) { console.warn('[net] progress restore failed', err); }
@@ -1518,6 +1557,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     update, teleportTo, currentSpace, parkPay,
     get online() { return state.mode === 'online'; },
     lessonTalk,
+    get villagerTalk() { return villagerTalk; },
     get role() { return state.role; },
     get mode() { return state.mode; },
     get sessionId() { return state.sessionId; },
