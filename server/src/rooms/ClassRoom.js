@@ -6,7 +6,10 @@ import { RoomState, Player, ANIMS } from '../schema.js';
 import { config } from '../config.js';
 import { judge, JudgeError } from '../game/judge.js';
 import { ZONES as FISH_ZONES, GRADES as FISH_GRADES, chooseFish } from '../../../client/dist/fishing-data.js';
-import { BIKE_BY_ID } from '../../../client/dist/bikes-data.js';
+import { BIKE_BY_ID, BIKES } from '../../../client/dist/bikes-data.js';
+import { ITEM_BY_ID as SHOP_ITEM_BY_ID, ITEMS as SHOP_ITEMS } from '../../../client/dist/fishing-data.js';
+import { legacyWeaponInfo } from '../../../client/dist/weapons-data.js';
+import { openOrder, publicOrder, answerOrder, replyFor, foodNoun, oneNoun, OrderError, PASS_TTL_MS, RETRY as ORDER_RETRY, POLITE as ORDER_POLITE, QTY_MAX as ORDER_QTY_MAX } from '../game/shop-order.js';
 import { applyOp as applyOpRaw, sanitizeWallet, EconomyError } from '../game/economy.js';
 import { skipTask, unskipTasks, blankTasks, sanitizeTasks, onOp as taskOp, onAnswer as taskAnswer, onSpace as taskSpace, onPosition as taskPosition, bump as taskBumpKey, readRules, plan as taskPlan, settle as settleTasks, view as taskView, goOf, homeworkPin, UI_EVENTS } from '../tasks/engine.js';
 import { blankPlayerRecord } from '../store/records.js';
@@ -112,7 +115,7 @@ import { LIMIT as CLASS_LIMIT, DESTINATIONS, DEST_BY_ID, blockedWhilePaused, pla
 import { rideOf, ParkError } from '../game/themepark.js';
 import { rankings, boardPayload, sanitizeWeekHist, noteWeek, selfView, classGoal } from '../game/rankings.js';
 import { isPier, preparePier, pierInfo, PierError } from '../game/eiken-pier.js';
-import { STALLS, sanitizeFood, resume as resumeFood, pause as pauseFood, forSave as foodForSave, foodPayload, menuPayload, buy as buyFood, addToBag, eat as eatFood, give as giveFood, visitHome, HEARTS_MAX, FoodError } from '../game/food.js';
+import { STALLS, SHOPS as FOOD_SHOPS, BAG_MAX as FOOD_BAG_MAX, sanitizeFood, resume as resumeFood, pause as pauseFood, forSave as foodForSave, foodPayload, menuPayload, buy as buyFood, addToBag, eat as eatFood, give as giveFood, visitHome, HEARTS_MAX, FoodError } from '../game/food.js';
 import { deviceOf } from '../usage/usage.js';
 
 // 学習ログの 1 行 → 保護者レポートの 箱（roblox_events）の quiz。もう 自分で 書いて いる あそび（英検・つり島・宿題・英単語ハウス・復習）と、
@@ -122,7 +125,7 @@ export function quizEventOf(row, lastQid = '') {
   const qid = String(row?.[3] || ''); const mode = String(row?.[4] || '');
   const head = qid.split(':')[0];
   if (!qid || mode === 'chat' || mode === 'speak' || mode === 'conv' || mode === 'conv-free' || mode === 'mission' || mode === 'interview') return null;
-  if (['quick', 'eiken', 'fw', 'hw', 'wh', 'review', 'interview', 'conv', 'mission', 'chat', 'read', 'abc'].includes(head)) return null;
+  if (['quick', 'eiken', 'fw', 'hw', 'wh', 'review', 'interview', 'conv', 'mission', 'chat', 'read', 'abc', 'shop'].includes(head)) return null;
   const parts = qid.split(':');
   const data = { correct: Number(row[6]) === 1, fast: false, retry: qid === lastQid };
   const word = (w) => { if (ENGLISH_WORD.test(String(w || ''))) data.word = String(w); };
@@ -378,6 +381,10 @@ export class ClassRoom extends Room {
     this.onMessage('food:get', (client) => { const priv = this.priv.get(client.sessionId); if (priv) client.send('food:state', foodPayload(priv.food)); });
     this.onMessage('food:open', (client, msg) => this.onFoodOpen(client, msg));
     this.onMessage('food:buy', (client, msg) => this.onFoodBuy(client, msg));
+    // お店で 英語を つかって 買う（game/shop-order.js）：「What would you like?」→ 3 つから えらぶ／言う → 部屋が 買いものを 通す。
+    this.onMessage('order:start', (client, msg) => this.onOrderStart(client, msg));
+    this.onMessage('order:answer', (client, msg) => this.onOrderAnswer(client, msg));
+    this.onMessage('order:quit', (client) => { const priv = this.priv.get(client.sessionId); if (priv) priv.order = null; });
     this.onMessage('food:eat', (client, msg) => this.onFoodEat(client, msg));
     this.onMessage('food:give', (client, msg) => this.onFoodGive(client, msg));
     this.onMessage('home:visit', (client, msg) => this.onHomeVisit(client, msg));
