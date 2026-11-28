@@ -211,6 +211,7 @@ function eyeOpen(cx, o, cfg, S, id) {
   out += `<ellipse cx="${ix}" cy="${iy}" rx="${rx}" ry="${ry}" fill="url(#iris)"/>`;
   out += `<ellipse cx="${ix}" cy="${iy}" rx="${rx}" ry="${ry}" fill="none" stroke="${hx(irisDark)}" stroke-width="2.6"/>`;
   out += `<path d="M${P(ix - rx * 0.72, iy + ry * 0.28)} Q${P(ix, iy + ry * 1.02)} ${P(ix + rx * 0.72, iy + ry * 0.28)} Q${P(ix, iy + ry * 0.62)} ${P(ix - rx * 0.72, iy + ry * 0.28)} Z" fill="${hx(irisLight)}" opacity=".85"/>`;
+  out += `<ellipse cx="${ix}" cy="${iy + 1}" rx="${rx * 0.62}" ry="${ry * 0.62}" fill="none" stroke="${hx(tint(S.iris, 0.3))}" stroke-width="2" opacity=".45"/>`;
   if (cfg.pupil !== false) out += `<ellipse cx="${ix}" cy="${iy - 1}" rx="${(cfg.cat ? 4.5 : 8.5) * k}" ry="${12 * k}" fill="${hx(line(S.iris, 0.72))}"/>`;
   // 上まぶたの かげ（まつげの 下）
   out += `<path d="${top} L${P(O[0], O[1] + 12)} C${P(c2[0], c2[1] + 13)} ${P(c1[0], c1[1] + 12)} ${P(I[0], I[1] + 10)} Z" fill="${hx(shade(irisMid, 0.5))}" opacity=".32"/>`;
