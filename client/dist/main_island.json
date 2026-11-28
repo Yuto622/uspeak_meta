@@ -554,7 +554,7 @@
    },
    {
     "x": -6,
-    "z0": -36,
+    "z0": -33,
     "z1": 16,
     "w": 4
    },
@@ -656,11 +656,11 @@
    {
     "id": "level_sign",
     "kind": "level_sign",
-    "x": 11,
-    "z": -2,
+    "x": 9.5,
+    "z": -35,
     "path": {
-     "x": 11,
-     "z": 16
+     "x": 9.5,
+     "z": -31.5
     },
     "color": 1784367,
     "character": "Level Sign",
@@ -971,20 +971,22 @@
    {
     "id": "weapons",
     "kind": "weapon_shop",
-    "x": 53,
-    "z": -35,
+    "x": -216.5,
+    "z": -39.6,
     "path": {
-     "x": 53,
-     "z": -31.5
+     "x": -216.5,
+     "z": -31
     },
     "color": 7031964,
     "roof": 3811660,
     "w": 8,
-    "d": 6.4,
+    "d": 4.4,
     "icon": "⚔️",
     "character": "Garo",
     "en": "Weapon Shop",
-    "ja": "ぶきや"
+    "ja": "ぶきや",
+    "mall": true,
+    "_": "ぶきや（2026-11-28：モールの 前へ）。西の 通りの モール（main-west.js）の 正面に 立つ 小さな お店（main-world.js の kiosk）。品と 買う しくみは 前と 同じ（weapons-data.js・部屋の economy）。"
    },
    {
     "id": "phones",
@@ -1460,23 +1462,24 @@
     "kind": "talk_shop"
    },
    {
-    "_": "じてんしゃや（西の はま・2026-11）：土地は main-plaza.js の PLAZA.annex.also の 2 つめ（x -70〜-48・z -2〜31）。品は bikes-data.js の 6 台・買うのは 部屋（economy の buy）・のるのは bike-ride.js。大通り（roads の 1 本目）を x -66 まで のばした。",
+    "_": "じてんしゃや（2026-11-28：西の はまから モールの 前へ）。モールの 西の はし（もとの すいぞくかんの 場所）の 小さな お店（main-world.js の kiosk）。品は bikes-data.js の 6 台・買うのは 部屋（economy の buy）・のるのは bike-ride.js。",
     "id": "bike_shop",
     "kind": "bike_shop",
-    "x": -61,
-    "z": 11,
+    "x": -229,
+    "z": -39.6,
     "path": {
-     "x": -61,
-     "z": 16
+     "x": -229,
+     "z": -31
     },
     "color": 16773590,
     "roof": 14842413,
     "w": 9,
-    "d": 6.4,
+    "d": 4.4,
     "icon": "🚲",
     "character": "Rin",
     "en": "Bike Shop",
-    "ja": "じてんしゃや"
+    "ja": "じてんしゃや",
+    "mall": true
    },
    {
     "id": "build_gate",
@@ -1496,11 +1499,11 @@
    {
     "id": "homework_house",
     "kind": "homework",
-    "x": 45,
-    "z": 30,
+    "x": 53,
+    "z": -35,
     "path": {
-     "x": 45,
-     "z": 37
+     "x": 53,
+     "z": -31.5
     },
     "color": 15250262,
     "roof": 9068090,
@@ -1567,24 +1570,26 @@
     "en": "Boat to My Island",
     "ja": "じぶんの しまへの ボート",
     "icon": "⛵",
-    "x": -6,
-    "z": -38.8,
+    "x": 41.5,
+    "z": 36.5,
     "color": 2067110,
     "character": "Captain Nami",
     "path": {
-     "x": -6,
-     "z": -36
-    }
+     "x": 41.5,
+     "z": 16
+    },
+    "dir": "south",
+    "_": "じぶんの しまへの ボートのりば（2026-11-28：北の 岸から みなとへ）。船着き場（31, 37）の 東。さんばしは 南（海）へ のびる（dir: south）。"
    },
    {
-    "_": "西の 通り（ビルの まちの 西・2026-11）：建物は main-west.js の WEST、戸口は WEST_DOORS と 同じ 数字（うごかす ときは 2 か所を いっしょに）。中は venue.js（別の シーン）。見る だけの 建物＝よるも 入れる。道は roads の さいご（z -31）から。 すいぞくかんの 外がわは aquarium-ext.js、中は aquarium-real.js。",
+    "_": "すいぞくかん（2026-11-28：西の 通りから みなとの 南東へ）。建物の 置き場所は main-layout.js の LAYOUT.aquarium（北むき）、戸口は LAYOUT.aquariumDoor と 同じ 数字。中は venue.js（別の シーン）。外がわは aquarium-ext.js、中は aquarium-real.js。お店では ない＝よるも 入れる。",
     "id": "aquarium",
     "kind": "aquarium",
-    "x": -227,
-    "z": -44.2,
+    "x": 56,
+    "z": 32.6,
     "path": {
-     "x": -227,
-     "z": -31
+     "x": 56,
+     "z": 16
     },
     "color": 2067126,
     "icon": "🐋",
@@ -1713,9 +1718,9 @@
    {
     "id": "NyauruToybox",
     "type": "house",
-    "x": 6,
+    "x": 1,
     "z": -38,
-    "w": 12,
+    "w": 10,
     "d": 6.4,
     "color": 15779914,
     "roof": 12603450,
@@ -1725,6 +1730,7 @@
     "scenery": true
    }
   ],
-  "note": "3D の島の配置。Roblox の配置（pois）を Web の島の大きさに並べなおしたもの（場所どうし 10 以上はなす）。"
+  "note": "3D の島の配置。Roblox の配置（pois）を Web の島の大きさに並べなおしたもの（場所どうし 10 以上はなす）。 2026-11-28 に 持ち主の 図（大通り スタート版）に あわせて 並べなおした（v2）。もとの 配置は main_island.layout-v1.json（main-layout.js の MAIN_LAYOUT で きりかえ）。",
+  "layout": "v2"
  }
 }

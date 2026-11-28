@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs';
 import { GENERATED_FURNITURE } from '../../../client/dist/furniture-data.js';
 // 増築の 工事は「ゲームの 中の 1 日」＝世界の 時計の ひとまわり（farm.js の 1 日と 同じ 長さ）。
 import { CYCLE_SEC } from '../../../client/dist/world-clock.js';
+import { MAIN_FILE } from '../../../client/dist/main-layout.js';   // メインの島の データ（配置 v1／v2 の きりかえ）
 
 export class TownError extends Error {}
 
@@ -337,7 +338,7 @@ export function buildPayload(state, now = Date.now()) {
 // だれでも はじめから メインの島に じぶんの いえを もっている（main_island.json の spots の kind "my_home"）。
 // 戸口の 中は まちづくり島の door と 同じ マイルーム。部屋（ClassRoom）は ここの 位置で「いえの 前か」を 見る。
 // 場所が データに 無ければ null（まちづくり島の door だけが 入口の まま）。
-export function loadMainHome(file = new URL('../../../client/dist/main_island.json', import.meta.url)) {
+export function loadMainHome(file = new URL(`../../../client/dist/${MAIN_FILE}`, import.meta.url)) {
   let island = null;
   try { island = JSON.parse(readFileSync(file, 'utf8')).island; } catch { return null; }
   const spot = (island?.spots || []).find((sp) => sp.kind === 'my_home');

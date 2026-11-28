@@ -16,6 +16,7 @@
 import { HUBS, REGIONS } from './rpg-data.js';
 import { LINKS } from './bridges-data.js';
 import { getLang, onLangChange } from './i18n.js';
+import { MAIN_LAYOUT, LAYOUT } from './main-layout.js';   // メインの島の 配置（v1／v2）：みなとの 土地・場所の 名前
 
 // ── 小さな 道具 ────────────────────────────────────────────────
 const f = (n) => Math.round(n * 10) / 10;
@@ -186,6 +187,7 @@ export const MAIN_RECTS = [
   { x0: 52, x1: 88, z0: -30, z1: 33, r: 7 }, { x0: 12, x1: 72, z0: -47, z1: -26, r: 7 },
   { x0: -78, x1: -40, z0: -74, z1: -1, r: 9 }, { x0: -78, x1: -14, z0: -74, z1: -40, r: 9 },   // ビルの まち（main-city.js の CITY.rects）
   { x0: -64, x1: -44, z0: 20, z1: 40, r: 6 }, { x0: -70, x1: -48, z0: -2, z1: 31, r: 8 },
+  ...LAYOUT.land,   // 配置 v2：みなとの 南東（すいぞくかん）
 ];
 export const MAIN_BAY = { x0: -16, x1: 22, z0: 25 };   // main_island.json の bay（さんばしの 入り江）
 const inMain = (x, z) => {
@@ -354,7 +356,8 @@ export const MAIN_ROADS = [   // main_island.json の island.roads ＋ ビルの
 const MAIN_PLACES = [
   { x: -58, z: -36, en: 'Downtown', ja: 'ビルの まち' }, { x: -28, z: -17, en: 'Planetarium', ja: 'プラネタリウム' },
   { x: 71, z: 31, en: 'Plaza', ja: 'ひろば' }, { x: 79, z: -2, en: 'Clock Tower', ja: 'とけいだい' }, { x: 70, z: -26, en: 'Library', ja: 'としょかん' },
-  { x: -40, z: 41, en: 'Shops Street', ja: 'おみせの とおり' }, { x: -57, z: 25, en: "Yupi's Room", ja: 'ゆぴちゃんの へや' }, { x: -62, z: 4, en: 'Bike Shop', ja: 'じてんしゃや' },
+  { x: -40, z: 41, en: 'Shops Street', ja: 'おみせの とおり' }, { x: -57, z: 25, en: "Yupi's Room", ja: 'ゆぴちゃんの へや' },
+  ...(MAIN_LAYOUT === 'v1' ? [{ x: -62, z: 4, en: 'Bike Shop', ja: 'じてんしゃや' }] : [{ x: -62, z: 4, en: 'English Town', ja: 'えいかいわの まち' }, { x: 56, z: 56, en: 'Aquarium', ja: 'すいぞくかん' }]),
   { x: 31, z: 46, en: 'Boat Dock', ja: 'ふなつきば' }, { x: 31, z: -44, en: 'Word Houses', ja: 'えいたんご ハウス' }, { x: 28, z: 26.5, en: 'Food Stalls', ja: 'やたい' },
   { x: -12, z: 9, en: 'Gates', ja: 'ゲート' }, { x: -12, z: 47, en: 'Fishing Piers', ja: 'つりば' }, { x: -37, z: 4, en: 'Talk Shops', ja: 'えいかいわの おみせ' },
 ];

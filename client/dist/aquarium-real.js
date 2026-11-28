@@ -41,7 +41,7 @@ const W = AQUARIUM.window, PG = AQUARIUM.penguinGlass, J = AQUARIUM.jelly, FW = 
 
 /* ───────── つった さかな（2026-11） ───────── */
 // 1 まいの かんばんの 絵に 2 つ（うみ＝まどの 下・いけと かわ＝西の まどの 上）。英語＋ひらがな（ほかの かんばんと 同じく 絵に 焼く）。
-const SIGN = { w: 2.8, h: 0.7, sea: { x: 0, y: 0.97, z: -23.25 }, fresh: { x: FW.glass + 0.05, y: 3.55, z: (FW.z0 + FW.z1) / 2, w: 3.8, h: 0.95 } };
+const SIGN = { w: 2.8, h: 0.7, sea: { x: 0, y: 0.97, z: -23.25 }, fresh: { x: FW.glass + 0.1, y: 3.55, z: (FW.z0 + FW.z1) / 2, w: 3.8, h: 0.95 } };
 const SWIM_MAX = 160, CELL = 128;
 // 大きな いきもの（写真の id）：1 ぴきだけ・大きく・おくを ゆっくり。
 const BIG = /^(whaleshark|orca|shark|hammer|iruka|dugong|manatee|ryugu|tuna|nokogiri|ei$|manbou|marlin|umigame)/;

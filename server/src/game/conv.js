@@ -13,11 +13,12 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { MAIN_FILE } from '../../../client/dist/main-layout.js';   // メインの島の データ（配置 v1／v2 の きりかえ）
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const CONV_PATH = path.resolve(here, '../../../client/dist/conv.json');
 // メインの島の お店（けいたいや・でんきや・ほんや・ピザや・バーガーや）も 同じ 英会話。spots の kind "talk_shop"。
-export const MAIN_PATH = path.resolve(here, '../../../client/dist/main_island.json');
+export const MAIN_PATH = path.resolve(here, `../../../client/dist/${MAIN_FILE}`);   // 配置 v1／v2（main-layout.js）
 
 // The page draws the island from this same file, so a spot that moves here moves there.
 // Anything malformed stops the server at startup rather than at a child's first tap.

@@ -25,15 +25,16 @@ import { createPlazaWalkers } from './plaza-walkers.js';
 import { parkedBike } from './bike-models.js';
 import { buildCarpenterYard } from './carpenter.js';
 import { drawBridgeStubs } from './bridges-data.js';   // ほかの 島への 橋（ミニマップの しるし）
-import { buildWest, WEST } from './main-west.js';   // ビルの まちの 西の 通り（すいぞくかん・モール・ふくや・かぐや）
+import { buildWest, WEST } from './main-west.js';   // ビルの まちの 西の 通り（モール・ふくや・かぐや。すいぞくかんは 配置 v2 で みなとへ）
+import { LAYOUT, MAIN_FILE } from './main-layout.js';   // 配置の きりかえ（v1／v2・2026-11-28）。島の データの ファイル名も ここ
 
 export { NEAR_DISTANCE };
 
 let promise = null;
 export function loadMainWorld() {
   if (!promise) {
-    promise = fetch('main_island.json', { cache: 'no-cache' })
-      .then((r) => { if (!r.ok) throw new Error(`main_island.json: ${r.status}`); return r.json(); })
+    promise = fetch(MAIN_FILE, { cache: 'no-cache' })
+      .then((r) => { if (!r.ok) throw new Error(`${MAIN_FILE}: ${r.status}`); return r.json(); })
       .catch((err) => { console.warn('[main] main_island.json failed to load', err); return { island: null }; });
   }
   return promise;
@@ -141,7 +142,7 @@ export function createMainWorld({ scene }) {
       path(st.x, st.z, st.x, 16);
 
       // よるは しまる お店の 家（shop-hours.js）。しまって いる あいだ まどの 光を 消す。
-      shopHouses = data.spots.filter((d) => SHOP_KINDS.has(d.kind) && d.kind !== 'food_shop').map((d) => (d.kind === 'fish_buy' ? [d.x, d.z - 4.6] : [d.x, d.z - 1.1 - d.d / 2]));
+      shopHouses = data.spots.filter((d) => SHOP_KINDS.has(d.kind) && d.kind !== 'food_shop' && !d.mall).map((d) => (d.kind === 'fish_buy' ? [d.x, d.z - 4.6] : [d.x, d.z - 1.1 - d.d / 2]));
       // 入れる場所（P1）。
       for (const def of data.spots) {
         const color = Number(def.color);
@@ -156,7 +157,8 @@ export function createMainWorld({ scene }) {
           door(def, 0.75, 0);
           keep((def.x + def.path.x) / 2, (def.z + def.path.z) / 2, 1.5, Math.abs(def.z - def.path.z) / 2 + 1.5);
           path(def.path.x, def.path.z, def.x, def.z);
-          resident({ ...def, x: def.x + 2.6, z: def.z + 1.2 });
+          // あんないの 人は 戸口の 右・道がわ（北むきの 建物＝みなとの すいぞくかん では 北が 道）。
+          resident({ ...def, x: def.x + 2.6, z: def.z + (def.path.z < def.z ? -1.2 : 1.2) });
           continue;
         }
         if (def.kind === 'planetarium') {
@@ -167,7 +169,10 @@ export function createMainWorld({ scene }) {
           resident({ ...def, x: def.x + 2.7, z: def.z + 0.7 });
           continue;
         }
-        if (def.kind === 'word_house') {
+        if (def.mall) {
+          // モールの 前の 小さな お店（配置 v2：ぶきや・じてんしゃや。うしろは モールの ガラス）。
+          kiosk(def, color);
+        } else if (def.kind === 'word_house') {
           house(def.x, def.z - 4.6, 8.4, 6.4, color, 0x5a3e2a, { en: `📖 ${def.short || def.en}`, ja: `📖 ${def.shortJa || def.ja}` });
           // 屋根の上に大きな本（遠くから「ことばの いえ」と分かる）。
           D(def.x, 8.2, def.z - 4.6, 2.6, 1.8, 0.4, 0xf7f1e1);
@@ -236,13 +241,15 @@ export function createMainWorld({ scene }) {
           sprite({ en: `${def.icon} ${def.en}`, ja: `${def.icon} ${def.ja}` }, def.x, 3.9, kz, { width: 6 });
           keep(def.x, kz, 2.6, 2);
         } else if (def.kind === 'land_ferry') {
-          // じぶんの しまへの ボートのりば（2026-11）：北の 岸から 海へ のびる さんばしと 小さな ボート。かざり＋戸口（入ると land.boat()）。
-          for (let i = 0; i < 11; i += 1) D(def.x, 0.2, def.z + 0.6 - i * 1.0, 2.6, 0.2, 0.92, i % 2 ? 0xc0a077 : 0xb79768);
-          for (const sx of [-1.25, 1.25]) for (const pz of [0, -5, -9.4]) { D(def.x + sx, 0.1, def.z + pz, 0.24, 1.5, 0.24, 0x7a5a3a); D(def.x + sx, 0.92, def.z + pz, 0.34, 0.14, 0.34, 0xf7f1e1); }
-          const bx = def.x + 2.9, bz = def.z - 7.6;
+          // じぶんの しまへの ボートのりば（2026-11）：岸から 海へ のびる さんばしと 小さな ボート。かざり＋戸口（入ると land.boat()）。
+          // 前は 北の 岸（北へ のびる）。配置 v2 では みなと（`dir: 'south'`＝南へ のびる・ボートは 西がわ）。
+          const sg = def.dir === 'south' ? -1 : 1;
+          for (let i = 0; i < 11; i += 1) D(def.x, 0.2, def.z + sg * (0.6 - i * 1.0), 2.6, 0.2, 0.92, i % 2 ? 0xc0a077 : 0xb79768);
+          for (const sx of [-1.25, 1.25]) for (const pz of [0, -5, -9.4]) { D(def.x + sx, 0.1, def.z + sg * pz, 0.24, 1.5, 0.24, 0x7a5a3a); D(def.x + sx, 0.92, def.z + sg * pz, 0.34, 0.14, 0.34, 0xf7f1e1); }
+          const bx = def.x + sg * 2.9, bz = def.z - sg * 7.6;
           D(bx, -0.05, bz, 1.7, 0.5, 3.6, 0xf7f1e1); D(bx, 0.22, bz, 1.9, 0.14, 3.8, 0xd9483b); D(bx, 0.05, bz - 2.0, 1.1, 0.4, 0.6, 0xf7f1e1);
           D(bx, 0.3, bz + 0.2, 1.3, 0.1, 0.5, 0xb79768); D(bx, 1.5, bz - 0.5, 0.1, 2.6, 0.1, 0x7a5a3a); D(bx + 0.55, 1.75, bz - 0.5, 1.0, 1.5, 0.05, 0xfff4d6);
-          sprite({ en: '⛵ Boat to My Island', ja: '⛵ じぶんの しまへ' }, def.x, 3.4, def.z - 0.4, { width: 7 });
+          sprite({ en: '⛵ Boat to My Island', ja: '⛵ じぶんの しまへ' }, def.x, 3.4, def.z - sg * 0.4, { width: 7 });
         } else if (def.kind === 'gate') {
           gate(def, color);
         }
@@ -258,6 +265,24 @@ export function createMainWorld({ scene }) {
         else resident(def);
       }
       fx = createCastFx({ root, B });
+
+      // モールの 前の 小さな お店（配置 v2・2026-11-28：「モール ぶきや・じてんしゃや」）。家では なく、モールの ガラスの 前に 立つ
+      // 屋根つきの 屋台（うしろと 両わきの かべ・ひさし・屋根の かんばん）。戸口の 前（x ±1.4）と 道は あける。D（まとめて 描く 箱）だけ。
+      function kiosk(def, color) {
+        const w = def.w || 8, d = def.d || 4.4, hz = def.z - 1.1 - d / 2, back = hz - d / 2;
+        const roofC = Number(def.roof) || 0x5a4a3a;
+        D(def.x, 0.24, hz + 0.4, w + 0.8, 0.1, d + 1.4, 0xe9e4da, 0, 'cobble');            // ゆか
+        D(def.x, 2.3, back + 0.2, w, 4.2, 0.4, color);                                       // うしろの かべ
+        D(def.x, 2.6, back + 0.42, w - 1.2, 2.2, 0.06, 0xfff6e8, 0.25);                     // うしろの かべの 明るい たな
+        for (const sx of [-1, 1]) D(def.x + sx * (w / 2 - 0.2), 2.3, hz, 0.4, 4.2, d, color); // 両わきの かべ
+        D(def.x, 4.55, hz, w + 0.5, 0.3, d + 0.5, roofC);                                    // 屋根
+        for (let i = 0; i < Math.round(w); i += 1) D(def.x - w / 2 + 0.5 + i, 3.9, hz + d / 2 + 0.45, 1, 0.16, 0.9, i % 2 ? color : 0xfff4d6);   // ひさし
+        obstacles.push({ x: def.x, z: back + 0.2, w: w / 2, d: 0.3 });
+        for (const sx of [-1, 1]) obstacles.push({ x: def.x + sx * (w / 2 - 0.2), z: hz, w: 0.25, d: d / 2 });
+        sprite({ en: `${def.icon} ${def.en}`, ja: `${def.icon} ${def.ja}` }, def.x, 5.6, hz + d / 2, { width: 6.4, size: 34 });
+        facade(def.kind, def.x, hz, w, d, color);
+        keep(def.x, hz, w / 2 + 1.5, d / 2 + 2);
+      }
 
       // お店の 外がわ（2026-10）。どの家も 同じ 形（island-kit の house）なので、屋根の 上の 大きな しるしと
       // 戸口の 両わきの 小物で「なんの お店か」を 遠くから 分かるように する。D（まとめて 描く 箱）だけで 作る＝重くならない。
@@ -558,6 +583,21 @@ export function createMainWorld({ scene }) {
       keep(FEST.x, FEST.z, 4.5, 4.5);
       bench(26, 12.5, 0);
       bench(-20, 12.5, 0);
+      // みなとの すいぞくかん（配置 v2）：木と 草花を よける。建物は 下の buildWest（main-west.js）が 置く。
+      { const A = WEST.aquarium, k = A.scale || 1; if (A.x > -100) keep(A.x, A.z - 4.5 * k * Math.cos(A.rot || 0), 14 * k + 1, 14.5 * k + 1); }
+      // 立てふだ（main-layout.js の LAYOUT.signs：「まっすぐ ひろばへ」「えいかいわの まち」「モールへ」「うつったよ」）。かざり＝当たり判定なし。
+      for (const sg of LAYOUT.signs || []) {
+        D(sg.x, 1.25, sg.z, 0.18, 2.5, 0.18, 0x6f5b3e);
+        D(sg.x, 2.45, sg.z, 1.5, 0.6, 0.12, 0xfff4d6);
+        sprite({ en: sg.en, ja: sg.ja }, sg.x, sg.y || 3.2, sg.z, { width: sg.width || 7, size: 32 });
+        keep(sg.x, sg.z, 1, 1);
+      }
+      // 着地点から 東へ（配置 v2）：大通りに オレンジの 矢じるし（▶）。まっすぐ 行くと ふんすい・時計台。
+      if (LAYOUT.arrival) {
+        for (let ax = 16; ax <= 52; ax += 9) {
+          for (const [dz, len] of [[-0.6, 0.35], [-0.3, 0.8], [0, 1.3], [0.3, 0.8], [0.6, 0.35]]) D(ax + len / 2, 0.255, 16 + dz, len, 0.04, 0.28, 0xf2b630, 0.35, true);
+        }
+      }
 
       // 木と花：建物・道・水と、入れる場所の近くには 置かない。
       for (const b of boxes) if (b.z === CITY.road.z && b.x === (CITY.road.x0 + CITY.road.x1) / 2) b.city = true;   // まちへの 道の「置かない 四角」
@@ -802,7 +842,8 @@ export function createMainWorld({ scene }) {
   function setSeason(id) { const s = id === 'xmas' ? { season: 'winter', xmas: true } : { season: id, xmas: false }; realTrees?.setSeason(s.season); seasons?.setSeason(s); }
 
   // あらわれる 場所は スタートの ほし（island-kit の 既定は 船着き場）。
-  island.arrival = { x: START.x, z: START.z };
+  // 配置 v2：着地点は 東（大通りの 先の ふんすい・時計台）を 向く（rpg.js の activate が ry を 見る）。
+  island.arrival = { x: START.x, z: START.z, ...(LAYOUT.arrival ? { ry: LAYOUT.arrival.ry } : {}) };
   const out = Object.assign(island, {
     drawMap, update, setNight, setSeason, floorY,
     ready: loadMainWorld().then((d) => { island.receive(d.island); return d; }),

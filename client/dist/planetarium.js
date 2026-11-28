@@ -112,13 +112,13 @@ export function createPlanetarium({ player, camera, toast = () => {}, rpg = null
       g.setAttribute('position', new THREE.BufferAttribute(lp, 3)); g.setAttribute('aCorner', new THREE.BufferAttribute(lc, 2));
       g.setAttribute('uv', new THREE.BufferAttribute(lu, 2)); g.setAttribute('aGroup', new THREE.BufferAttribute(lgp, 1)); g.setIndex(li);
       labelMesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-        uniforms: { uMap: { value: atlas }, uBase: { value: 0 }, uHi: lines.material.uniforms.uHi, uHiK: lines.material.uniforms.uHiK, uSize: { value: new THREE.Vector2(1.6, 0.56) }, uDist: { value: R * 0.8 } },
+        uniforms: { uMap: { value: atlas }, uBase: { value: 0 }, uHi: lines.material.uniforms.uHi, uHiK: lines.material.uniforms.uHiK, uSize: { value: new THREE.Vector2(1.6, 0.56) }, uDist: { value: R * 1.15 } },
         vertexShader: `attribute vec2 aCorner; attribute float aGroup; uniform float uBase, uHi, uHiK, uDist; uniform vec2 uSize; varying vec2 vUv; varying float vA;
           void main(){ vUv = uv; float hi = step(abs(aGroup - uHi), .5);
             vec3 dir = normalize(mat3(modelMatrix) * position); float up = smoothstep(.1, .22, dir.y);
             vA = (hi > .5 ? uBase + (1. - uBase) * uHiK : uBase * (1. - .75 * uHiK)) * up;
             float k = 1. + .3 * uHiK * hi;
-            vec4 mv = modelViewMatrix * vec4(position, 1.); mv.xy += aCorner * uSize * k * clamp(-mv.z / uDist, .45, 1.15);   // 見える 大きさを そろえる（カメラは ドームの まんなかに いない）
+            vec4 mv = modelViewMatrix * vec4(position, 1.); mv.xy += aCorner * uSize * k * min(max(-mv.z, .3) / uDist, 1.3);   // 見える 大きさを そろえる（カメラは ドームの まんなかに いない）
             gl_Position = projectionMatrix * mv; if (vA < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
         fragmentShader: `precision mediump float; uniform sampler2D uMap; varying vec2 vUv; varying float vA;
           void main(){ vec4 t = texture2D(uMap, vUv); float a = t.a * vA; if (a < .01) discard; gl_FragColor = vec4(t.rgb, a);
@@ -403,7 +403,7 @@ export function createPlanetarium({ player, camera, toast = () => {}, rpg = null
     // 見上げる カメラ：じぶんの 後ろ・ひくい 位置から、ドームを 大きく。画角を ひろげる（ゲームは 毎フレーム 43 へ もどそうと する）。
     // 星座を 見せて いる あいだは すこし ズーム（星座の 大きさで きめる・小さい 星座ほど 大きく 見せる）。
     const c = state.hi >= 0 ? CONSTELLATIONS[state.hi] : null;
-    const goal = c ? THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(c.spread) * 2.7, 34, FOV) : FOV;
+    const goal = c ? THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(c.spread) * 2.25, 30, FOV) : FOV;
     fovNow += (goal - fovNow) * (1 - Math.exp(-(dt || 0.016) * 1.6));
     camera.fov = fovNow; camera.updateProjectionMatrix();
     desired.set(px - fx * 7.5, 2.1, pz - fz * 7.5);

@@ -10,6 +10,8 @@
 // ・2 まい かく：せかい ぜんぶ（1 単位 1.6 px）と、ちかづいた とき 用の メインの島（1 単位 6 px）。
 import { MAP_ISLANDS, MAIN_RECTS, MAIN_BAY, MAIN_ROADS, MX, MZ, DLINKS as LINKS, BOUNDS, SEAS } from './world-map.js';
 import { shapeQ, AURA, MAT, drawIslandArt } from './world-art.js';   // 島ごとの 異次元の かたちと 絵
+import { MAIN_LAYOUT, LAYOUT } from './main-layout.js';   // メインの島の 配置（v1／v2）
+const V1 = MAIN_LAYOUT === 'v1';
 
 export const WORLD_TILE = { x0: Math.floor(BOUNDS.x0 - 300), x1: Math.ceil(BOUNDS.x1 + 300), z0: Math.floor(BOUNDS.z0 - 160), z1: Math.ceil(BOUNDS.z1 + 160), ppu: 1.1, clouds: true };
 export const MAIN_TILE = { x0: MX - 92, x1: MX + 100, z0: MZ - 86, z1: MZ + 58, ppu: 5, clouds: false };
@@ -411,9 +413,13 @@ function drawMain(g) {
   { const [x, z] = MW(79, 6.5); tower(g, x, z, 3.6, 3.6, 9, '#efe2c4'); }
   { const [x, z] = MW(70, -14); roof(g, x, z, 26, 13, '#3f8a5a', 2.2); g.fillStyle = '#f2ead6'; for (let i = 0; i < 9; i++) g.fillRect(x - 12 + i * 3, z + 6.4, 1, 1.2); }
   // お店と いえ
-  [[20, -35, '#4fae6b'], [31, -35, '#e0a52c'], [42, -35, '#3f6fb8'], [53, -35, '#7a8a96'], [17.5, 21, '#e0566a'], [28, 21, '#f2b04a'], [38.5, 21, '#4fb9e0'],
+  // 配置 v2：ぶきや（53, -35）の 場所に しゅくだいの いえ、しゅくだいの いえ（45, 30）と じてんしゃや（-61, 11）は ない（モールの 前と みなとへ）。
+  (V1 ? [[20, -35, '#4fae6b'], [31, -35, '#e0a52c'], [42, -35, '#3f6fb8'], [53, -35, '#7a8a96'], [17.5, 21, '#e0566a'], [28, 21, '#f2b04a'], [38.5, 21, '#4fb9e0'],
     [4, 8, '#2f9aa8'], [17, 8, '#3f75c8'], [27.5, 8, '#c0569a'], [38.5, 8, '#26909f'], [-19.5, 10.5, '#e27a2d'], [45, 30, '#cf6a2e'],
     [-44, 10, '#3baacb'], [-30, 10, '#e2a224'], [-46, 33.1, '#4f7a3c'], [-35, 33.1, '#d9483b'], [-24, 33.1, '#c8783e'], [-57, 33.1, '#ff7eb3'], [-61, 11, '#7a9a5a']]
+    : [[20, -35, '#4fae6b'], [31, -35, '#e0a52c'], [42, -35, '#3f6fb8'], [53, -35, '#cf6a2e'], [17.5, 21, '#e0566a'], [28, 21, '#f2b04a'], [38.5, 21, '#4fb9e0'],
+    [4, 8, '#2f9aa8'], [17, 8, '#3f75c8'], [27.5, 8, '#c0569a'], [38.5, 8, '#26909f'], [-19.5, 10.5, '#e27a2d'],
+    [-44, 10, '#3baacb'], [-30, 10, '#e2a224'], [-46, 33.1, '#4f7a3c'], [-35, 33.1, '#d9483b'], [-24, 33.1, '#c8783e'], [-57, 33.1, '#ff7eb3']])
     .forEach(([x, z, c]) => { const [wx, wz] = MW(x, z); roof(g, wx, wz - 2.4, 7, 5.4, c, 1.4); });
   // ゲート
   [[-12, -30, '#e27a2d'], [-12, -19, '#3f75c8'], [-12, -8, '#3f9a62'], [-12, 3, '#c8573e'], [-4, 21, '#2d8fc4']].forEach(([x, z, c]) => { const [wx, wz] = MW(x, z); g.fillStyle = c; g.fillRect(wx - 2.6, wz - 0.8, 5.2, 1.6); g.fillStyle = '#8ff0c8'; g.fillRect(wx - 1.6, wz - 0.4, 3.2, 0.8); });
@@ -422,12 +428,21 @@ function drawMain(g) {
   { const [px, pz] = MW(4, 24); plank(px - 1.7, pz, 3.4, 11); const [ex0, ez] = MW(-14, 29), [ex1] = MW(21, 29); plank(ex0, ez - 1.2, ex1 - ex0, 2.4);
     for (const [x, end] of [[19.6, 43], [14.6, 33], [9.6, 43], [-2.2, 43], [-7.4, 33], [-12.6, 43]]) { const [wx, wz] = MW(x, 29); plank(wx - 1.2, wz, 2.4, end - 29); } }
   { const [x, z] = MW(31, 37); plank(x - 4, z - 1, 8, 4); boat(g, x + 9, z + 4); }
-  { const [x, z] = MW(-6, -38.8); plank(x - 1.4, z - 7, 2.8, 7); boat(g, x + 4, z - 10); }
+  if (V1) { const [x, z] = MW(-6, -38.8); plank(x - 1.4, z - 7, 2.8, 7); boat(g, x + 4, z - 10); }
+  else {
+    // 配置 v2：じぶんの しまへの ボートのりば（みなと・南へ）と、みなとの すいぞくかん（北むきの 青い ガラスの 館・白い 屋根）。
+    { const [x, z] = MW(41.5, 36.5); plank(x - 1.4, z, 2.8, 9); boat(g, x - 3.5, z + 9); }
+    const A = LAYOUT.aquarium, k = A.scale || 1, [ax, az] = MW(A.x, A.z);
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(ax - 12 * k + 1, az + 1.5, 24 * k, 17 * k);
+    g.fillStyle = '#eef4f6'; g.fillRect(ax - 12 * k, az + 2 * k, 24 * k, 16 * k);
+    g.fillStyle = '#3fa9d4'; g.beginPath(); g.ellipse(ax, az + 6 * k, 12.6 * k, 6 * k, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#1b4f7a'; g.beginPath(); g.ellipse(ax - 2, az + 11 * k, 4 * k, 1.6 * k, 0, 0, 6.283); g.fill();
+  }
   // 木（まちの 外の くさに すこし）
   const R = rnd(42);
   for (let i = 0; i < 420; i++) { const lx = -78 + R() * 166, lz = -74 + R() * 117; if (mainL(MX + lx, MZ + lz) < 0.25) continue; if (BUSY.some(([a, b, c, d]) => lx > a && lx < b && lz > c && lz < d)) continue; treeTop(g, MX + lx, MZ + lz, 1.3 + R() * 0.8); }
 }
-const BUSY = [[-80, -12, -76, 0], [-66, 62, 4, 26], [-34, -20, -30, -18], [-16, 0, -38, 8], [-8, 60, -42, -26], [-70, -14, 4, 40], [52, 90, -30, 34], [40, 50, 24, 36], [-22, -16, 6, 16], [-18, 24, 22, 50]];
+const BUSY = [[-80, -12, -76, 0], [-66, 62, 4, 26], [-34, -20, -30, -18], [-16, 0, -38, 8], [-8, 60, -42, -26], [-70, -14, 4, 40], [52, 90, -30, 34], [40, 50, 24, 36], [-22, -16, 6, 16], [-18, 24, 22, 50], ...(V1 ? [] : [[38, 72, 18, 56]])];
 function treeTop(g, x, z, r) {
   g.fillStyle = 'rgba(10,30,10,.35)'; g.beginPath(); g.arc(x + r * 0.5, z + r * 0.6, r, 0, 6.283); g.fill();
   const gr = g.createRadialGradient(x - r * 0.4, z - r * 0.4, r * 0.1, x, z, r); gr.addColorStop(0, '#7cc05a'); gr.addColorStop(1, '#2f6a30'); g.fillStyle = gr; g.beginPath(); g.arc(x, z, r, 0, 6.283); g.fill();

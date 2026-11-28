@@ -2,12 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { MAIN_FILE } from '../../client/dist/main-layout.js';   // メインの島の データ（配置 v1／v2）
 import { PIERS, preparePier, setPierQuestions, pierStock, pierInfo, PierError } from '../src/game/eiken-pier.js';
 import { FW, answer } from '../src/game/fishworld.js';
 import { gradeOfEvent } from '../src/game/roadmap.js';
 
 test('6 つの つり場が main_island.json と 部屋の 両方に ある', () => {
-  const spots = JSON.parse(readFileSync(new URL('../../client/dist/main_island.json', import.meta.url), 'utf8')).island.spots.filter((s) => s.kind === 'eiken_pier');
+  const spots = JSON.parse(readFileSync(new URL(`../../client/dist/${MAIN_FILE}`, import.meta.url), 'utf8')).island.spots.filter((s) => s.kind === 'eiken_pier');
   assert.deepEqual(spots.map((s) => s.id).sort(), PIERS.map((p) => p.id).sort());
   for (const p of PIERS) assert.ok(FW.spotById.get(p.id), `${p.id} is a fishing spot of the room`);
   assert.equal(pierInfo('pier_g3').grade, '英検3級');

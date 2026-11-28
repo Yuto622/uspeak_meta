@@ -1,0 +1,1730 @@
+{
+ "version": 1,
+ "source": "Roblox U-Speak メインワールド（PlaceId 139338411931177）書き出し 2026-10",
+ "coords": "Roblox の X（右が＋）と Z（下が＋）。単位スタッド。Web では frame の範囲を 0〜1 に正規化して使う",
+ "frame": {
+  "minX": -60,
+  "maxX": 540,
+  "minZ": 0,
+  "maxZ": 420
+ },
+ "water": {
+  "note": "つり場の前（Z 360〜420）は水辺",
+  "minX": 160,
+  "maxX": 400,
+  "minZ": 360,
+  "maxZ": 420
+ },
+ "roads": [
+  {
+   "x": 353,
+   "z": 322,
+   "w": 90,
+   "d": 90
+  },
+  {
+   "x": 198,
+   "z": 320,
+   "w": 90,
+   "d": 90
+  },
+  {
+   "x": 288,
+   "z": 322,
+   "w": 90,
+   "d": 45
+  },
+  {
+   "x": 134,
+   "z": 322,
+   "w": 90,
+   "d": 45
+  },
+  {
+   "x": 100,
+   "z": 322,
+   "w": 90,
+   "d": 45
+  }
+ ],
+ "pois": [
+  {
+   "id": "spawn",
+   "kind": "spawn",
+   "en": "Start",
+   "ja": "スタート",
+   "icon": "⭐",
+   "x": 386,
+   "z": 335,
+   "w": 30,
+   "d": 20,
+   "action": "島のスタート地点（ここから始まる）",
+   "phase": 1
+  },
+  {
+   "id": "hut_easy",
+   "kind": "word_house",
+   "en": "Word House — SUPER EASY / EASY",
+   "ja": "英単語ハウス（SUPER EASY・5級）",
+   "icon": "📖",
+   "x": 399,
+   "z": 243,
+   "w": 40,
+   "d": 41,
+   "action": "クイズ小屋：SUPER EASY と EASY を看板で切り替え（タグ WordHouse_Easy）",
+   "phase": 1
+  },
+  {
+   "id": "hut_medium",
+   "kind": "word_house",
+   "en": "Word House — MEDIUM",
+   "ja": "英単語ハウス（MEDIUM・4級）",
+   "icon": "📖",
+   "x": 440,
+   "z": 246,
+   "w": 40,
+   "d": 41,
+   "action": "クイズ小屋：MEDIUM（タグ WordHouse_Medium）",
+   "phase": 1
+  },
+  {
+   "id": "hut_hard",
+   "kind": "word_house",
+   "en": "Word House — HARD",
+   "ja": "英単語ハウス（HARD・3級）",
+   "icon": "📖",
+   "x": 479,
+   "z": 244,
+   "w": 40,
+   "d": 41,
+   "action": "クイズ小屋：HARD（タグ WordHouse_Hard）",
+   "phase": 1
+  },
+  {
+   "id": "level_sign",
+   "kind": "level_sign",
+   "en": "Level Switch",
+   "ja": "レベル切り替え看板",
+   "icon": "🔁",
+   "x": 398,
+   "z": 256,
+   "w": 8,
+   "d": 6,
+   "action": "SUPER EASY ⇔ EASY の切り替え（プロンプト「レベルを かえる」）",
+   "phase": 1
+  },
+  {
+   "id": "fishing_pier",
+   "kind": "fishing",
+   "en": "Fishing Pier",
+   "ja": "つり場（5級）",
+   "icon": "🎣",
+   "x": 274,
+   "z": 368,
+   "w": 190,
+   "d": 22,
+   "action": "釣りクイズ（5級：3択・線つなぎ）→ ミニゲーム → 魚。プロンプト「英語で釣りをする」×12か所",
+   "phase": 1
+  },
+  {
+   "id": "gate_fishing",
+   "kind": "gate",
+   "en": "Fishing World",
+   "ja": "フィッシングワールドへ",
+   "icon": "🌊",
+   "x": 332,
+   "z": 387,
+   "w": 20,
+   "d": 6,
+   "action": "ワールド移動：釣りワールド（Pond・River・Sea）",
+   "phase": 1
+  },
+  {
+   "id": "fish_buy",
+   "kind": "fish_buy",
+   "en": "Fish Market",
+   "ja": "さかなの かいとりや",
+   "icon": "🐟",
+   "x": 278,
+   "z": 292,
+   "w": 23,
+   "d": 22,
+   "action": "釣った魚を売ってコイン",
+   "phase": 1
+  },
+  {
+   "id": "gate_race",
+   "kind": "gate",
+   "en": "Racing",
+   "ja": "レースへ",
+   "icon": "🏁",
+   "x": 235,
+   "z": 176,
+   "w": 18,
+   "d": 4,
+   "action": "ワールド移動：レース（Lv3＋🪙500 初回のみ）",
+   "phase": 1
+  },
+  {
+   "id": "gate_rpg",
+   "kind": "gate",
+   "en": "RPG Quest",
+   "ja": "RPGへ",
+   "icon": "🏰",
+   "x": 232,
+   "z": 219,
+   "w": 15,
+   "d": 7,
+   "action": "ワールド移動：RPG（Lv3＋🪙200 初回のみ）",
+   "phase": 1
+  },
+  {
+   "id": "gate_build",
+   "kind": "gate",
+   "en": "Building Garden",
+   "ja": "けんちくガーデンへ",
+   "icon": "🧱",
+   "x": 236,
+   "z": 199,
+   "w": 30,
+   "d": 4,
+   "action": "ワールド移動：建築（2か所のゲート）",
+   "phase": 1
+  },
+  {
+   "id": "gate_park",
+   "kind": "gate",
+   "en": "Theme Park",
+   "ja": "テーマパークへ",
+   "icon": "🎡",
+   "x": 236,
+   "z": 154,
+   "w": 20,
+   "d": 4,
+   "action": "ワールド移動：テーマパーク",
+   "phase": 1
+  },
+  {
+   "id": "build_area",
+   "kind": "area",
+   "en": "Build Area",
+   "ja": "けんちくエリア",
+   "icon": "🧱",
+   "x": 273,
+   "z": 205,
+   "w": 66,
+   "d": 156,
+   "action": "ブロックを置ける広場（Web版では後回し）",
+   "phase": 1
+  },
+  {
+   "id": "season",
+   "kind": "season_quiz",
+   "en": "Season Quiz",
+   "ja": "きせつの クイズ",
+   "icon": "🍁",
+   "x": 411,
+   "z": 145,
+   "w": 27,
+   "d": 54,
+   "action": "月ごとに建物が変わる季節クイズ（きんぎょ・りんご えいごクイズ）",
+   "phase": 2
+  },
+  {
+   "id": "shop_food1",
+   "kind": "food_shop",
+   "en": "Food Truck",
+   "ja": "フードトラック（🍔🍟）",
+   "icon": "🍔",
+   "x": 264,
+   "z": 108,
+   "w": 39,
+   "d": 14,
+   "action": "食べ物を買う（おなか）",
+   "phase": 2
+  },
+  {
+   "id": "shop_food2",
+   "kind": "food_shop",
+   "en": "Sweets",
+   "ja": "スイーツ（🍰🍫）",
+   "icon": "🍰",
+   "x": 227,
+   "z": 240,
+   "w": 20,
+   "d": 18,
+   "action": "食べ物を買う",
+   "phase": 1
+  },
+  {
+   "id": "shop_food3",
+   "kind": "food_shop",
+   "en": "Drinks",
+   "ja": "のみもの（🧃🥛）",
+   "icon": "🧃",
+   "x": 313,
+   "z": 242,
+   "w": 8,
+   "d": 12,
+   "action": "食べ物を買う",
+   "phase": 1
+  },
+  {
+   "id": "shop_food0",
+   "kind": "food_shop",
+   "en": "Fruit Stand",
+   "ja": "くだもの（🍎🍔）",
+   "icon": "🍎",
+   "x": 248,
+   "z": 293,
+   "w": 20,
+   "d": 19,
+   "action": "食べ物を買う",
+   "phase": 1
+  },
+  {
+   "id": "clothes",
+   "kind": "outfit_shop",
+   "en": "Clothes Shop (Mimi)",
+   "ja": "ようふくや（ミミ）",
+   "icon": "👕",
+   "x": 102,
+   "z": 252,
+   "w": 62,
+   "d": 53,
+   "action": "服120種（Tier1〜6）を買う・きせかえ。NPC Mimi と会話",
+   "phase": 1
+  },
+  {
+   "id": "blocks",
+   "kind": "block_shop",
+   "en": "Block Shop (Gordo)",
+   "ja": "ブロックや（ゴルド）",
+   "icon": "🧱",
+   "x": 132,
+   "z": 183,
+   "w": 67,
+   "d": 58,
+   "action": "建築ブロック120種を買う。NPC Gordo と会話",
+   "phase": 1
+  },
+  {
+   "id": "mansion",
+   "kind": "housing",
+   "en": "House Shop",
+   "ja": "おうちやさん",
+   "icon": "🏠",
+   "x": 456,
+   "z": 348,
+   "w": 36,
+   "d": 36,
+   "action": "家カタログ30種・6Tier・住み替え",
+   "phase": 1
+  },
+  {
+   "id": "planetarium",
+   "kind": "planetarium",
+   "en": "Planetarium",
+   "ja": "プラネタリウム",
+   "icon": "🔭",
+   "x": 172,
+   "z": 60,
+   "w": 24,
+   "d": 30,
+   "action": "プラネタリウム：ドームの 星空と 星座（英語の 名前）。前は Battle Arena（arena1・P3）の 場所。3D の 島の spot `planetarium` と 同じ id。",
+   "phase": 1
+  },
+  {
+   "id": "arena2",
+   "kind": "battle_arena",
+   "en": "Battle Arena 2",
+   "ja": "えいごアリーナ2",
+   "icon": "⚔️",
+   "x": 481,
+   "z": 80,
+   "w": 24,
+   "d": 30,
+   "action": "同上",
+   "phase": 3
+  },
+  {
+   "id": "photo",
+   "kind": "photo_booth",
+   "en": "Photo Booth",
+   "ja": "フォトブース",
+   "icon": "📸",
+   "x": 166,
+   "z": 321,
+   "w": 9,
+   "d": 13,
+   "action": "写真を撮る・アルバム",
+   "phase": 3
+  },
+  {
+   "id": "npc_talk",
+   "kind": "npc",
+   "en": "Talk NPCs (13)",
+   "ja": "はなせる なかま（13人）",
+   "icon": "💬",
+   "x": 223,
+   "z": 310,
+   "w": 4,
+   "d": 4,
+   "action": "AI英会話（NPCの「はなす」→ 会話画面）。キャラ図鑑に登録",
+   "phase": 2
+  }
+ ],
+ "scenery": [
+  {
+   "name": "GinjiDenki",
+   "ja": "でんきや",
+   "x": 37,
+   "z": 256,
+   "w": 57,
+   "d": 44
+  },
+  {
+   "name": "JijiBooks",
+   "ja": "ほんや",
+   "x": 26,
+   "z": 378,
+   "w": 47,
+   "d": 39
+  },
+  {
+   "name": "MogumoBurger",
+   "ja": "バーガー",
+   "x": 144,
+   "z": 383,
+   "w": 47,
+   "d": 38
+  },
+  {
+   "name": "HibanaPizza",
+   "ja": "ピザ",
+   "x": 79,
+   "z": 379,
+   "w": 71,
+   "d": 43
+  },
+  {
+   "name": "NyauruToybox",
+   "ja": "おもちゃや",
+   "x": 310,
+   "z": 18,
+   "w": 130,
+   "d": 83
+  },
+  {
+   "name": "SoraMobile",
+   "ja": "スマホや",
+   "x": -20,
+   "z": 324,
+   "w": 75,
+   "d": 61
+  },
+  {
+   "name": "villager house",
+   "ja": "いえ",
+   "x": 386,
+   "z": 340,
+   "w": 30,
+   "d": 30
+  }
+ ],
+ "hud": [
+  {
+   "id": "stats",
+   "ja": "📊 きろく",
+   "phase": 1
+  },
+  {
+   "id": "coins_level",
+   "ja": "🪙 コイン・Lv",
+   "phase": 1
+  },
+  {
+   "id": "world_select",
+   "ja": "🌍 ワールド選択（Roblox と同じカード）",
+   "phase": 1
+  },
+  {
+   "id": "daily_login",
+   "ja": "🎁 デイリーログイン（日本時間12時リセット）",
+   "phase": 1
+  },
+  {
+   "id": "fish_dex",
+   "ja": "📖 Fish Dex／Character Dex",
+   "phase": 1
+  },
+  {
+   "id": "help",
+   "ja": "❓ ヘルプ",
+   "phase": 1
+  },
+  {
+   "id": "weekly_rank",
+   "ja": "🏆 週間ランキング",
+   "phase": 2
+  },
+  {
+   "id": "inventory",
+   "ja": "🎒 もちもの",
+   "phase": 2
+  },
+  {
+   "id": "wardrobe",
+   "ja": "👕 きせかえ",
+   "phase": 2
+  },
+  {
+   "id": "ai_chat",
+   "ja": "💬 AIチャット",
+   "phase": 2
+  },
+  {
+   "id": "hunger",
+   "ja": "🍔 おなか",
+   "phase": 2
+  },
+  {
+   "id": "pets",
+   "ja": "🐾 ペット",
+   "phase": 3
+  },
+  {
+   "id": "teacher_gather",
+   "ja": "📣 先生の Gather（Web では クラス全員を 同じ場所に）",
+   "phase": 2
+  }
+ ],
+ "island": {
+  "id": "main",
+  "name": "メインの島",
+  "en": "MAIN ISLAND",
+  "x": -26,
+  "z": -79,
+  "radius": 5,
+  "grass": 9417564,
+  "grassTop": 10469482,
+  "size": {
+   "x": 54,
+   "z": 43
+  },
+  "power": 4,
+  "dock": {
+   "x": 31,
+   "z": 37
+  },
+  "spawn": {
+   "x": 10.5,
+   "z": 21
+  },
+  "start": {
+   "x": 10.5,
+   "z": 21
+  },
+  "bay": {
+   "minX": -16,
+   "maxX": 22,
+   "minZ": 25
+  },
+  "pier": {
+   "x": 4,
+   "minZ": 24,
+   "maxZ": 35,
+   "w": 3.4
+  },
+  "eikenPiers": {
+   "z": 29,
+   "x0": -14,
+   "x1": 21,
+   "w": 2.4,
+   "end": 43,
+   "fw": 2.6,
+   "note": "英検の つり場：いまの さんばしの とちゅうから 東西に 板の 道、そこから 級ごとの さんばしを 平行に。東（スタートがわ）から 5・4・3級、いまの つり場、準2・2・準1級（はじめての 子が つかう 級を スタートの 近くに）。"
+  },
+  "roads": [
+   {
+    "x0": -66,
+    "x1": 58,
+    "z": 16,
+    "w": 5
+   },
+   {
+    "x": -6,
+    "z0": -36,
+    "z1": 16,
+    "w": 4
+   },
+   {
+    "x0": -6,
+    "x1": 68,
+    "z": -31.5,
+    "w": 3
+   },
+   {
+    "x0": -59.5,
+    "x1": -18.5,
+    "z": 35.6,
+    "w": 2.6
+   },
+   {
+    "x": -18.5,
+    "z0": 16,
+    "z1": 36.9,
+    "w": 2.6
+   },
+   {
+    "x0": -40,
+    "x1": -6,
+    "z": -13.5,
+    "w": 3
+   },
+   {
+    "x0": -244,
+    "x1": -76,
+    "z": -31,
+    "w": 4
+   }
+  ],
+  "hills": [
+   {
+    "x": -55,
+    "z": -22,
+    "r": 5.5
+   },
+   {
+    "x": -72,
+    "z": -5,
+    "r": 1.9
+   }
+  ],
+  "spots": [
+   {
+    "id": "hut_easy",
+    "kind": "word_house",
+    "house": "hut_easy",
+    "x": 20,
+    "z": -35,
+    "path": {
+     "x": 20,
+     "z": -31.5
+    },
+    "color": 5221995,
+    "character": "Ms. Easy",
+    "en": "Word House: SUPER EASY / EASY",
+    "ja": "英単語ハウス（イージー）",
+    "short": "EASY",
+    "shortJa": "イージー"
+   },
+   {
+    "id": "hut_medium",
+    "kind": "word_house",
+    "house": "hut_medium",
+    "x": 31,
+    "z": -35,
+    "path": {
+     "x": 31,
+     "z": -31.5
+    },
+    "color": 14715436,
+    "character": "Mr. Medium",
+    "en": "Word House: MEDIUM",
+    "ja": "英単語ハウス（ミディアム）",
+    "short": "MEDIUM",
+    "shortJa": "ミディアム"
+   },
+   {
+    "id": "hut_hard",
+    "kind": "word_house",
+    "house": "hut_hard",
+    "x": 42,
+    "z": -35,
+    "path": {
+     "x": 42,
+     "z": -31.5
+    },
+    "color": 4157368,
+    "character": "Dr. Hard",
+    "en": "Word House: HARD",
+    "ja": "英単語ハウス（ハード）",
+    "short": "HARD",
+    "shortJa": "ハード"
+   },
+   {
+    "id": "level_sign",
+    "kind": "level_sign",
+    "x": 11,
+    "z": -2,
+    "path": {
+     "x": 11,
+     "z": 16
+    },
+    "color": 1784367,
+    "character": "Level Sign",
+    "en": "SUPER EASY ⇔ EASY",
+    "ja": "レベルを かえる"
+   },
+   {
+    "id": "fish_buy",
+    "kind": "fish_buy",
+    "x": 4,
+    "z": 8,
+    "path": {
+     "x": 4,
+     "z": 16
+    },
+    "color": 3120783,
+    "character": "Fishmonger",
+    "en": "Sell your fish",
+    "ja": "さかなを うる"
+   },
+   {
+    "id": "fishing_pier",
+    "kind": "fishing",
+    "x": 4,
+    "z": 33.5,
+    "path": {
+     "x": 4,
+     "z": 16
+    },
+    "color": 2067110,
+    "character": "Captain",
+    "en": "Fish in English",
+    "ja": "英語で釣りをする"
+   },
+   {
+    "id": "pier_g5",
+    "kind": "eiken_pier",
+    "grade": "g5",
+    "character": "Nana",
+    "x": 19.6,
+    "z": 42,
+    "end": 43,
+    "path": {
+     "x": 19.6,
+     "z": 29
+    },
+    "color": 4102746,
+    "en": "Eiken Grade 5 Pier",
+    "ja": "英検5級の つり場"
+   },
+   {
+    "id": "pier_g4",
+    "kind": "eiken_pier",
+    "grade": "g4",
+    "character": "Ken",
+    "x": 14.6,
+    "z": 32,
+    "end": 33,
+    "path": {
+     "x": 14.6,
+     "z": 29
+    },
+    "color": 3043000,
+    "en": "Eiken Grade 4 Pier",
+    "ja": "英検4級の つり場"
+   },
+   {
+    "id": "pier_g3",
+    "kind": "eiken_pier",
+    "grade": "g3",
+    "character": "Sora",
+    "x": 9.6,
+    "z": 42,
+    "end": 43,
+    "path": {
+     "x": 9.6,
+     "z": 29
+    },
+    "color": 8019144,
+    "en": "Eiken Grade 3 Pier",
+    "ja": "英検3級の つり場"
+   },
+   {
+    "id": "pier_gp2",
+    "kind": "eiken_pier",
+    "grade": "gp2",
+    "character": "Rina",
+    "x": -2.2,
+    "z": 42,
+    "end": 43,
+    "path": {
+     "x": -2.2,
+     "z": 29
+    },
+    "color": 14842413,
+    "en": "Eiken Grade Pre-2 Pier",
+    "ja": "英検準2級の つり場"
+   },
+   {
+    "id": "pier_g2",
+    "kind": "eiken_pier",
+    "grade": "g2",
+    "character": "Taku",
+    "x": -7.4,
+    "z": 32,
+    "end": 33,
+    "path": {
+     "x": -7.4,
+     "z": 29
+    },
+    "color": 13650058,
+    "en": "Eiken Grade 2 Pier",
+    "ja": "英検2級の つり場"
+   },
+   {
+    "id": "pier_gp1",
+    "kind": "eiken_pier",
+    "grade": "gp1",
+    "character": "Professor Owl",
+    "x": -12.6,
+    "z": 42,
+    "end": 43,
+    "path": {
+     "x": -12.6,
+     "z": 29
+    },
+    "color": 13014088,
+    "en": "Eiken Grade Pre-1 Pier",
+    "ja": "英検準1級の つり場"
+   },
+   {
+    "id": "gate_fishing",
+    "kind": "gate",
+    "to": "fishworld",
+    "x": -4,
+    "z": 21,
+    "path": {
+     "x": -4,
+     "z": 16
+    },
+    "color": 5808348,
+    "character": "Fishing World",
+    "en": "Gate to the Fishing World",
+    "ja": "つり島への ゲート"
+   },
+   {
+    "id": "gate_park",
+    "kind": "gate",
+    "to": "park",
+    "x": -12,
+    "z": -30,
+    "path": {
+     "x": -6,
+     "z": -30
+    },
+    "color": 14842413,
+    "character": "Theme Park",
+    "en": "Gate to the Theme Park",
+    "ja": "テーマパークへの ゲート"
+   },
+   {
+    "id": "gate_race",
+    "kind": "gate",
+    "to": "ride",
+    "x": -12,
+    "z": -19,
+    "path": {
+     "x": -6,
+     "z": -19
+    },
+    "color": 14242639,
+    "character": "Racing",
+    "en": "Gate to the races",
+    "ja": "レースへの ゲート"
+   },
+   {
+    "id": "gate_build",
+    "kind": "gate",
+    "to": "town",
+    "x": -12,
+    "z": -8,
+    "path": {
+     "x": -6,
+     "z": -8
+    },
+    "color": 9083466,
+    "character": "Building Garden",
+    "en": "Gate to the Building Garden",
+    "ja": "まちづくりへの ゲート"
+   },
+   {
+    "id": "gate_rpg",
+    "kind": "gate",
+    "to": "meadow",
+    "x": -12,
+    "z": 3,
+    "path": {
+     "x": -6,
+     "z": 3
+    },
+    "color": 8019144,
+    "character": "RPG Quest",
+    "en": "Gate to the RPG quest",
+    "ja": "ぼうけんへの ゲート"
+   },
+   {
+    "id": "shop_food0",
+    "kind": "food_shop",
+    "shop": "fruit",
+    "x": 38.5,
+    "z": 21,
+    "path": {
+     "x": 38.5,
+     "z": 16
+    },
+    "color": 14242639,
+    "character": "Fruit Stand",
+    "en": "Fruit Stand",
+    "ja": "くだものや",
+    "icon": "🍎"
+   },
+   {
+    "id": "shop_food2",
+    "kind": "food_shop",
+    "shop": "sweets",
+    "x": 17.5,
+    "z": 21,
+    "path": {
+     "x": 17.5,
+     "z": 16
+    },
+    "color": 15244208,
+    "character": "Sweets",
+    "en": "Sweets",
+    "ja": "スイーツ",
+    "icon": "🍰"
+   },
+   {
+    "id": "shop_food3",
+    "kind": "food_shop",
+    "shop": "drinks",
+    "x": 28,
+    "z": 21,
+    "path": {
+     "x": 28,
+     "z": 16
+    },
+    "color": 8176864,
+    "character": "Drinks",
+    "en": "Drinks",
+    "ja": "のみもの",
+    "icon": "🧃"
+   },
+   {
+    "id": "clothes",
+    "kind": "wear_shop",
+    "x": 27.5,
+    "z": 8,
+    "path": {
+     "x": 27.5,
+     "z": 16
+    },
+    "color": 14247565,
+    "roof": 8009040,
+    "w": 8,
+    "d": 6.4,
+    "icon": "👕",
+    "character": "Mimi",
+    "en": "Clothes Shop",
+    "ja": "ふくや"
+   },
+   {
+    "id": "blocks",
+    "kind": "block_shop",
+    "x": 17,
+    "z": 8,
+    "path": {
+     "x": 17,
+     "z": 16
+    },
+    "color": 10135658,
+    "roof": 5925434,
+    "w": 8,
+    "d": 6.4,
+    "icon": "🧱",
+    "character": "Gordo",
+    "en": "Block Shop",
+    "ja": "ブロックや"
+   },
+   {
+    "id": "mansion",
+    "kind": "land_shop",
+    "x": 38.5,
+    "z": 8,
+    "path": {
+     "x": 38.5,
+     "z": 16
+    },
+    "color": 8363976,
+    "roof": 3428474,
+    "w": 9,
+    "d": 7,
+    "icon": "🏠",
+    "character": "Realtor",
+    "en": "House Shop",
+    "ja": "いえの おみせ"
+   },
+   {
+    "id": "weapons",
+    "kind": "weapon_shop",
+    "x": 53,
+    "z": -35,
+    "path": {
+     "x": 53,
+     "z": -31.5
+    },
+    "color": 7031964,
+    "roof": 3811660,
+    "w": 8,
+    "d": 6.4,
+    "icon": "⚔️",
+    "character": "Garo",
+    "en": "Weapon Shop",
+    "ja": "ぶきや"
+   },
+   {
+    "id": "phones",
+    "decor": "phones",
+    "x": -44,
+    "z": 10,
+    "path": {
+     "x": -44,
+     "z": 16
+    },
+    "color": 12177632,
+    "roof": 4876928,
+    "w": 8,
+    "d": 6.4,
+    "icon": "📱",
+    "name": "ソラ モバイル",
+    "en": "SORA MOBILE",
+    "ja": "けいたいや",
+    "character": "Sora",
+    "grade": "5",
+    "topics": [
+     {
+      "id": "phone-color",
+      "title": "けいたいを えらぶ",
+      "en": "Choosing a phone",
+      "place": "ソラ モバイル",
+      "situation": "You are helping at SORA MOBILE, a bright phone shop on the Main Island. Phones come in red, blue, white and black. A child walks up to the counter to look at phones.",
+      "opening": "Hello! Welcome to Sora Mobile. What color phone do you like?",
+      "goals": [
+       {
+        "id": "color",
+        "ja": "すきな いろを 言う",
+        "en": "The child says a colour they like."
+       },
+       {
+        "id": "price",
+        "ja": "ねだんを たずねる",
+        "en": "The child asks how much it is."
+       },
+       {
+        "id": "thanks",
+        "ja": "お礼を 言う",
+        "en": "The child says thank you."
+       }
+      ],
+      "hints": [
+       "I like blue.",
+       "How much is it?",
+       "Thank you!"
+      ]
+     },
+     {
+      "id": "phone-call",
+      "title": "でんわで はなす",
+      "en": "A phone call",
+      "place": "ソラ モバイル",
+      "situation": "You are on a pretend phone call with a child at SORA MOBILE, to try out a new phone. Speak like a friendly friend on the phone.",
+      "opening": "Hello? This is Upee. Who is calling, please?",
+      "goals": [
+       {
+        "id": "name",
+        "ja": "名前を つたえる",
+        "en": "The child says who they are."
+       },
+       {
+        "id": "where",
+        "ja": "いる ところを 言う",
+        "en": "The child says where they are."
+       },
+       {
+        "id": "bye",
+        "ja": "さようならを 言う",
+        "en": "The child says goodbye."
+       }
+      ],
+      "hints": [
+       "Hi, this is Yuto.",
+       "I'm at the phone shop.",
+       "Bye! See you!"
+      ]
+     }
+    ],
+    "kind": "talk_shop"
+   },
+   {
+    "id": "electronics",
+    "decor": "electronics",
+    "x": -30,
+    "z": 10,
+    "path": {
+     "x": -30,
+     "z": 16
+    },
+    "color": 13222832,
+    "roof": 6972504,
+    "w": 9,
+    "d": 6.4,
+    "icon": "📺",
+    "name": "ギンジ でんき",
+    "en": "GINJI DENKI",
+    "ja": "でんきや",
+    "character": "Ginji",
+    "grade": "5",
+    "topics": [
+     {
+      "id": "denki-buy",
+      "title": "でんきせいひんを かう",
+      "en": "Shopping for a machine",
+      "place": "ギンジ でんき",
+      "situation": "You are helping at GINJI DENKI, an electronics shop on the Main Island. There are washing machines, fridges, TVs and fans. A child comes in to buy something for their home.",
+      "opening": "Welcome to Ginji Denki! What are you looking for today?",
+      "goals": [
+       {
+        "id": "want",
+        "ja": "ほしい ものを 言う",
+        "en": "The child says what they want (a TV, a washing machine, a fridge...)."
+       },
+       {
+        "id": "size",
+        "ja": "大きさや いろを 言う",
+        "en": "The child says a size or a colour."
+       },
+       {
+        "id": "thanks",
+        "ja": "お礼を 言う",
+        "en": "The child says thank you."
+       }
+      ],
+      "hints": [
+       "I want a TV, please.",
+       "A big one, please.",
+       "Thank you very much!"
+      ]
+     },
+     {
+      "id": "denki-home",
+      "title": "いえの でんきせいひん",
+      "en": "Machines at home",
+      "place": "ギンジ でんき",
+      "situation": "You are chatting with a child at GINJI DENKI about the machines in their home and what they use them for.",
+      "opening": "Do you have a TV at home? What do you watch?",
+      "goals": [
+       {
+        "id": "have",
+        "ja": "もっている ものを 言う",
+        "en": "The child says a machine they have at home."
+       },
+       {
+        "id": "use",
+        "ja": "つかいかたを 言う",
+        "en": "The child says what they do with it (watch, wash, cook...)."
+       },
+       {
+        "id": "when",
+        "ja": "いつ つかうか 言う",
+        "en": "The child says when they use it."
+       }
+      ],
+      "hints": [
+       "Yes, I have a TV.",
+       "I watch cartoons.",
+       "I watch TV after dinner."
+      ]
+     }
+    ],
+    "kind": "talk_shop"
+   },
+   {
+    "id": "books",
+    "decor": "books",
+    "x": -46,
+    "z": 33.1,
+    "path": {
+     "x": -46,
+     "z": 35.6
+    },
+    "color": 14207136,
+    "roof": 8018490,
+    "w": 7,
+    "d": 6,
+    "icon": "📚",
+    "name": "ジジの ほんや",
+    "en": "JIJI BOOKS",
+    "ja": "ほんや",
+    "character": "Jiji",
+    "grade": "5",
+    "topics": [
+     {
+      "id": "book-find",
+      "title": "ほんを さがす",
+      "en": "Finding a book",
+      "place": "ジジの ほんや",
+      "situation": "You are helping old Jiji at JIJI BOOKS, a cosy bookshop on the Main Island full of picture books, comics, animal books and dictionaries. A child is looking for a book.",
+      "opening": "Hello! Welcome to Jiji Books. What kind of book do you like?",
+      "goals": [
+       {
+        "id": "kind",
+        "ja": "すきな ほんの しゅるいを 言う",
+        "en": "The child says a kind of book they like."
+       },
+       {
+        "id": "where",
+        "ja": "どこに あるか たずねる",
+        "en": "The child asks where something is."
+       },
+       {
+        "id": "thanks",
+        "ja": "お礼を 言う",
+        "en": "The child says thank you."
+       }
+      ],
+      "hints": [
+       "I like animal books.",
+       "Where is the comic corner?",
+       "Thank you!"
+      ]
+     },
+     {
+      "id": "book-story",
+      "title": "すきな おはなし",
+      "en": "Your favourite story",
+      "place": "ジジの ほんや",
+      "situation": "You are reading-corner friends with a child at JIJI BOOKS, talking about stories and characters they love.",
+      "opening": "I love stories! What is your favorite story?",
+      "goals": [
+       {
+        "id": "title",
+        "ja": "すきな おはなしを 言う",
+        "en": "The child names a story or book they like."
+       },
+       {
+        "id": "who",
+        "ja": "すきな キャラクターを 言う",
+        "en": "The child says a character they like."
+       },
+       {
+        "id": "why",
+        "ja": "どうして すきか 言う",
+        "en": "The child says why they like it."
+       }
+      ],
+      "hints": [
+       "I like Momotaro.",
+       "I like the dog.",
+       "Because it is funny."
+      ]
+     }
+    ],
+    "kind": "talk_shop"
+   },
+   {
+    "id": "pizza",
+    "decor": "pizza",
+    "x": -35,
+    "z": 33.1,
+    "path": {
+     "x": -35,
+     "z": 35.6
+    },
+    "color": 15249520,
+    "roof": 10502186,
+    "w": 8,
+    "d": 6,
+    "icon": "🍕",
+    "name": "ヒバナ ピザ",
+    "en": "HIBANA PIZZA",
+    "ja": "ピザや",
+    "character": "Hibana",
+    "grade": "5",
+    "topics": [
+     {
+      "id": "pizza-order",
+      "title": "ピザを たのむ",
+      "en": "Ordering a pizza",
+      "place": "ヒバナ ピザ",
+      "situation": "You are helping at HIBANA PIZZA, a pizza shop with a brick oven on the Main Island. Pizzas come small, medium or large, with cheese, tomato, corn, ham or mushrooms. A child comes to the counter.",
+      "opening": "Welcome to Hibana Pizza! What pizza would you like?",
+      "goals": [
+       {
+        "id": "topping",
+        "ja": "すきな ぐを 言う",
+        "en": "The child says a topping."
+       },
+       {
+        "id": "size",
+        "ja": "大きさを 言う",
+        "en": "The child says a size (small, medium, large)."
+       },
+       {
+        "id": "thanks",
+        "ja": "お礼を 言う",
+        "en": "The child says thank you."
+       }
+      ],
+      "hints": [
+       "Cheese pizza, please.",
+       "Large, please.",
+       "Thank you!"
+      ]
+     },
+     {
+      "id": "pizza-party",
+      "title": "ピザ パーティー",
+      "en": "Pizza party",
+      "place": "ヒバナ ピザ",
+      "situation": "You are planning a pizza party with a child at HIBANA PIZZA: how many people, how many pizzas, and which drinks.",
+      "opening": "Let's have a pizza party! How many friends are coming?",
+      "goals": [
+       {
+        "id": "number",
+        "ja": "人数を 言う",
+        "en": "The child says how many people."
+       },
+       {
+        "id": "food",
+        "ja": "たべたい ものを 言う",
+        "en": "The child says food they want for the party."
+       },
+       {
+        "id": "drink",
+        "ja": "のみものを 言う",
+        "en": "The child says a drink."
+       }
+      ],
+      "hints": [
+       "Five friends.",
+       "I want two pizzas.",
+       "Orange juice, please."
+      ]
+     }
+    ],
+    "kind": "talk_shop"
+   },
+   {
+    "id": "burger",
+    "decor": "burger",
+    "x": -24,
+    "z": 33.1,
+    "path": {
+     "x": -24,
+     "z": 35.6
+    },
+    "color": 15255696,
+    "roof": 9062954,
+    "w": 7,
+    "d": 6,
+    "icon": "🍔",
+    "name": "モグモ バーガー",
+    "en": "MOGUMO BURGER",
+    "ja": "バーガーや",
+    "character": "Mogumo",
+    "grade": "5",
+    "topics": [
+     {
+      "id": "burger-order",
+      "title": "バーガーを たのむ",
+      "en": "Ordering a burger",
+      "place": "モグモ バーガー",
+      "situation": "You are helping at MOGUMO BURGER, a burger shop on the Main Island. The menu has hamburgers, cheeseburgers, chicken burgers, French fries, salad, cola, orange juice and milk shakes. A child comes to the counter.",
+      "opening": "Hi! Welcome to Mogumo Burger. What would you like?",
+      "goals": [
+       {
+        "id": "burger",
+        "ja": "バーガーを たのむ",
+        "en": "The child orders a burger."
+       },
+       {
+        "id": "drink",
+        "ja": "のみものを たのむ",
+        "en": "The child orders a drink."
+       },
+       {
+        "id": "here",
+        "ja": "ここで たべるか 言う",
+        "en": "The child says \"for here\" or \"to go\"."
+       }
+      ],
+      "hints": [
+       "A cheeseburger, please.",
+       "Cola, please.",
+       "For here, please."
+      ]
+     },
+     {
+      "id": "burger-pay",
+      "title": "おかいけい",
+      "en": "Paying",
+      "place": "モグモ バーガー",
+      "situation": "You are the cashier at MOGUMO BURGER. The child has ordered and now pays. Prices are simple whole numbers of yen or coins.",
+      "opening": "That's five hundred yen, please. Here you are!",
+      "goals": [
+       {
+        "id": "pay",
+        "ja": "おかねを わたすと 言う",
+        "en": "The child says \"here you are\" or offers money."
+       },
+       {
+        "id": "price",
+        "ja": "ねだんを たずねる",
+        "en": "The child asks how much something is."
+       },
+       {
+        "id": "thanks",
+        "ja": "お礼を 言う",
+        "en": "The child says thank you."
+       }
+      ],
+      "hints": [
+       "Here you are.",
+       "How much is the shake?",
+       "Thank you!"
+      ]
+     }
+    ],
+    "kind": "talk_shop"
+   },
+   {
+    "_": "ゆぴちゃんの おはなしルーム（2026-11）：ほんやの 西。ピンクの ゆぴちゃん（island-cast.js の yupi）と じゆうに はなす。topics の free: true は 目あて なし（サーバーの conv.js・tutor.js の free の 道）。土地は main-plaza.js の PLAZA.annex.also（じてんしゃやの 前の 四角）。",
+    "id": "yupi",
+    "decor": "yupi",
+    "x": -57,
+    "z": 33.1,
+    "path": {
+     "x": -57,
+     "z": 35.6
+    },
+    "color": 16762067,
+    "roof": 15234970,
+    "w": 8,
+    "d": 6,
+    "icon": "💗",
+    "name": "ゆぴちゃんの おはなしルーム",
+    "en": "YUPI'S TALK ROOM",
+    "ja": "おはなしルーム",
+    "sub": {
+     "en": "A place to talk about feelings",
+     "ja": "こころの そうだん"
+    },
+    "character": "Yupi",
+    "cast": "yupi",
+    "persona": "yupi",
+    "grade": "5",
+    "topics": [
+     {
+      "id": "yupi-free",
+      "free": true,
+      "title": "なんでも おはなし",
+      "en": "Talk about anything",
+      "place": "ゆぴちゃんの おはなしルーム",
+      "situation": "You are in your cosy pink talk room on the Main Island, with a soft sofa, cushions and plants. A child has come in just to chat with you. There is no task and nothing to finish: listen, be kind, and talk about whatever the child wants to talk about - how they feel, school, friends, family time, favourite things, or a small worry.",
+      "opening": "Hi! I'm Yupi. How are you feeling today?",
+      "hints": [
+       "I'm happy today.",
+       "I'm a little tired.",
+       "I like ice cream."
+      ]
+     },
+     {
+      "id": "yupi-day",
+      "free": true,
+      "title": "きょうの こと",
+      "en": "About your day",
+      "place": "ゆぴちゃんの おはなしルーム",
+      "situation": "You are in your cosy pink talk room on the Main Island. A child has come in to tell you about their day: school, friends, lunch, play, and anything that made them happy or sad today. There is no task: listen and ask gentle questions.",
+      "opening": "Hello! It's nice to see you. How was your day?",
+      "hints": [
+       "It was fun!",
+       "I played with my friends.",
+       "I'm a little sad."
+      ]
+     }
+    ],
+    "kind": "talk_shop"
+   },
+   {
+    "_": "じてんしゃや（西の はま・2026-11）：土地は main-plaza.js の PLAZA.annex.also の 2 つめ（x -70〜-48・z -2〜31）。品は bikes-data.js の 6 台・買うのは 部屋（economy の buy）・のるのは bike-ride.js。大通り（roads の 1 本目）を x -66 まで のばした。",
+    "id": "bike_shop",
+    "kind": "bike_shop",
+    "x": -61,
+    "z": 11,
+    "path": {
+     "x": -61,
+     "z": 16
+    },
+    "color": 16773590,
+    "roof": 14842413,
+    "w": 9,
+    "d": 6.4,
+    "icon": "🚲",
+    "character": "Rin",
+    "en": "Bike Shop",
+    "ja": "じてんしゃや"
+   },
+   {
+    "id": "build_gate",
+    "kind": "blockwild",
+    "x": 9,
+    "z": -13.4,
+    "path": {
+     "x": 9,
+     "z": -7
+    },
+    "color": 11886650,
+    "character": "BLOCKWILD",
+    "en": "Build in BLOCKWILD",
+    "ja": "BLOCKWILD で たてる",
+    "icon": "⛏"
+   },
+   {
+    "id": "homework_house",
+    "kind": "homework",
+    "x": 45,
+    "z": 30,
+    "path": {
+     "x": 45,
+     "z": 37
+    },
+    "color": 15250262,
+    "roof": 9068090,
+    "w": 8,
+    "d": 6.4,
+    "icon": "📚",
+    "character": "Upee",
+    "en": "Homework House",
+    "ja": "しゅくだいの いえ"
+   },
+   {
+    "_": "じぶんの いえ：だれでも はじめから もっている いえ。戸口に 入ると マイルーム（まちづくり島の door と 同じ へや。サーバーの town.js の MAIN_HOME が この 場所を 読む）。",
+    "id": "my_home",
+    "kind": "my_home",
+    "x": -19.5,
+    "z": 10.5,
+    "path": {
+     "x": -19.5,
+     "z": 16
+    },
+    "color": 16046496,
+    "roof": 12603452,
+    "w": 7,
+    "d": 6,
+    "icon": "🏡",
+    "en": "My House",
+    "ja": "じぶんの いえ"
+   },
+   {
+    "_": "としょかん（ひろばの 北）：だんを のぼって 戸口に 入ると 中へ（library.js）。建物の 場所は main-plaza.js の LIBRARY（70, -14）。x・z は だんの 上の 戸口。お店では ない＝よるも あいて いる。",
+    "id": "library",
+    "kind": "library",
+    "x": 70,
+    "z": -8.5,
+    "path": {
+     "x": 70,
+     "z": 1
+    },
+    "color": 3104072,
+    "icon": "📚",
+    "character": "Mr. Page",
+    "en": "Library",
+    "ja": "としょかん"
+   },
+   {
+    "_": "プラネタリウム（北西。前は かざりの「バトルアリーナ 🔜」＝deco の arena1 が あった 場所）：玄関へ 歩くと 中へ（planetarium.js）。建物の まんなかは main-world.js の PLANETARIUM_AT（-28, -31.2）。形は グリフィス天文台（planetarium-real.js）。x・z は 玄関の 前。お店では ない＝よるも あいて いる。",
+    "id": "planetarium",
+    "kind": "planetarium",
+    "x": -28,
+    "z": -24.6,
+    "path": {
+     "x": -6,
+     "z": -24.6
+    },
+    "color": 3108751,
+    "icon": "🔭",
+    "character": "Dr. Stella",
+    "en": "Planetarium",
+    "ja": "プラネタリウム"
+   },
+   {
+    "id": "land_boat",
+    "kind": "land_ferry",
+    "en": "Boat to My Island",
+    "ja": "じぶんの しまへの ボート",
+    "icon": "⛵",
+    "x": -6,
+    "z": -38.8,
+    "color": 2067110,
+    "character": "Captain Nami",
+    "path": {
+     "x": -6,
+     "z": -36
+    }
+   },
+   {
+    "_": "西の 通り（ビルの まちの 西・2026-11）：建物は main-west.js の WEST、戸口は WEST_DOORS と 同じ 数字（うごかす ときは 2 か所を いっしょに）。中は venue.js（別の シーン）。見る だけの 建物＝よるも 入れる。道は roads の さいご（z -31）から。 すいぞくかんの 外がわは aquarium-ext.js、中は aquarium-real.js。",
+    "id": "aquarium",
+    "kind": "aquarium",
+    "x": -227,
+    "z": -44.2,
+    "path": {
+     "x": -227,
+     "z": -31
+    },
+    "color": 2067126,
+    "icon": "🐋",
+    "character": "Captain Marin",
+    "en": "U-SPEAK Aquarium",
+    "ja": "ユースピーク すいぞくかん"
+   },
+   {
+    "_": "西の 通り（ビルの まちの 西・2026-11）：建物は main-west.js の WEST、戸口は WEST_DOORS と 同じ 数字（うごかす ときは 2 か所を いっしょに）。中は venue.js（別の シーン）。見る だけの 建物＝よるも 入れる。道は roads の さいご（z -31）から。 外も 中も mall-real.js。",
+    "id": "mall",
+    "kind": "mall",
+    "x": -169,
+    "z": -39.6,
+    "path": {
+     "x": -169,
+     "z": -31
+    },
+    "color": 14247565,
+    "icon": "🛍",
+    "character": "Ms. Mia",
+    "en": "U-SPEAK MALL",
+    "ja": "ユースピーク モール"
+   },
+   {
+    "_": "西の 通り（ビルの まちの 西・2026-11）：建物は main-west.js の WEST、戸口は WEST_DOORS と 同じ 数字（うごかす ときは 2 か所を いっしょに）。中は venue.js（別の シーン）。見る だけの 建物＝よるも 入れる。道は roads の さいご（z -31）から。 外も 中も boutique-real.js の buildBoutique（外の 1 つは 入れない・中は もう 1 つ）。",
+    "id": "boutique",
+    "kind": "boutique",
+    "x": -124.6,
+    "z": -41.6,
+    "path": {
+     "x": -124.6,
+     "z": -31
+    },
+    "color": 11044442,
+    "icon": "👗",
+    "character": "Madame Rose",
+    "en": "MAISON U",
+    "ja": "MAISON U ふくの おみせ"
+   },
+   {
+    "_": "西の 通り（ビルの まちの 西・2026-11）：建物は main-west.js の WEST、戸口は WEST_DOORS と 同じ 数字（うごかす ときは 2 か所を いっしょに）。中は venue.js（別の シーン）。見る だけの 建物＝よるも 入れる。道は roads の さいご（z -31）から。 外も 中も boutique-real.js の buildFurnitureShowroom。",
+    "id": "furniture",
+    "kind": "furniture",
+    "x": -93,
+    "z": -41.6,
+    "path": {
+     "x": -93,
+     "z": -31
+    },
+    "color": 3816004,
+    "icon": "🛋",
+    "character": "Mr. Royal",
+    "en": "ROYAL HOME",
+    "ja": "ROYAL HOME かぐの おみせ"
+   }
+  ],
+  "deco": [
+   {
+    "id": "season",
+    "type": "house",
+    "x": 64,
+    "z": -39.3,
+    "w": 8,
+    "d": 6.4,
+    "color": 13934625,
+    "roof": 9067051,
+    "icon": "🍁",
+    "en": "Season Quiz",
+    "ja": "きせつの クイズ"
+   },
+   {
+    "id": "shop_food1",
+    "type": "kiosk",
+    "x": 22,
+    "z": -24,
+    "color": 14722342,
+    "icon": "🚚",
+    "en": "Food Truck",
+    "ja": "フードトラック"
+   },
+   {
+    "id": "build_area",
+    "type": "plot",
+    "x": 9,
+    "z": -21,
+    "w": 14,
+    "d": 12,
+    "color": 13220234,
+    "icon": "🏗",
+    "en": "Build Area · BLOCKWILD",
+    "ja": "たてる ばしょ・BLOCKWILD",
+    "scenery": true
+   },
+   {
+    "id": "arena2",
+    "type": "arena",
+    "x": 40,
+    "z": -23,
+    "w": 11,
+    "d": 8,
+    "color": 11560522,
+    "icon": "⚔",
+    "en": "Battle Arena 2",
+    "ja": "バトルアリーナ 2"
+   },
+   {
+    "id": "photo",
+    "type": "kiosk",
+    "x": -44,
+    "z": 20,
+    "color": 8161942,
+    "icon": "📷",
+    "en": "Photo Booth",
+    "ja": "しゃしんの ブース"
+   },
+   {
+    "id": "npc_talk",
+    "type": "kiosk",
+    "x": -34,
+    "z": 22,
+    "color": 5221995,
+    "icon": "💬",
+    "en": "Talk NPCs",
+    "ja": "はなせる ひとたち"
+   },
+   {
+    "id": "NyauruToybox",
+    "type": "house",
+    "x": 6,
+    "z": -38,
+    "w": 12,
+    "d": 6.4,
+    "color": 15779914,
+    "roof": 12603450,
+    "icon": "🧸",
+    "en": "Toys",
+    "ja": "おもちゃや",
+    "scenery": true
+   }
+  ],
+  "note": "3D の島の配置。Roblox の配置（pois）を Web の島の大きさに並べなおしたもの（場所どうし 10 以上はなす）。"
+ }
+}

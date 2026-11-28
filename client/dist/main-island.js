@@ -13,6 +13,7 @@ import { REGION_BY_ID } from './rpg-data.js';
 import { lookOf } from './world-picker.js';
 import { isShop, shopsOpen, opensIn } from './shop-hours.js';
 import { HOUSE_INFO, LEVEL_LABEL, easyLevel, toggleEasyLevel } from './wordhouse.js';
+import { LAYOUT, MAIN_FILE } from './main-layout.js';   // 配置の きりかえ（v1／v2）
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -74,7 +75,7 @@ const tagEn = (p) => (p.id === 'hut_easy' ? LEVEL_LABEL[easyLevel()][0] : NAME[p
 const tagJa = (p) => (p.id === 'hut_easy' ? LEVEL_LABEL[easyLevel()][1] : p.kind === 'word_house' ? LEVEL_LABEL[p.id === 'hut_medium' ? 'Medium' : 'Hard'][1] : shortJa(p));
 
 let dataPromise = null;
-const loadData = () => (dataPromise ||= fetch('main_island.json', { cache: 'no-cache' }).then((r) => r.json()));
+const loadData = () => (dataPromise ||= fetch(MAIN_FILE, { cache: 'no-cache' }).then((r) => r.json()));
 
 export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordhouse, daily, dash, guide, getCoins, getLevel, getStreak, player = null, food = null, shops = {} }) {
   const root = document.createElement('div');
@@ -464,13 +465,16 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
   // ホーム＝メインの島。はじめて クラスに入ったときは その場で島に立たせる（飛ばない）。
   // あとで 🏠 を押したときは ひこうきで行く。島にいるときの 🏠 は スタートに もどる。
   const homeState = { homed: false, from: null };
+  // 配置 v2：スタートでは カメラも 東（大通りの 先の ふんすい・時計台）を 向く（main-layout.js の LAYOUT.arrival.yaw）。
+  const faceEast = () => { const y = LAYOUT.arrival?.yaw; if (y != null) try { globalThis.uspeak?.view?.look?.(y, 0.04); } catch { /* 検査の にせの 画面 */ } };
   function goHome({ first = false } = {}) {
     // 島に いる ときの 🏠 は、前は 2D の 地図を ひらいて いた。2026-11 に「これ いらない」と 言われて やめた：スタート（⭐）に もどすだけ。
     // 2D の 地図（open）は 消して いない（検査と 写真が 使う）。出す 入口が なくなった だけ。
-    if (rpg.state.current === 'main') { if (!first) { rpg.activate('main', true, true); toast(tr('スタートに もどったよ')); } return; }
+    if (rpg.state.current === 'main') { if (!first) { rpg.activate('main', true, true); faceEast(); toast(tr('スタートに もどったよ')); } return; }
     if (first) {
       if (player) homeState.from = { id: rpg.state.current, x: player.position.x, y: player.position.y, z: player.position.z };
       rpg.activate('main', true, true);
+      faceEast();
       homeState.homed = true;
       // はじめての子には 光の柱で 英単語ハウス（イージー）を さす（入ったら きえる）。
       let seen = false; try { seen = localStorage.getItem(GUIDE_KEY) === '1'; } catch { /* private */ }

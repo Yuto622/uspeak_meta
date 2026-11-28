@@ -148,18 +148,34 @@ test('部屋：買う（コインが へる・もちものに 入る）・コイ
   await Promise.all([a.leave(), b.leave(), c.leave()]);
 });
 
-test('メインの島：じてんしゃやの 場所・大通りが とどく・土地の 中', () => {
-  const j = JSON.parse(readFileSync(new URL('../../client/dist/main_island.json', import.meta.url), 'utf8')).island;
+test('メインの島：じてんしゃやの 場所・道が とどく・土地の 中（配置 v1＝西の はま／v2＝モールの 前）', async () => {
+  const { MAIN_FILE, MAIN_LAYOUT } = await import('../../client/dist/main-layout.js');
+  const j = JSON.parse(readFileSync(new URL(`../../client/dist/${MAIN_FILE}`, import.meta.url), 'utf8')).island;
   const s = j.spots.find((x) => x.id === 'bike_shop');
   assert.ok(s && s.kind === 'bike_shop' && s.en === 'Bike Shop' && s.ja === 'じてんしゃや');
   for (const o of j.spots) if (o !== s) assert.ok(Math.hypot(o.x - s.x, o.z - s.z) >= 10, `${o.id} と 10 より はなれて いる`);
-  const road = j.roads[0];
-  assert.ok(road.x0 <= s.path.x - 2 && Math.abs(road.z - s.path.z) < 0.01, '大通りが お店の 前まで');
-  const plaza = readFileSync(new URL('../../client/dist/main-plaza.js', import.meta.url), 'utf8');
-  const m = /\{ x0: (-\d+), x1: (-\d+), z0: (-?\d+), z1: (\d+), r: \d+ \}\] \}/.exec(plaza);
-  assert.ok(m, '西の 土地（annex.also の 2 つめ）');
-  const [x0, x1, z0, z1] = m.slice(1).map(Number);
   const hz = s.z - 1.1 - s.d / 2;
+  if (MAIN_LAYOUT === 'v1') {
+    // v1：西の はま。大通り（roads の 1 本目）が お店の 前まで、土地は main-plaza.js の annex.also の さいご。
+    const road = j.roads[0];
+    assert.ok(road.x0 <= s.path.x - 2 && Math.abs(road.z - s.path.z) < 0.01, '大通りが お店の 前まで');
+    const plaza = readFileSync(new URL('../../client/dist/main-plaza.js', import.meta.url), 'utf8');
+    const m = /\{ x0: (-\d+), x1: (-\d+), z0: (-?\d+), z1: (\d+), r: \d+ \}\] \}/.exec(plaza);
+    assert.ok(m, '西の 土地（annex.also の さいご）');
+    const [x0, x1, z0, z1] = m.slice(1).map(Number);
+    assert.ok(s.x - s.w / 2 > x0 + 3 && s.x + s.w / 2 < x1 && hz - s.d / 2 > z0 + 3 && s.z < z1, '建物が 土地の 中');
+    assert.ok(road.x0 > x0 + 2, '道は 土地の 中');
+    return;
+  }
+  // v2：モールの 前の 小さな お店（mall: true）。西の 通り（roads の さいご）が お店の 前まで、土地は 西の 通り（main-west.js の WEST.land）。
+  assert.equal(s.mall, true, 'モールの 前の お店');
+  const road = j.roads[j.roads.length - 1];
+  assert.ok(road.x0 <= s.path.x - 2 && road.x1 >= s.path.x + 2 && Math.abs(road.z - s.path.z) < 0.01, '西の 通りが お店の 前まで');
+  const west = readFileSync(new URL('../../client/dist/main-west.js', import.meta.url), 'utf8');
+  const m = /land: \{ x0: (-\d+), x1: (-\d+), z0: (-?\d+), z1: (-?\d+), r: \d+ \}/.exec(west);
+  assert.ok(m, '西の 通りの 土地（WEST.land）');
+  const [x0, x1, z0, z1] = m.slice(1).map(Number);
   assert.ok(s.x - s.w / 2 > x0 + 3 && s.x + s.w / 2 < x1 && hz - s.d / 2 > z0 + 3 && s.z < z1, '建物が 土地の 中');
-  assert.ok(road.x0 > x0 + 2, '道は 土地の 中');
+  const mall = j.spots.find((x) => x.kind === 'mall');
+  assert.ok(Math.abs(mall.x - s.x) < 70 && Math.abs(mall.z - s.z) < 3, 'モールと 同じ 通りに ならぶ（モールの 西の はし）');
 });

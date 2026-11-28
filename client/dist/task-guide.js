@@ -7,6 +7,7 @@
 // 道は メインの島の 道（main_island.json の roads）に そって まがる。ほかの 島が 行き先なら
 // 「しまの ちず」の ボタンを 光らせる（島へは とぶので 道は 引けない）。
 import * as THREE from './three.module.js';
+import { MAIN_FILE } from './main-layout.js';   // メインの島の データ（配置 v1／v2）
 
 const KEY = 'uspeak-task-guide-v1';
 const STUCK_MS = 30000;
@@ -26,7 +27,7 @@ export function createTaskGuide({ scene, player, rpg }) {
   let routeAt = 0;
   let isle = null;              // { roads, hills, spots: Map }
 
-  fetch('main_island.json').then((r) => r.json()).then((j) => {
+  fetch(MAIN_FILE).then((r) => r.json()).then((j) => {
     const i = j.island;
     isle = { roads: i.roads || [], hills: i.hills || [], dock: i.dock || null, spots: new Map(i.spots.map((s) => [s.id, { x: s.x, z: s.z }])) };
   }).catch(() => {});

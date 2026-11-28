@@ -6,6 +6,7 @@
 // ・屋台（くだものや・スイーツ・のみもの）で U-Speak コインで 買う → かばんに 入る → いつでも どの島でも たべる。
 // 値段・おなかの ふえかた・残りは 全部ここ（部屋）が決める。ページは 並べて、押されたら 頼むだけ。
 import { readFileSync } from 'node:fs';
+import { MAIN_FILE } from '../../../client/dist/main-layout.js';   // メインの島の データ（配置 v1／v2 の きりかえ）
 
 export const MAX = 20;
 export const RATE_MS = Number(process.env.FOOD_RATE_MS) || 240_000; // 1 点へるのに 4 分（まんぷくから 0 まで 80 分＝授業 1 回では まず 0 に ならない）。検査だけ 縮める
@@ -38,7 +39,7 @@ export const SHOPS = {
 export const ITEMS = new Map(Object.entries(SHOPS).flatMap(([shop, s]) => s.items.map((it) => [it.id, { ...it, shop }])));
 
 // 屋台の場所は メインの島の データ（main_island.json の island.spots の kind "food_shop"）。部屋は そこに立っているかを見る。
-export function loadStalls(file = new URL('../../../client/dist/main_island.json', import.meta.url)) {
+export function loadStalls(file = new URL(`../../../client/dist/${MAIN_FILE}`, import.meta.url)) {
   const island = JSON.parse(readFileSync(file, 'utf8')).island;
   if (!island) throw new Error('main_island.json: no island');
   const stalls = new Map();

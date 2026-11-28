@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync, mkdtempSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { MAIN_FILE } from '../../client/dist/main-layout.js';   // メインの島の データ（配置 v1／v2）
 import {
   TOWN, TOWN_ISLAND, BLOCKS, PROPS, PLAZA, ROOMS, STARTER_BLOCKS, STARTER_PROPS, loadTown, DATA_PATH,
   roomOfTier, nextRoom, sanitizeBlocks, sanitizeProps, sanitizeRoom, sanitizePlaza,
@@ -287,7 +288,7 @@ test('はじめの かぐ：ぜんぶ かたづけた 子に 二度と わたさ
 
 test('じぶんの いえ：メインの島の データに あり、まちづくり島の door と 同じ 戸口として 読む', async () => {
   const { MAIN_HOME, loadMainHome } = await import('../src/game/town.js');
-  const main = JSON.parse(readFileSync(new URL('../../client/dist/main_island.json', import.meta.url), 'utf8')).island;
+  const main = JSON.parse(readFileSync(new URL(`../../client/dist/${MAIN_FILE}`, import.meta.url), 'utf8')).island;
   const spot = main.spots.find((sp) => sp.kind === 'my_home');
   assert.ok(spot, 'main_island.json has the my_home spot');
   assert.equal(main.spots.filter((sp) => sp.kind === 'my_home').length, 1);

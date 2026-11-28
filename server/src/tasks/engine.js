@@ -12,10 +12,11 @@
 // 章を おえた ごほうび（chapter_reward）、さいしょの 1 つを おまけで すませる（endowed）、
 // 「◯こ できた」と「あと ◯こ」の きりかえ（framing_switch）。
 import { readFileSync } from 'node:fs';
+import { MAIN_FILE } from '../../../client/dist/main-layout.js';   // メインの島の データ（配置 v1／v2 の きりかえ）
 
 const MAIN = (() => {
   try {
-    const j = JSON.parse(readFileSync(new URL('../../../client/dist/main_island.json', import.meta.url), 'utf8'));
+    const j = JSON.parse(readFileSync(new URL(`../../../client/dist/${MAIN_FILE}`, import.meta.url), 'utf8'));
     const isl = j.island;
     return { id: isl.id, spots: new Map(isl.spots.map((s) => [s.id, { id: s.id, wx: isl.x + s.x, wz: isl.z + s.z }])) };
   } catch { return { id: 'main', spots: new Map() }; }

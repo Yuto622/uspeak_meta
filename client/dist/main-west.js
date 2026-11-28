@@ -13,19 +13,21 @@
 import { buildMallExterior } from './mall-real.js';
 import { buildBoutique, buildFurnitureShowroom } from './boutique-real.js';
 import { buildAquariumExterior } from './aquarium-ext.js';
+import { LAYOUT } from './main-layout.js';   // 配置の きりかえ（v1／v2）：すいぞくかんの 置き場所
 
 // 建物の 置き場所（島の 中の 座標・原点は どれも 正面の 地面）。`door` は 戸口（main_island.json の spot と 同じ 数字）。
 export const WEST = {
   land: { x0: -246, x1: -74, z0: -74, z1: -20, r: 9 },
   avenue: { x0: -244, x1: -76, z: -31, w: 4 },
-  aquarium: { x: -227, z: -46, y: 0.2 },
+  // すいぞくかんは 配置 v2 で みなと（南東）へ うつした（main-layout.js の LAYOUT.aquarium。v1 は x -227 の この 通り）。
+  aquarium: { ...LAYOUT.aquarium },
   mall: { x: -175, z: -46, y: 0.2 },
   boutique: { x: -120, z: -50, y: 0.44 },
   furniture: { x: -93, z: -50, y: 0.44 },
 };
 // 戸口（spot の x, z）。うごかす ときは main_island.json も。
 export const WEST_DOORS = {
-  aquarium: { x: -227, z: -44.2 },
+  aquarium: { ...LAYOUT.aquariumDoor },
   mall: { x: -169, z: -39.6 },
   boutique: { x: -124.6, z: -41.6 },
   furniture: { x: -93, z: -41.6 },
@@ -48,21 +50,25 @@ export function buildWest({ root, D, sprite, obstacles, lamp }) {
   const parts = {};
   const place = (id, built, { solid = null } = {}) => {
     const at = WEST[id];
+    const rot = at.rot || 0, k = at.scale || 1, c = Math.cos(rot), sn = Math.sin(rot), swap = Math.abs(sn) > 0.5;
     built.group.position.set(at.x, at.y, at.z);
+    built.group.rotation.y = rot; built.group.scale.setScalar(k);
     built.group.traverse((o) => { o.userData.noLod = true; });   // 大きな まとまり（detail-lod.js は もともと さわらないが 念の ため）
     root.add(built.group);
+    // 当たり判定も 建物と 同じに 回す・ちぢめる（three の rotation.y：x' = x cos + z sin、z' = −x sin + z cos）。
     if (solid) obstacles.push(solid);
-    else for (const o of built.obstacles) obstacles.push({ x: at.x + o.x, z: at.z + o.z, w: o.w, d: o.d });
+    else for (const o of built.obstacles) obstacles.push({ x: at.x + k * (o.x * c + o.z * sn), z: at.z + k * (-o.x * sn + o.z * c), w: k * (swap ? o.d : o.w), d: k * (swap ? o.w : o.d) });
     const s = SIGNS[id];
-    sprite({ en: s.en, ja: s.ja }, WEST_DOORS[id].x, s.y, at.z + s.dz, { width: 8.4, size: 40 });
-    parts[id] = { ...built, x: at.x, z: at.z, y: at.y };
+    sprite({ en: s.en, ja: s.ja }, WEST_DOORS[id].x, s.y * k, at.z + s.dz * k * c, { width: 8.4, size: 40 });
+    parts[id] = { ...built, x: at.x, z: at.z, y: at.y, rot, scale: k };
     return built;
   };
   const hide = (x, z, w, d) => D(x, 0.1, z, w, 0.1, d, 0x8a8478, 0, 'cobble');   // 見えない 箱：草むらが 床から 生えない
 
   try {
     place('aquarium', buildAquariumExterior());
-    hide(WEST.aquarium.x, WEST.aquarium.z - 3, 28, 30);
+    const A = WEST.aquarium, k = A.scale || 1;
+    hide(A.x, A.z - 3 * k * Math.cos(A.rot || 0), 28 * k, 30 * k);
   } catch (err) { console.warn('[main] 水族館が 建てられない', err); }
   try {
     place('mall', buildMallExterior());
@@ -102,7 +108,7 @@ export function buildWest({ root, D, sprite, obstacles, lamp }) {
   function drawMap(ctx, px, py, k) {
     const r = (x0, z0, x1, z1, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(px(x0), py(z0), (x1 - x0) * k, (z1 - z0) * k, 1.5); ctx.fill(); };
     const A = WEST.aquarium, M = WEST.mall, B = WEST.boutique, F = WEST.furniture;
-    r(A.x - 13, A.z - 18, A.x + 13, A.z, '#4fb6d6');
+    { const k = A.scale || 1, back = -18 * k * Math.cos(A.rot || 0); r(A.x - 13 * k, A.z + Math.min(0, back), A.x + 13 * k, A.z + Math.max(0, back), '#4fb6d6'); }
     r(M.x - 35, M.z - 20, M.x + 35, M.z, '#e9e4da'); r(M.x - 35, M.z - 20, M.x - 10, M.z, '#9fd3ea');
     ctx.fillStyle = '#8fc8e8'; ctx.beginPath(); ctx.arc(px(M.x + 6), py(M.z - 3), 8.5 * k, 0, Math.PI * 2); ctx.fill();
     r(B.x - 8, B.z - 7, B.x + 8, B.z + 7, '#d8cbb4');
