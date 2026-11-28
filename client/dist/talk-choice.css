@@ -42,7 +42,7 @@
   .tc-say{font-size:16px}
   .tc-tools{grid-area:tools;margin:2px 0}
   .tc-hint{grid-area:hint;margin:2px 0;font-size:12px;line-height:1.4}
-  .tc-opts{grid-area:opts;gap:5px}
+  .tc-opts{grid-area:opts;gap:5px;margin-top:30px}   /* 右上の × と 🔊 が かさならない */
   .tc-opt{min-height:40px;padding:6px 10px;font-size:14px}
   .tc-opt-ja{font-size:12px}
   .tc-feedback{grid-area:fb;font-size:13px;margin:4px 0 0}

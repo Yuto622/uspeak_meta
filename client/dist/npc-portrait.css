@@ -76,7 +76,7 @@
 }
 /* 横もちの スマホ（844×390）：立ち絵は 右に 高さの 62%・はこは 下に 横いっぱい（立ち絵の むねに かさなる） */
 @media (max-height: 560px) {
-  #ntk.ntk-2d .ntk-portrait { right: 16px; bottom: 122px; height: 62vh; }
+  #ntk.ntk-2d .ntk-portrait { right: 16px; bottom: 118px; height: calc(100vh - 186px); min-height: 150px; }
   #ntk.ntk-2d .ntk-hearts { display: none; }   /* 仲よし度は 札の ハートの 色で（高さが たりない） */
   #ntk.ntk-2d .ntk-box, #ntk.ntk-2d[data-variant="home"] .ntk-box { left: 12px; right: 12px; bottom: 8px; width: auto; min-height: 0; padding: 22px 16px 8px; border-width: 4px; border-radius: 16px; }
   #ntk.ntk-2d[data-variant="home"] .ntk-box { right: auto; width: min(520px, 62vw); }
@@ -89,3 +89,5 @@
 @media (prefers-reduced-motion: reduce) {
   #ntk.ntk-2d .ntk-portrait { animation: none; }
 }
+/* 立ち絵の 前に 右の 道具（ミニマップ・ボタンの 列）が かさならない ように、会話の 間は しまう（歩けないので いらない） */
+body:has(#ntk.ntk-2d:not([hidden])) .right-rail, body:has(#ntk.ntk-2d:not([hidden])) .top-dock, body:has(#ntk.ntk-2d:not([hidden])) #rail-toggle { opacity: 0 !important; pointer-events: none !important; }

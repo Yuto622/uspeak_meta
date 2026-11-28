@@ -515,7 +515,7 @@ function markSvg(mark, S) {
     case 'burst': return `<path d="M318,92 L338,74 M326,112 L352,108 M312,74 L318,50" stroke="#e27a2d" stroke-width="6" stroke-linecap="round"/><path d="M82,92 L62,74 M74,112 L48,108 M88,74 L82,50" stroke="#e27a2d" stroke-width="6" stroke-linecap="round"/>`;
     case 'sweat': return `<path d="M306,138 C296,156 296,170 306,174 C316,170 316,156 306,138 Z" fill="#9fd8ff" stroke="#4f9ad0" stroke-width="2.4"/><path d="M303,160 q2,6 6,7" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>`;
     case 'zzz': { const z = (x, y, s) => `<path d="M${x},${y} l${s},0 l${-s},${s} l${s},0" stroke="#5a7ab0" stroke-width="${Math.max(3, s / 5)}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`; return z(316, 92, 22) + z(346, 58, 16) + z(366, 34, 11); }
-    case 'tear': return `<path d="M120,236 C112,252 112,264 120,268 C128,264 128,252 120,236 Z" fill="#9fd8ff" stroke="#4f9ad0" stroke-width="2.2"/>` + `<path d="M74,100 C88,80 106,84 110,96 M64,124 C78,112 92,116 96,124" stroke="#7a8fb0" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`;
+    case 'tear': return `<path d="M138,240 C130,256 130,268 138,272 C146,268 146,256 138,240 Z" fill="#9fd8ff" stroke="#4f9ad0" stroke-width="2.2"/>` + `<path d="M74,100 C88,80 106,84 110,96 M64,124 C78,112 92,116 96,124" stroke="#7a8fb0" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`;
     case 'vein': return `<g transform="translate(316 96)" stroke="#e5433d" stroke-width="6" stroke-linecap="round" fill="none"><path d="M-14,-4 Q-4,-4 -4,-14 M4,-14 Q4,-4 14,-4 M14,4 Q4,4 4,14 M-4,14 Q-4,4 -14,4"/></g>`;
     default: return '';
   }
