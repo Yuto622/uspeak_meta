@@ -2293,3 +2293,8 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 - `shop-order.js`（ページ・`#order-dialog`）と `server/src/game/shop-order.js`＋ClassRoom の `order:start` / `order:answer` / `order:quit`。店の 人が「What would you like?」→ 3 つの 文（同じ ていねいな 形で、品物 ちがい・数 ちがいが 1 つずつ・正解の 場所は ばらばら・答えは サーバーだけ）か 🎤。🇯🇵 いみは おすか 2 回目の まちがいで 出る。正しいと 10 秒の 1 回だけの パスで いつもの 買う 処理を 1 回 よぶ。パスなしの `food:buy`・`wear:buy`・`block:buy`・`prop:buy`・ぶき／じてんしゃの `economy buy` は `english first`。学習ログは `shop-pick`（よむ）／`shop-say`（はなす）・コインや XP は 足さない。`SHOP_ENGLISH=off` で もとに もどる。テストは `server/test/shop-english.mjs` の 道を とおる。
 - 対象：屋台（1〜3 こ）・ふくや／きせかえ・ブロックや・かぐ屋・ぶきや・じてんしゃや・Tide & Thread。対象外：へやの パソコンの ネットショップ・いえの おみせ・BLOCKWILD。オフラインは いままで どおり。
 - **Sunny Bakery**（U-Speak島）で クロワッサン・パン・ケーキを 売る（「🥐 パンを かう」）。クロワッサンは Oliver の レッスンで「I'd like a croissant, please.」を 正しく 言うと ひらく（`food:learned`）。
+
+## 答えを 教える 絵文字・同じ 問題の くり返し・英単語ハウスの ごほうび（2026-11-28）
+- 英単語ハウス SUPER EASY の 文（「🥛 I drink ____」）は サーバーの `splitPicture()` で 絵文字を ぬき、答えた あとの `wh:result.pic` で 出す。絵 → ことば の 形（📦・カートの ゲート・ジムの 絵）は 絵を のこし、まちがいは 同じ なかま（`ClassRoom.boxQuiz()`）から。
+- **くり返さない**：`server/src/game/recent.js`（子ども ごと・出どころ ごと・さいきん N＝min(30, 60%) は 出さない・まだの もの → 古い もの・まちがえた ことばは 8 問 あとに もどる）。`recent_json` に 保存（入りなおしても のこる）。つり島・メインの島の つり場・英検の つり場・U-Speak島の つり（めずらしさの 確率は そのまま）・英単語ハウス・学校・ジム・カート・📦・全部の ふくしゅう。
+- **英単語ハウスの ごほうび**（`server/src/game/wordhouse-gifts.js`・`client/dist/wh-gift.js`）：1 回目で 正解 → その 物（食べ物＝かばん、家具＝色ちがい、服＝きせかえの 色ちがい、ほか＝絵つき 単語カード）。同じ ことばは 1 日 1 回・物は 1 日 12 こまで（あとは カード）。10 問 ぜんぶ 1 回目で 正解 → その ハウスの テーマ家具（イージー＝本だな・ミディアム＝ピアノ・ハード＝パソコンの つくえ、1 日 1 回）。小さな GET! カード → さいごに「きょう もらった もの」 → 出ると いちばん めずらしい 物を 頭の 上に（じぶんの 画面だけ）。記録は `whgift_json` と コインの 記録の 0 コイン行。
