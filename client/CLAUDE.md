@@ -2288,3 +2288,8 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 - `client/dist/main-layout.js` の `MAIN_LAYOUT`（'v2'＝いま／'v1'＝前の 配置・`main_island.layout-v1.json`）を ページと サーバー（tasks/engine.js・game/town.js・conv.js・food.js）が 読む。**もどすときは この 1 行を 'v1' に して デプロイ**。git なら commit 415d70d。
 - v2 で うごいた もの：レベルの かんばん (9.5, -35)・しゅくだいの いえ (53, -35)・すいぞくかん＝みなとの 南東（戸口 (56, 32.6)・北むき・0.85 倍・土地 {x 43.5…70, z 20…54}）・じぶんの しまへの ボート (41.5, 36.5)・ぶきや と じてんしゃや＝モールの 西はし（-216.5／-229, -39.6）・おもちゃや（かざり）x 1。着く ときは 東むき（大通りの 先が ひろば）。かんばん「まっすぐ ひろば」「えいかいわの まち ⭐」「モールへ」「⚓ みなと」と 前の 場所の「うつったよ」。上の 北東の ならび・じてんしゃや・西の まち・ボートのりばの 説明は v1 の 位置。
 - spot の id は かえて いない。bikes.test は 両方の 配置を 見る。
+
+## 英語で 注文しないと 買えない お店（2026-11-28）
+- `shop-order.js`（ページ・`#order-dialog`）と `server/src/game/shop-order.js`＋ClassRoom の `order:start` / `order:answer` / `order:quit`。店の 人が「What would you like?」→ 3 つの 文（同じ ていねいな 形で、品物 ちがい・数 ちがいが 1 つずつ・正解の 場所は ばらばら・答えは サーバーだけ）か 🎤。🇯🇵 いみは おすか 2 回目の まちがいで 出る。正しいと 10 秒の 1 回だけの パスで いつもの 買う 処理を 1 回 よぶ。パスなしの `food:buy`・`wear:buy`・`block:buy`・`prop:buy`・ぶき／じてんしゃの `economy buy` は `english first`。学習ログは `shop-pick`（よむ）／`shop-say`（はなす）・コインや XP は 足さない。`SHOP_ENGLISH=off` で もとに もどる。テストは `server/test/shop-english.mjs` の 道を とおる。
+- 対象：屋台（1〜3 こ）・ふくや／きせかえ・ブロックや・かぐ屋・ぶきや・じてんしゃや・Tide & Thread。対象外：へやの パソコンの ネットショップ・いえの おみせ・BLOCKWILD。オフラインは いままで どおり。
+- **Sunny Bakery**（U-Speak島）で クロワッサン・パン・ケーキを 売る（「🥐 パンを かう」）。クロワッサンは Oliver の レッスンで「I'd like a croissant, please.」を 正しく 言うと ひらく（`food:learned`）。
