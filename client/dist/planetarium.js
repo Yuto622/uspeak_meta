@@ -98,6 +98,7 @@ export function createPlanetarium({ player, camera, toast = () => {}, rpg = null
       const north = pole.clone().addScaledVector(mid, -pole.dot(mid)).normalize();
       let south = 0; for (const v of vs) south = Math.max(south, -Math.asin(Math.max(-1, Math.min(1, v.clone().sub(mid).dot(north)))));
       c.mid = mid; c.north = north;
+      c.spread = Math.max(0.06, ...vs.map((v) => v.angleTo(mid)));   // まんなかから いちばん とおい 星（ラジアン）＝見せる ときの ズーム
       const at = mid.clone().addScaledVector(north, -Math.tan(south + 0.11)).normalize().multiplyScalar(R * 0.95);
       const u0 = (ci % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(ci / COLS) / ROWS, v0 = v1 - 1 / ROWS;
       [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]].forEach(([cx, cy, u, v], k) => {
@@ -253,7 +254,9 @@ export function createPlanetarium({ player, camera, toast = () => {}, rpg = null
   function aim(c) {
     const alt = 0.52;
     from.copy(camPos || player.position); if (!camPos) from.y = 2;   // camPos＝この 部屋の カメラ（eye）か 一人称の 目
-    ray.set(-Math.sin(camYaw) * Math.cos(alt), Math.sin(alt), -Math.cos(camYaw) * Math.cos(alt));
+    // いま カメラが 見て いる むき（ひくすぎる ときは 高さ 26°）。カメラが まだ ない ときは 前の 高さ 30°。
+    if (camPos) { camera.getWorldDirection(ray); if (ray.y < 0.35) { const h = Math.hypot(ray.x, ray.z) || 1, a2 = 0.45; ray.set((ray.x / h) * Math.cos(a2), Math.sin(a2), (ray.z / h) * Math.cos(a2)); } }
+    else ray.set(-Math.sin(camYaw) * Math.cos(alt), Math.sin(alt), -Math.cos(camYaw) * Math.cos(alt));
     // カメラからの 線が ドームに 当たる 点。
     const oc = from.clone().sub(hall.center), bq = oc.dot(ray), cq = oc.lengthSq() - (hall.radius - 0.4) ** 2;
     const tHit = -bq + Math.sqrt(Math.max(0, bq * bq - cq));
@@ -384,7 +387,7 @@ export function createPlanetarium({ player, camera, toast = () => {}, rpg = null
   }
 
   // ゲームは 毎フレーム 自分の カメラの 場所を 入れなおすので、ここの 目の 場所（eye）は 自分で おぼえて おく。
-  const desired = new THREE.Vector3(), lookAt = new THREE.Vector3(), eye = new THREE.Vector3(); let eyeSet = false;
+  const desired = new THREE.Vector3(), lookAt = new THREE.Vector3(), eye = new THREE.Vector3(); let eyeSet = false, fovNow = FOV;
   function updateCamera({ yaw, pitch, dt, firstPerson }) {
     if (!state.active) return false;
     camera.aspect = globalThis.innerWidth / globalThis.innerHeight || camera.aspect;
@@ -398,7 +401,11 @@ export function createPlanetarium({ player, camera, toast = () => {}, rpg = null
       return true;
     }
     // 見上げる カメラ：じぶんの 後ろ・ひくい 位置から、ドームを 大きく。画角を ひろげる（ゲームは 毎フレーム 43 へ もどそうと する）。
-    camera.fov = FOV; camera.updateProjectionMatrix();
+    // 星座を 見せて いる あいだは すこし ズーム（星座の 大きさで きめる・小さい 星座ほど 大きく 見せる）。
+    const c = state.hi >= 0 ? CONSTELLATIONS[state.hi] : null;
+    const goal = c ? THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(c.spread) * 2.7, 34, FOV) : FOV;
+    fovNow += (goal - fovNow) * (1 - Math.exp(-(dt || 0.016) * 1.6));
+    camera.fov = fovNow; camera.updateProjectionMatrix();
     desired.set(px - fx * 7.5, 2.1, pz - fz * 7.5);
     // かべの そば（入った ところ）では 後ろに さがれない：その ぶん 上へ あげる（じぶんの 頭で 空が かくれない ように）。
     const d = Math.hypot(desired.x, desired.z), max = hall.radius - 0.8;

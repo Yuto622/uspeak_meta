@@ -41,7 +41,7 @@ const W = AQUARIUM.window, PG = AQUARIUM.penguinGlass, J = AQUARIUM.jelly, FW = 
 
 /* ───────── つった さかな（2026-11） ───────── */
 // 1 まいの かんばんの 絵に 2 つ（うみ＝まどの 下・いけと かわ＝西の まどの 上）。英語＋ひらがな（ほかの かんばんと 同じく 絵に 焼く）。
-const SIGN = { w: 2.8, h: 0.7, sea: { x: 0, y: 0.97, z: -23.25 }, fresh: { x: FW.glass + 0.05, y: 3.45, z: (FW.z0 + FW.z1) / 2 } };
+const SIGN = { w: 2.8, h: 0.7, sea: { x: 0, y: 0.97, z: -23.25 }, fresh: { x: FW.glass + 0.05, y: 3.55, z: (FW.z0 + FW.z1) / 2, w: 3.8, h: 0.95 } };
 const SWIM_MAX = 160, CELL = 128;
 // 大きな いきもの（写真の id）：1 ぴきだけ・大きく・おくを ゆっくり。
 const BIG = /^(whaleshark|orca|shark|hammer|iruka|dugong|manatee|ryugu|tuna|nokogiri|ei$|manbou|marlin|umigame)/;
@@ -50,6 +50,8 @@ const FACE_RIGHT = new Set(['aji', 'arowana2', 'ayu', 'betta', 'bluetang', 'clow
   'mebaru', 'nijimasu', 'nijimasu2', 'orca2', 'piranha1', 'sake2', 'sakuramasu', 'shark1', 'shiira1', 'shirauo', 'suzuki', 'tai2', 'tatsunootoshigo', 'tsunodashi', 'tuna1', 'umigame1', 'unagi']);
 // 白っぽい いきもの（背景と にて いる）は 背景を けす 幅を せまく（[ふちの 色・となり・背景から]）。
 const KEY_TIGHT = new Set(['clione', 'shirauo', 'ika', 'kurage', 'squid2']);
+// 底を あるく いきもの（カニ・ヒトデ・ウニ・チンアナゴ…）：ひくい ところを ゆっくり（上下に ゆれない）。
+const CRAWL = /^(crab|starfish|uni|chinanago|daiguso|zarigani|ebi|lobster|tako|anemone|hirame|karei|mendako|shell|oyster|scallop)/;
 const photoCache = new Map();   // photo → Promise<{ img: ImageData, w, h, facing } | null>（せの 低い 絵は 1 回だけ 読む）
 function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
@@ -138,7 +140,7 @@ function createSwimmers(put, group) {
   if (sc) {
     signTex = new THREE.CanvasTexture(sc); signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 4;
     const a = new THREE.PlaneGeometry(SIGN.w, SIGN.h); { const uv = a.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setY(i, 0.5 + uv.getY(i) * 0.5); } a.rotateX(-0.22); a.translate(SIGN.sea.x, SIGN.sea.y, SIGN.sea.z);
-    const b = new THREE.PlaneGeometry(SIGN.w, SIGN.h); { const uv = b.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setY(i, uv.getY(i) * 0.5); } b.rotateY(Math.PI / 2); b.translate(SIGN.fresh.x, SIGN.fresh.y, SIGN.fresh.z);
+    const b = new THREE.PlaneGeometry(SIGN.fresh.w, SIGN.fresh.h); { const uv = b.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setY(i, uv.getY(i) * 0.5); } b.rotateY(Math.PI / 2); b.translate(SIGN.fresh.x, SIGN.fresh.y, SIGN.fresh.z);
     const merged = mergeSimpleUV([a, b]);
     signMesh = new THREE.Mesh(merged, new THREE.MeshBasicMaterial({ map: signTex, color: 0xc8c8c8 }));
     signMesh.name = 'aqua-catch-sign'; signMesh.userData.signText = ''; group.add(signMesh);
@@ -176,8 +178,13 @@ function createSwimmers(put, group) {
       for (const it of ok) {
         const rnd = rng(hash(it.photo) % 2147483646 + 1), cnt = it.big ? 1 : per, asp = it.pic.w / it.pic.h;
         for (let m = 0; m < cnt && n < SWIM_MAX; m += 1, n += 1) {
-          const dirS = rnd() > 0.5 ? 1 : -1, o = n * 4;
-          if (it.fresh) {   // いけと かわ：まどに そって 長い だ円（x＝おく 0.5〜1 m・z＝まどの 長さ）
+          const dirS = rnd() > 0.5 ? 1 : -1, o = n * 4, crawl = CRAWL.test(it.photo);
+          if (crawl) {   // 底の ちかく（うみ＝まどの 下の ふち・いけと かわ＝砂の 上）を ゆっくり
+            const h = it.fresh ? 0.3 : 0.45 + rnd() * 0.15, R = it.fresh ? 0.5 : 2.5 + rnd() * 3, Rz = it.fresh ? 2.2 + rnd() * 1.4 : 0.4 + rnd() * 0.6;
+            A.aPath.array.set(it.fresh ? [-15.0 + (rnd() - 0.5) * 0.6, 0.62, (FW.z0 + FW.z1) / 2 + (rnd() - 0.5) * 1.2, R] : [(rnd() - 0.5) * 4, 1.45 + rnd() * 0.5, -27.6 - rnd() * 1.4, R], o);
+            A.aPar.array.set([dirS * (0.12 + rnd() * 0.1) / Math.max(R, Rz), rnd() * TAU, 0.02, it.fresh ? 3 : 0], o);
+            A.aShape.array.set([Rz, h, asp, it.pic.facing], o);
+          } else if (it.fresh) {   // いけと かわ：まどに そって 長い だ円（x＝おく 0.5〜1 m・z＝まどの 長さ）
             const Rz = 2.0 + rnd() * 1.6, h = 0.30 + rnd() * 0.12;
             A.aPath.array.set([-15.0 + (rnd() - 0.5) * 0.7, 0.85 + rnd() * 1.55, (FW.z0 + FW.z1) / 2 + (rnd() - 0.5) * (4.2 - Rz) * 0.8, 0.45 + rnd() * 0.5], o);
             A.aPar.array.set([dirS * (0.32 + rnd() * 0.3) / Rz * 1.6, rnd() * TAU, 0.06 + rnd() * 0.12, 3], o);

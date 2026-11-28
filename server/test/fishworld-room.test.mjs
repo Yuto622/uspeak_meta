@@ -162,3 +162,30 @@ test('つり島: ✕ でやめると魚は逃げる。うみの小屋は type / 
   assert.equal((await nextMessage(room, 'fw:error')).reason, 'no question');
   await room.leave(true);
 });
+
+// すいぞくかん（ページの venue.js）は「つった さかなだけ」およがせる。図鑑の 名前は fw:peek で どこからでも 読める（見るだけ）。
+test('すいぞくかん: fw:peek は つった さかなの 名前だけ（さいしょは から・つると ふえる・treasure は 入らない）', async () => {
+  const { room } = await join('Aqua');
+  room.send('fw:peek');
+  assert.deepEqual((await nextMessage(room, 'fw:dex')).dex, [], 'nothing caught yet');
+  // 英検の つり場（位置の しばり なし）で 1 ぴき：1 回目に まちがえて 見せて もらった 答えで つる。
+  let caught = null;
+  for (let i = 0; i < 6 && !caught; i += 1) {
+    room.send('fw:cast', { spot: 'pier_g5' });
+    const ask = await nextMessage(room, 'fw:ask');
+    room.send('fw:answer', { qid: ask.qid, answer: '__wrong__' });
+    const miss = await nextMessage(room, 'fw:result');
+    assert.equal(miss.correct, false);
+    room.send('fw:answer', { qid: ask.qid, answer: miss.reveal.answer });
+    assert.equal((await nextMessage(room, 'fw:result')).correct, true);
+    room.send('fw:reel', { grade: 'ok' });
+    const c = await nextMessage(room, 'fw:catch');
+    if (c.fish.kind !== 'trash') caught = c.fish;
+  }
+  assert.ok(caught, 'caught something that counts');
+  room.send('fw:peek');
+  const { dex } = await nextMessage(room, 'fw:dex');
+  assert.ok(dex.includes(caught.en), `${caught.en} is in ${dex}`);
+  assert.ok(dex.every((en) => FW.fishByEn.get(en.toLowerCase())?.kind !== 'trash'));
+  await room.leave(true);
+});
