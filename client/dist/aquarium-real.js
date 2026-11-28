@@ -33,9 +33,183 @@ export const AQUARIUM = {
   window: { x: 0, y: 5.5, z: -25, r: 4.5, R: 5.6 },
   penguinGlass: { x: 20, z0: -20, z1: 11, y0: 0.15, y1: 3.3, waterline: 2.25 },
   jelly: { x: 4.6, z: 19.6, r: 0.85, y0: 0.65, y1: 3.95 },
+  // いけと かわの 水そう（ホールの 西の かべに うめこんだ まど・2026-11）：ガラスは x＝-13.05（ホールむき）、水は その 西。
+  fresh: { glass: -13.05, x0: -16.8, z0: -12.5, z1: -3.5, y0: 0.55, y1: 2.9, surf: 3.25 },
   entrance: { x: 0, z: 23.2, ry: Math.PI },
 };
-const W = AQUARIUM.window, PG = AQUARIUM.penguinGlass, J = AQUARIUM.jelly;
+const W = AQUARIUM.window, PG = AQUARIUM.penguinGlass, J = AQUARIUM.jelly, FW = AQUARIUM.fresh;
+
+/* ───────── つった さかな（2026-11） ───────── */
+// 1 まいの かんばんの 絵に 2 つ（うみ＝まどの 下・いけと かわ＝西の まどの 上）。英語＋ひらがな（ほかの かんばんと 同じく 絵に 焼く）。
+const SIGN = { w: 2.8, h: 0.7, sea: { x: 0, y: 0.97, z: -23.25 }, fresh: { x: FW.glass + 0.05, y: 3.45, z: (FW.z0 + FW.z1) / 2 } };
+const SWIM_MAX = 160, CELL = 128;
+// 大きな いきもの（写真の id）：1 ぴきだけ・大きく・おくを ゆっくり。
+const BIG = /^(whaleshark|orca|shark|hammer|iruka|dugong|manatee|ryugu|tuna|nokogiri|ei$|manbou|marlin|umigame)/;
+// 写真の 頭の 向き：133 まいを 目で 見て、頭が 右の ものを ならべた（ほかは 左・正面の ものは どちらでも よい）。写真を 足したら ここも。
+const FACE_RIGHT = new Set(['aji', 'arowana2', 'ayu', 'betta', 'bluetang', 'clown1', 'clown2', 'coel', 'daiguso', 'goldfish1', 'goldfish2', 'guppy', 'hammer1', 'hiramasa', 'manbou', 'marlin',
+  'mebaru', 'nijimasu', 'nijimasu2', 'orca2', 'piranha1', 'sake2', 'sakuramasu', 'shark1', 'shiira1', 'shirauo', 'suzuki', 'tai2', 'tatsunootoshigo', 'tsunodashi', 'tuna1', 'umigame1', 'unagi']);
+// 白っぽい いきもの（背景と にて いる）は 背景を けす 幅を せまく（[ふちの 色・となり・背景から]）。
+const KEY_TIGHT = new Set(['clione', 'shirauo', 'ika', 'kurage', 'squid2']);
+const photoCache = new Map();   // photo → Promise<{ img: ImageData, w, h, facing } | null>（せの 低い 絵は 1 回だけ 読む）
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+// 写真を 読んで 背景（明るい グラデーション）を すける ように し、魚の 四角だけ 切りだす。
+function loadPhoto(photo) {
+  if (photoCache.has(photo)) return photoCache.get(photo);
+  const job = new Promise((resolve) => {
+    try {
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = CELL; c.height = CELL;
+          const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, CELL, CELL);
+          const d = g.getImageData(0, 0, CELL, CELL), px = d.data, N = CELL;
+          // ふちの 色（中央値）＝背景。ふちから 色が なめらかに つづく ところだけ 背景に する（魚の 白い おなかに しみこまない）。
+          const border = []; for (let i = 0; i < N; i += 1) for (const [x, y] of [[i, 0], [i, N - 1], [0, i], [N - 1, i]]) border.push((y * N + x) * 4);
+          const med = [0, 1, 2].map((k) => border.map((o) => px[o + k]).sort((a, b) => a - b)[border.length >> 1]);
+          const dist = (o, r, gg, b) => Math.abs(px[o] - r) + Math.abs(px[o + 1] - gg) + Math.abs(px[o + 2] - b);
+          const [t0, t1, t2] = KEY_TIGHT.has(photo) ? [40, 8, 60] : [70, 16, 110];
+          const bg = new Uint8Array(N * N), q = [];
+          for (const o of border) { const i = o >> 2; if (!bg[i] && dist(o, med[0], med[1], med[2]) < t0) { bg[i] = 1; q.push(i); } }
+          while (q.length) {
+            const i = q.pop(), x = i % N, y = (i / N) | 0, o = i * 4;
+            for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+              if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+              const j = ny * N + nx; if (bg[j]) continue; const oj = j * 4;
+              if (dist(oj, px[o], px[o + 1], px[o + 2]) < t1 && dist(oj, med[0], med[1], med[2]) < t2) { bg[j] = 1; q.push(j); }
+            }
+          }
+          // ふちを 1 つ けずって やわらかく（背景の 色の にじみを 消す）。
+          let x0 = N, x1 = -1, y0 = N, y1 = -1;
+          for (let y = 0; y < N; y += 1) for (let x = 0; x < N; x += 1) {
+            const i = y * N + x; let a = 255;
+            if (bg[i]) a = 0; else { let nb = 0; for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (nx >= 0 && ny >= 0 && nx < N && ny < N && bg[ny * N + nx]) nb += 1; if (nb >= 2) a = 0; else if (nb) a = 150; }
+            px[i * 4 + 3] = a;
+            if (a > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          }
+          if (x1 < x0 || (x1 - x0) * (y1 - y0) < 200) { resolve(null); return; }
+          const facing = FACE_RIGHT.has(photo) ? 1 : -1;
+          const w = x1 - x0 + 1, h = y1 - y0 + 1, out = g.createImageData(w, h);
+          for (let y = 0; y < h; y += 1) out.data.set(px.subarray(((y0 + y) * N + x0) * 4, ((y0 + y) * N + x1 + 1) * 4), y * w * 4);
+          resolve({ img: out, w, h, facing });
+        } catch { resolve(null); }
+      };
+      im.onerror = () => resolve(null);
+      im.src = `assets/fish/${photo}.jpg`;
+    } catch { resolve(null); }
+  });
+  photoCache.set(photo, job);
+  return job;
+}
+
+function signCanvas() {
+  try { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; return c.getContext('2d') ? c : null; } catch { return null; }
+}
+// かんばんの 絵：上半分＝うみ（まどの 下）、下半分＝いけと かわ。
+function paintSigns(c, nSea, nFresh) {
+  const g = c.getContext('2d'); g.clearRect(0, 0, 1024, 512);
+  const card = (y0, title, big, sub) => {
+    const gr = g.createLinearGradient(0, y0, 0, y0 + 256); gr.addColorStop(0, '#123a46'); gr.addColorStop(1, '#0a2129');
+    g.fillStyle = gr; g.fillRect(0, y0, 1024, 256);
+    g.strokeStyle = '#8ff0c8'; g.lineWidth = 6; g.strokeRect(10, y0 + 10, 1004, 236);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#8ff0c8'; g.font = `700 38px ${FONT}`; g.fillText(title, 512, y0 + 52, 960);
+    g.fillStyle = '#fff4d6'; g.font = `900 ${big.length > 20 ? 54 : 70}px ${FONT}`; g.fillText(big, 512, y0 + 130, 970);
+    g.fillStyle = '#ffb066'; g.font = `800 38px ${FONT}`; g.fillText(sub, 512, y0 + 206, 960);
+  };
+  const total = nSea + nFresh;
+  if (!total) card(0, '🐟 YOUR FISH ・ きみの さかな', 'つった さかなが ここで およぐよ！', 'Fish you catch will swim here! 🎣');
+  else card(0, '🐟 FISH YOU CAUGHT ・ きみが つった さかな', `${total} しゅるい ・ ${total} ${total === 1 ? 'kind' : 'kinds'}`, `うみ ${nSea} ・ いけと かわ ${nFresh}   Sea ${nSea} · Pond & River ${nFresh}`);
+  if (!nFresh) card(256, '🏞 POND & RIVER FISH ・ いけと かわの さかな', 'つった さかなが ここで およぐよ！', 'Fish you catch will swim here!');
+  else card(256, '🏞 POND & RIVER FISH ・ いけと かわの さかな', `${nFresh} しゅるい ・ ${nFresh} ${nFresh === 1 ? 'kind' : 'kinds'}`, 'Fish you caught in ponds and rivers');
+}
+
+// つった さかなの 板（InstancedBufferGeometry 1 つ）と かんばん（1 メッシュ）。入る たびに set(list) で 入れなおす。
+function createSwimmers(put, group) {
+  const base = new THREE.PlaneGeometry(1, 1, 6, 1);
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.setIndex(base.index); geo.setAttribute('position', base.attributes.position); geo.setAttribute('uv', base.attributes.uv);
+  const A = {}; for (const k of ['aPath', 'aPar', 'aShape', 'aBox']) { A[k] = new THREE.InstancedBufferAttribute(new Float32Array(SWIM_MAX * 4), 4); geo.setAttribute(k, A[k]); }
+  geo.instanceCount = 0;
+  const mat = shader('swim', SWIM_VERT, SWIM_FRAG, { vertexColors: false, uniforms: { uAtlas: { value: null } } });
+  const mesh = put('swim', geo, mat); mesh.visible = false;
+  // かんばん
+  const sc = signCanvas(); let signTex = null, signMesh = null;
+  if (sc) {
+    signTex = new THREE.CanvasTexture(sc); signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 4;
+    const a = new THREE.PlaneGeometry(SIGN.w, SIGN.h); { const uv = a.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setY(i, 0.5 + uv.getY(i) * 0.5); } a.rotateX(-0.22); a.translate(SIGN.sea.x, SIGN.sea.y, SIGN.sea.z);
+    const b = new THREE.PlaneGeometry(SIGN.w, SIGN.h); { const uv = b.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setY(i, uv.getY(i) * 0.5); } b.rotateY(Math.PI / 2); b.translate(SIGN.fresh.x, SIGN.fresh.y, SIGN.fresh.z);
+    const merged = mergeSimpleUV([a, b]);
+    signMesh = new THREE.Mesh(merged, new THREE.MeshBasicMaterial({ map: signTex, color: 0xc8c8c8 }));
+    signMesh.name = 'aqua-catch-sign'; signMesh.userData.signText = ''; group.add(signMesh);
+    paintSigns(sc, 0, 0); signMesh.userData.signText = 'つった さかなが ここで およぐよ！ / Fish you catch will swim here!';
+  }
+  let atlas = null, key = null, job = Promise.resolve();
+  const info = { species: 0, sea: 0, fresh: 0, swimmers: 0, ready: true, photos: [] };
+
+  function set(list) {
+    const items = []; const seen = new Set();
+    for (const it of Array.isArray(list) ? list : []) { if (!it?.photo || seen.has(it.photo)) continue; seen.add(it.photo); items.push({ photo: String(it.photo), fresh: !!it.fresh, big: it.big ?? BIG.test(it.photo) }); }
+    items.sort((a, b) => (a.photo < b.photo ? -1 : 1));
+    const k = items.map((i) => `${i.photo}:${i.fresh ? 1 : 0}`).join(',');
+    if (k === key) return job;
+    key = k;
+    const nSea = items.filter((i) => !i.fresh).length, nFresh = items.length - nSea;
+    Object.assign(info, { species: items.length, sea: nSea, fresh: nFresh, ready: false, photos: items.map((i) => i.photo) });
+    if (sc) { paintSigns(sc, nSea, nFresh); signTex.needsUpdate = true; signMesh.userData.signText = items.length ? `${items.length} しゅるい / ${items.length} kinds` : 'つった さかなが ここで およぐよ！ / Fish you catch will swim here!'; }
+    if (!items.length) { geo.instanceCount = 0; mesh.visible = false; info.swimmers = 0; info.ready = true; job = Promise.resolve(info); return job; }
+    const mine = k;
+    job = Promise.all(items.map((i) => loadPhoto(i.photo))).then((pics) => {
+      if (mine !== key) return info;   // とちゅうで また かわった
+      const ok = items.map((it, i) => ({ ...it, pic: pics[i] })).filter((i) => i.pic);
+      if (!ok.length) { geo.instanceCount = 0; mesh.visible = false; info.ready = true; return info; }
+      // アトラス：CELL × CELL の ます（N しゅるい → √N れつ）。
+      const cols = Math.ceil(Math.sqrt(ok.length)), rows = Math.ceil(ok.length / cols), W = cols * CELL, H = rows * CELL;
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+      ok.forEach((it, i) => { const x = (i % cols) * CELL, y = Math.floor(i / cols) * CELL; g.putImageData(it.pic.img, x, y); it.box = [x / W, 1 - (y + it.pic.h) / H, it.pic.w / W, it.pic.h / H]; });
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      if (atlas) atlas.dispose();
+      atlas = tex; mat.uniforms.uAtlas.value = tex;
+      // 1 しゅるい あたりの 数：少ない ときは むれで、多い ときは 1 ぴきずつ（ぜんぶで SWIM_MAX まで）。
+      const per = ok.length <= 6 ? 4 : ok.length <= 15 ? 3 : ok.length <= 45 ? 2 : 1;
+      let n = 0;
+      for (const it of ok) {
+        const rnd = rng(hash(it.photo) % 2147483646 + 1), cnt = it.big ? 1 : per, asp = it.pic.w / it.pic.h;
+        for (let m = 0; m < cnt && n < SWIM_MAX; m += 1, n += 1) {
+          const dirS = rnd() > 0.5 ? 1 : -1, o = n * 4;
+          if (it.fresh) {   // いけと かわ：まどに そって 長い だ円（x＝おく 0.5〜1 m・z＝まどの 長さ）
+            const Rz = 2.0 + rnd() * 1.6, h = 0.30 + rnd() * 0.12;
+            A.aPath.array.set([-15.0 + (rnd() - 0.5) * 0.7, 0.85 + rnd() * 1.55, (FW.z0 + FW.z1) / 2 + (rnd() - 0.5) * (4.2 - Rz) * 0.8, 0.45 + rnd() * 0.5], o);
+            A.aPar.array.set([dirS * (0.32 + rnd() * 0.3) / Rz * 1.6, rnd() * TAU, 0.06 + rnd() * 0.12, 3], o);
+            A.aShape.array.set([Rz, h, asp, it.pic.facing], o);
+          } else if (it.big) {   // 大きな いきもの：おくの ほうを ゆっくり
+            const R = 6.5 + rnd() * 2.5, h = 1.5 + rnd() * 0.6;
+            A.aPath.array.set([(rnd() - 0.5) * 2, 4.2 + rnd() * 3.5, -31.5 - rnd() * 3, R], o);
+            A.aPar.array.set([dirS * (0.45 + rnd() * 0.2) / R, rnd() * TAU, 0.3 + rnd() * 0.4, 0], o);
+            A.aShape.array.set([1.5 + rnd() * 2, h, asp, it.pic.facing], o);
+          } else {   // うみ：まるい まどの 前を よこぎる だ円
+            const R = 3.2 + rnd() * 4.2, h = 0.5 + rnd() * 0.22;
+            A.aPath.array.set([(rnd() - 0.5) * 4, 2.4 + rnd() * 6.2, -27.4 - rnd() * 4.6, R], o);
+            A.aPar.array.set([dirS * (0.55 + rnd() * 0.45) / R, rnd() * TAU, 0.15 + rnd() * 0.45, 0], o);
+            A.aShape.array.set([0.5 + rnd() * 1.6, h, asp, it.pic.facing], o);
+          }
+          A.aBox.array.set(it.box, o);
+        }
+      }
+      for (const a of Object.values(A)) { a.needsUpdate = true; }
+      geo.instanceCount = n; mesh.visible = n > 0; info.swimmers = n; info.ready = true;
+      return info;
+    });
+    return job;
+  }
+  return { set, info, dispose() { atlas?.dispose(); signTex?.dispose(); } };
+}
+function mergeSimpleUV(list) {
+  const n = list.reduce((a, g) => a + g.attributes.position.count, 0), idx = [];
+  const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2); let v = 0;
+  for (const g of list) { pos.set(g.attributes.position.array, v * 3); uv.set(g.attributes.uv.array, v * 2); for (const i of g.index.array) idx.push(i + v); v += g.attributes.position.count; }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); out.setIndex(idx); return out;
+}
 
 /* ───────── もよう（1 回だけ） ───────── */
 const TEXLOG = new Map();
@@ -274,6 +448,8 @@ uniform float uTime; uniform sampler2D uNoise; uniform vec3 uCam;
 #define WR ${W.r.toFixed(2)}
 #define PGX ${PG.x.toFixed(2)}
 #define WLV ${PG.waterline.toFixed(2)}
+#define FWX ${FW.glass.toFixed(2)}
+#define FWS ${FW.surf.toFixed(2)}
 float caus(vec2 p){
   float a=texture2D(uNoise,p*.11+vec2(uTime*.011,uTime*.006)).a;
   float b=texture2D(uNoise,p*.137+vec2(.37-uTime*.008,.71+uTime*.010)).a;
@@ -299,6 +475,9 @@ vec3 roomLight(vec3 p,vec3 n){
   float kp=max(dot(n,lp),0.)*1.5/(1.+dp*dp*.16)*(1.-inHall(p));
   float cp=caus(vec2(p.z+p.x*.5,p.y+p.x*.35)*1.7);
   c+=vec3(.10,.42,.62)*kp*(.5+2.2*cp*exp(-dp*.3));
+  // いけと かわの 水そう（西の かべ）の みどりがかった 光
+  vec3 qf=vec3(FWX,clamp(p.y,.7,2.7),clamp(p.z,${FW.z0.toFixed(1)}+.5,${FW.z1.toFixed(1)}-.5)); vec3 Lf0=qf-p; float df0=length(Lf0)+1e-3;
+  c+=vec3(.10,.40,.30)*max(dot(n,Lf0/df0),0.)*1.1/(1.+df0*df0*.22)*inHall(p)*step(FWX-.02,p.x);
   // ろうかの スポット（x 16・3.5 m おき）
   float zc=(floor(p.z/3.5)+.5)*3.5; vec3 Ls=vec3(16.,3.35,zc)-p; float ds=length(Ls)+1e-3; vec3 ls=Ls/ds;
   c+=vec3(1.,.82,.62)*max(dot(n,ls),0.)*smoothstep(.72,.96,ls.y)*.55/(1.+ds*ds*.35)*(1.-inHall(p));
@@ -327,19 +506,21 @@ vec3 haze(vec3 p){
 float waterLen(vec3 p,float tank){
   vec3 v=uCam-p; float L=length(v);
   if(tank<.5){ return L*clamp((-25.3-p.z)/max(uCam.z-p.z,1e-3),0.,1.); }
+  if(tank>2.5){ return L*clamp((FWX-p.x)/max(uCam.x-p.x,1e-3),0.,1.); }
   if(tank<1.5){ float f=clamp((p.x-PGX)/max(p.x-uCam.x,1e-3),0.,1.); vec3 g=p+v*f; float lo=min(g.y,p.y),hi=max(g.y,p.y);
     float uw=clamp((WLV-lo)/max(hi-lo,1e-3),0.,1.); return L*f*uw; }
   return 1.2;
 }
 vec3 fogCol(vec3 p,float tank){
   vec3 vd=normalize(p-uCam);
+  if(tank>2.5){ float h=clamp((p.y-.2)/3.*.6+vd.y*.5+.2,0.,1.); return mix(vec3(.006,.05,.035),vec3(.09,.36,.27),h); }
   if(tank<.5){ float h=clamp(p.y/14.*.55+vd.y*.75+.12,0.,1.); return mix(vec3(.001,.016,.05),vec3(.03,.25,.46),h*h); }
   if(tank<1.5){ float h=clamp(p.y/WLV*.55+vd.y*.6+.15,0.,1.); return mix(vec3(.008,.07,.14),vec3(.09,.42,.60),h); }
   return mix(vec3(.003,.02,.07),vec3(.03,.13,.32),clamp((p.y-.6)/3.4,0.,1.));
 }
-float fogK(float tank){return tank<.5?.072:tank<1.5?.095:.35;}
+float fogK(float tank){return tank>2.5?.17:tank<.5?.072:tank<1.5?.095:.35;}
 vec3 waterShade(vec3 alb,vec3 p,vec3 n,float tank,vec3 extra){
-  float surf=tank<.5?14.:tank<1.5?WLV:4.;
+  float surf=tank>2.5?FWS:tank<.5?14.:tank<1.5?WLV:4.;
   float depth=max(surf-p.y,0.); float dw=waterLen(p,tank);
   vec3 col;
   if(tank>.5&&tank<1.5&&p.y>WLV){
@@ -628,6 +809,50 @@ void main(){ vec3 n=normalize(vN)*(gl_FrontFacing?1.:-1.); vec3 b=vB; float sp=v
   gl_FragColor=vec4(c,1.);
   ${OUT} }`;
 
+// つった さかな（2026-11「水族館の 魚は 自分が 釣った ものしか 泳いでない」）：写真（assets/fish/<photo>.jpg）を 1 まいの 絵（アトラス）に
+// まとめ、**いつも こちらを 向く 板**に はる。道は 上の 魚と 同じ 円＋sin（aPath＝中心・よこの 半径、aPar＝はやさ・位相・上下・水そう、
+// aShape＝おくの 半径・高さ(m)・よこ/たて・写真の 頭の 向き(+1 右・-1 左)、aBox＝アトラスの 中の 四角）。
+// 画面の 上で 進む 向きに 頭を 向ける（写真を 左右 反転）・まがる ときは 細く（横から 見て いる けはい）・尾の がわが ゆれる。
+const SWIM_VERT = `${COMMON} attribute vec4 aPath; attribute vec4 aPar; attribute vec4 aShape; attribute vec4 aBox;
+varying vec3 vP; varying vec2 vUv; varying float vTank;
+void main(){
+  float th=uTime*aPar.x+aPar.y; float tank=aPar.w; float wd=tank>2.5?.12:.55;
+  vec3 C=aPath.xyz+vec3(sin(uTime*.05+aPar.y)*wd,sin(uTime*.083+aPar.y*1.7)*wd*.3,cos(uTime*.061+aPar.y)*wd*.5);
+  float Rr=aPath.w, Rz=aShape.x;
+  vec3 P=C+vec3(Rr*cos(th),aPar.z*sin(th*2.+aPar.y),Rz*sin(th));
+  vec3 T=normalize(vec3(-Rr*sin(th),aPar.z*2.*cos(th*2.+aPar.y),Rz*cos(th))*sign(aPar.x));
+  vec3 right=vec3(modelViewMatrix[0][0],modelViewMatrix[1][0],modelViewMatrix[2][0]);
+  vec3 up=vec3(modelViewMatrix[0][1],modelViewMatrix[1][1],modelViewMatrix[2][1]);
+  vec3 bk=vec3(modelViewMatrix[0][2],modelViewMatrix[1][2],modelViewMatrix[2][2]);
+  float sx=dot(T,right), sy=dot(T,up), sz=dot(T,bk); float hz=max(length(vec2(sx,sz)),1e-3);
+  float dir=sx>=0.?1.:-1.;
+  float side=abs(sx)/hz;
+  float h=aShape.y, w=h*aShape.z*mix(.34,1.,side);
+  vec2 q=position.xy;
+  float tail=clamp(-q.x*dir*2.,0.,1.);
+  float f=(tank>2.5?5.5:3.6)+abs(aPar.x)*4.;
+  q.y+=sin(uTime*f*.55-q.x*dir*4.+aPar.y*5.)*.035*tail;
+  q.x*=1.+sin(uTime*f+aPar.y*7.)*.06*tail*tail;
+  vec2 o=vec2(q.x*w,q.y*h);
+  float a=clamp(sy/hz,-.55,.55)*dir; float ca=cos(a), sa=sin(a);
+  o=vec2(o.x*ca-o.y*sa,o.x*sa+o.y*ca);
+  vec3 p=P+right*o.x+up*o.y;
+  float mir=dir*aShape.w;
+  vUv=vec2(aBox.x+(mir>0.?uv.x:1.-uv.x)*aBox.z,aBox.y+uv.y*aBox.w);
+  vP=p; vTank=tank;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+}`;
+const SWIM_FRAG = `${COMMON} uniform sampler2D uAtlas; varying vec3 vP; varying vec2 vUv; varying float vTank;
+void main(){ vec4 t=texture2D(uAtlas,vUv); if(t.a<.5) discard;
+  float tank=vTank; float surf=tank>2.5?FWS:14.;
+  float depth=max(surf-vP.y,0.); float dw=waterLen(vP,tank);
+  float cz=caus(vP.xz*1.2+vP.y*.2);
+  vec3 col=t.rgb*(.80+.55*cz*exp(-depth*.05))*exp(-depth*.022);
+  col*=exp(-vec3(.19,.05,.022)*dw*.35);
+  col=mix(col,fogCol(vP,tank),(1.-exp(-dw*fogK(tank)))*.72);
+  gl_FragColor=vec4(col,1.);
+  ${OUT} }`;
+
 // ペンギン：およぐ（道）か 立つ（岩の 上）。aPath＝中心・よこの 半径（立つ ときは 向き）、aPar＝はやさ・位相・上下・立つ(1)、aShape＝おくの 半径・大きさ。
 const PENG_VERT = `${COMMON} attribute vec4 aPath; attribute vec4 aPar; attribute vec4 aShape; attribute vec3 aBody;
 varying vec3 vP; varying vec3 vN; varying vec3 vB; varying float vPart; varying float vStand;
@@ -728,9 +953,10 @@ const DOTS_VERT = `${COMMON} uniform float uH; attribute vec4 aP; varying float 
 void main(){ vec3 p=position; float tank=aP.x;
   if(tank<.5){ p.y=-.5+mod(p.y-uTime*aP.y,14.4); p.x+=sin(uTime*.21+aP.w)*.35; p.z+=cos(uTime*.17+aP.w*1.3)*.3; }
   else if(tank<1.5){ p.y=-.35+mod(p.y+uTime*aP.y,2.55); p.x+=sin(uTime*3.+aP.w)*.025; }
+  else if(tank>2.5){ p.y=.3+mod(p.y+uTime*aP.y,2.9); p.z+=sin(uTime*2.6+aP.w)*.02; }
   else { p.y=${(J.y0 + 0.05).toFixed(2)}+mod(p.y+uTime*aP.y,3.2); p.x+=sin(uTime*2.+aP.w)*.02; }
   vec4 mv=modelViewMatrix*vec4(p,1.);
-  float dw=waterLen(p,min(tank,1.));
+  float dw=waterLen(p,tank>2.5?3.:min(tank,1.));
   vA=exp(-dw*(tank<.5?.075:.09))*(tank>1.5?.7:1.);
   vK=tank;
   gl_PointSize=clamp(aP.z*projectionMatrix[1][1]*uH*.5/max(-mv.z,.1),1.,28.);
@@ -991,10 +1217,12 @@ export function buildAquarium(opts = {}) {
     for (const x of [-12, -10.6, -9.2, -7.8, 7.8, 9.2, 10.6, 12]) room(box(x, 0, -24.85, 0.28, 12, 0.3), 0x4e585e);
   }
   // 横の かべ（東は ろうかへの 入口 z 6…11, y < 2.9）
-  room(box(-13.15, 0, -5, 0.3, 12, 40), WALL);
+  // 西の かべ：いけと かわの 水そうの まど（z -12.5…-3.5・y 0.55…2.9）だけ あける。
+  room(box(-13.15, 0, (-25 + FW.z0) / 2, 0.3, 12, FW.z0 + 25), WALL); room(box(-13.15, 0, (FW.z1 + 15) / 2, 0.3, 12, 15 - FW.z1), WALL);
+  room(box(-13.15, 0, (FW.z0 + FW.z1) / 2, 0.3, FW.y0, FW.z1 - FW.z0), WALL); room(box(-13.15, FW.y1, (FW.z0 + FW.z1) / 2, 0.3, 12 - FW.y1, FW.z1 - FW.z0), WALL);
   room(box(13.15, 0, -9.5, 0.3, 12, 31), WALL); room(box(13.15, 0, 13, 0.3, 12, 4), WALL); room(box(13.15, 2.9, 8.5, 0.3, 9.1, 5), WALL);
   // かべの パネル（たての みぞ・2 階の かべも）
-  for (const s of [-1, 1]) for (let z = -23.5; z <= 13.5; z += 2.5) { room(box(s * 12.92, 0.0, z, 0.16, 4.6, 0.12), 0x3a4248); room(box(s * 12.92, 5.0, z, 0.16, 7, 0.12), 0x3a4248); }
+  for (const s of [-1, 1]) for (let z = -23.5; z <= 13.5; z += 2.5) { if (!(s < 0 && z > FW.z0 - 0.4 && z < FW.z1 + 0.4)) room(box(s * 12.92, 0.0, z, 0.16, 4.6, 0.12), 0x3a4248); room(box(s * 12.92, 5.0, z, 0.16, 7, 0.12), 0x3a4248); }
   // おくの かべ（入口の ホールへ x -5…5, y < 3.6）
   room(box(-9, 0, 15, 8, 12, 0.3), WALL); room(box(9, 0, 15, 8, 12, 0.3), WALL); room(box(0, 3.6, 15, 10, 8.4, 0.3), WALL);
   // 天井：六角の 格子（ふかい くぼみ）
@@ -1072,6 +1300,8 @@ export function buildAquarium(opts = {}) {
     glow(solid(panel(0, W.y, -24.3, 17, 17, 0)), [0.07, 0.40, 0.55], 1, (W.R + 0.05) / 8.5);
     // 床の 光だまり（まどの 下）
     const pool = flatPanel(0, 0.012, -22.8, 12, 4.4); glow(solid(pool), [0.012, 0.06, 0.08], 0);
+    // つった さかなの かんばんの 台（まどの 下・かんばんの 絵は createSwimmers）
+    room(box(0, 0, SIGN.sea.z - 0.12, SIGN.w + 0.2, 0.58, 0.26), 0x14191c); metal(box(0, 0.58, SIGN.sea.z - 0.12, SIGN.w + 0.24, 0.04, 0.3), 1, 0x8a6a4c); ob(0, SIGN.sea.z - 0.12, SIGN.w / 2 + 0.15, 0.25);
   }
 
   /* ── 水そう 0（まどの おく） ── */
@@ -1133,6 +1363,32 @@ export function buildAquarium(opts = {}) {
       if (k === 0) brain(x, 0.05, z, 0.5 + rnd() * 0.4, pickc(BRAIN)); else if (k === 1) whip(x, 0, z, 0.6 + rnd(), pickc(WHIP)); else if (k === 2) branchy(x, 0, z, 0.6 + rnd() * 0.4, pickc(STAG)); else if (k === 3) fan(x, 0, z, 0.8 + rnd() * 0.8, 0.8 + rnd() * 0.9, pickc(FAN)); else if (k === 4) pen(x, 0, z, 0.5 + rnd() * 0.5, 0xf0c070); else anemone(x, 0.1, z, 0.9 + rnd() * 0.5, pickc(ANEM)); }
     // とおくの 岩の 影（奥行きの 層）
     for (let i = 0; i < 7; i += 1) prop(rock(-12 + i * 4 + (rnd() - 0.5) * 2, -0.2, -42.5 + rnd() * 1.5, 2.2 + rnd(), 1.6 + rnd() * 2.2, 1.4, 90 + i, { detail: 2, rough: 0.3 }), 0, 0x4a5050);
+  }
+
+  /* ── 水そう 3（いけと かわ・西の かべ） ── */
+  {
+    const x0 = FW.x0, x1 = FW.glass - 0.25, z0 = FW.z0, z1 = FW.z1, zc = (z0 + z1) / 2, L = z1 - z0, top = FW.surf;
+    const bed = new THREE.PlaneGeometry(x1 - x0, L, 14, 30); bed.rotateX(-Math.PI / 2); bed.translate((x0 + x1) / 2, 0, zc);
+    const bp = bed.attributes.position; for (let i = 0; i < bp.count; i += 1) { const x = bp.getX(i), z = bp.getZ(i); bp.setY(i, 0.22 + 0.14 * noise3(x * 0.9, 2, z * 0.9, 13) + (x0 + 1.2 - x > 0 ? (x0 + 1.2 - x) * 0.25 : 0)); }
+    bed.computeVertexNormals(); tank(bed, 3, 0, 0x8c7a56);
+    tank(panel(x0, top / 2, zc, L, top + 0.6, Math.PI / 2), 3, 1, 0x34453a);
+    tank(panel((x0 + x1) / 2, top / 2, z0, x1 - x0 + 0.3, top + 0.6, 0), 3, 1, 0x34453a); tank(panel((x0 + x1) / 2, top / 2, z1, x1 - x0 + 0.3, top + 0.6, Math.PI), 3, 1, 0x34453a);
+    const surf = new THREE.PlaneGeometry(x1 - x0 + 0.3, L, 4, 8); surf.rotateX(Math.PI / 2); surf.translate((x0 + x1) / 2, top, zc); tank(surf, 3, 2, 0xffffff);
+    // 石・流木・水草
+    for (let i = 0; i < 9; i += 1) prop(rock(x0 + 0.5 + rnd() * 2.2, 0.15, z0 + 0.6 + rnd() * (L - 1.2), 0.25 + rnd() * 0.45, 0.2 + rnd() * 0.35, 0.25 + rnd() * 0.4, 200 + i * 1.9, { detail: 1, rough: 0.3 }), 3, [0x6a6458, 0x5a5a50, 0x7a7060][i % 3]);
+    prop(limb([x0 + 0.6, 0.3, z0 + 2.2], [x0 + 2.1, 1.25, z0 + 3.6], 0.12, 0.06, 6), 3, 0x4a3a2a); prop(limb([x0 + 1.4, 0.75, z0 + 2.9], [x0 + 1.0, 1.9, z0 + 2.4], 0.06, 0.03, 5), 3, 0x4a3a2a);
+    prop(limb([x0 + 0.5, 0.3, z1 - 1.4], [x0 + 2.4, 0.55, z1 - 3.0], 0.1, 0.07, 6), 3, 0x55402c);
+    for (let i = 0; i < 26; i += 1) { const h = 0.8 + rnd() * 2.0, x = x0 + 0.3 + rnd() * (i % 3 ? 1.4 : 2.6), z = z0 + 0.4 + rnd() * (L - 0.8); const g = new THREE.PlaneGeometry(0.18 + rnd() * 0.12, h, 1, 8); g.translate(0, h / 2, 0); g.rotateY(rnd() * 3); g.translate(x, 0.2, z); card(g, 3, [0x3f7a2a, 0x5a8a30, 0x2f6a3a, 0x6a9a3a][i % 4], 1); }
+    // まどの わく（ブロンズ）・まえの 光だまり・かべの にじみ
+    const zw = (z0 + z1) / 2, lw = L + 0.16;
+    metal(box(FW.glass + 0.07, FW.y0 - 0.08, zw, 0.14, 0.08, lw), 1, 0x8a6a4c); metal(box(FW.glass + 0.07, FW.y1, zw, 0.14, 0.08, lw), 1, 0x8a6a4c);
+    for (const z of [z0, z1]) metal(box(FW.glass + 0.07, FW.y0 - 0.08, z, 0.14, FW.y1 - FW.y0 + 0.16, 0.08), 1, 0x8a6a4c);
+    for (const z of [z0 + L / 3, z0 + (2 * L) / 3]) metal(box(FW.glass + 0.03, FW.y0, z, 0.05, FW.y1 - FW.y0, 0.04), 1, 0x5a4634);
+    glass(panel(FW.glass, (FW.y0 + FW.y1) / 2, zw, L, FW.y1 - FW.y0, Math.PI / 2), 0);
+    room(box(FW.glass + 0.3, 0, zw, 0.6, FW.y0 - 0.08, lw), 0x14191c);
+    glow(solid(flatPanel(FW.glass + 1.8, 0.012, zw, 3.2, L + 1)), [0.012, 0.06, 0.045], 0);
+    glow(solid(panel(FW.glass + 0.06, 1.7, zw, L + 3, 3.4, Math.PI / 2)), [0.02, 0.08, 0.06], 0);
+    ob(FW.glass + 0.35, zw, 0.35, L / 2 + 0.1);
   }
 
   /* ── ペンギンの ろうか ── */
@@ -1279,6 +1535,9 @@ export function buildAquarium(opts = {}) {
   put('glass', B.build('glass'), shader('glass', VBASIC, GLASS_FRAG, { extra: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } }), 3);
 
   /* ── 魚 ── */
+  // 2026-11：ふだんは **つった さかなだけ** が およぐ（下の setCatch）。前の かざりの 魚・エイ・カメ・サメは `decorFish: true` の ときだけ（見本の ページ）。
+  let fishGeo = null, NF = 0;
+  if (opts.decorFish) {
   const fishBase = fishGeometry();
   const fishList = [];
   const F0 = (o) => fishList.push({ G: o.ph * 3, br: 0, dr: 0, ...o });
@@ -1299,8 +1558,8 @@ export function buildAquarium(opts = {}) {
   near.forEach(([k, y], i) => F0({ c: [(rnd() - 0.5) * 2, y, -27.0 - rnd() * 0.6], R: 5 + rnd() * 3, Rz: 0.6 + rnd() * 0.6, sp: (i % 2 ? 1 : -1) * (0.09 + rnd() * 0.05), ph: rnd() * TAU, A: 0.25, k, L: k === 7 ? 0.95 : k === 8 ? 0.6 : 0.5, D: 1, Wd: k === 7 ? 0.9 : 0.6 }));
   // ⑥ アジの なかま（大きな 銀色・ゆるい むれ）
   for (let i = 0; i < 12; i += 1) { const R0 = 6.2 + rnd() * 1.0; fishList.push({ c: [0.5, 4.6 + rnd() * 1.6, -33.5], R: R0, Rz: R0 * 0.62, sp: -0.17, ph: 1.0 + rnd() * 0.7, A: 0.5, k: 4, L: 0.75 + rnd() * 0.2, D: 1.0, Wd: 0.8, G: 3.1, br: 0.05, dr: 0.8 }); }
-  const NF = fishList.length;
-  const fishGeo = new THREE.InstancedBufferGeometry();
+  NF = fishList.length;
+  fishGeo = new THREE.InstancedBufferGeometry();
   for (const k of ['position', 'normal', 'aBody']) fishGeo.setAttribute(k, fishBase.attributes[k]);
   const iPath = new Float32Array(NF * 4), iPar = new Float32Array(NF * 4), iShape = new Float32Array(NF * 4), iX = new Float32Array(NF * 4);
   fishList.forEach((f, i) => { iPath.set([...f.c, f.R], i * 4); iPar.set([f.sp, f.ph, f.A, f.k], i * 4); iShape.set([f.Rz, f.L, f.D, f.Wd], i * 4); iX.set([f.G, f.br, f.dr, 0], i * 4); });
@@ -1320,6 +1579,10 @@ export function buildAquarium(opts = {}) {
     one(sharkGeometry(), [0, 5.8, -34, 8.0], [-0.08, 1.7, 0.8, 13], [5.0, 1.9, 1, 1]);
     put('big', mergeAttrs(list, ['position', 'normal', 'aBody', 'aPath', 'aPar', 'aShape', 'aX']), fishMat);
   }
+  }
+
+  /* ── つった さかな（写真の 板・1 メッシュ）と かんばん（1 メッシュ） ── */
+  const swim = createSwimmers(put, group);
 
   /* ── ペンギン ── */
   {
@@ -1351,12 +1614,14 @@ export function buildAquarium(opts = {}) {
   /* ── 粒・あわ ── */
   let dots;
   {
-    const n0 = 1400, n1 = 520, n2 = 90, n = n0 + n1 + n2, pos = new Float32Array(n * 3), ap = new Float32Array(n * 4);
+    const n0 = 1400, n1 = 520, n2 = 90, n3 = 140, n = n0 + n1 + n2 + n3, pos = new Float32Array(n * 3), ap = new Float32Array(n * 4);
     for (let i = 0; i < n0; i += 1) { pos.set([-13 + rnd() * 26, rnd() * 14.4, -26 - rnd() * 17], i * 3); ap.set([0, 0.03 + rnd() * 0.05, 0.02 + rnd() * 0.035, rnd() * TAU], i * 4); }
     // あわの 柱（ペンギンの 水そう）＋ ばらばらの あわ
     const cols = [[22.5, -16], [25.5, -9], [22, -1], [26, 6], [23, 9.5]];
     for (let i = 0; i < n1; i += 1) { const k = i % 6, c = cols[i % cols.length], j = n0 + i; if (k < 4) pos.set([c[0] + (rnd() - 0.5) * 0.25, rnd() * 2.55, c[1] + (rnd() - 0.5) * 0.25], j * 3); else pos.set([20.6 + rnd() * 7, rnd() * 2.55, -20 + rnd() * 31], j * 3); ap.set([1, 0.35 + rnd() * 0.5, 0.025 + rnd() * 0.04, rnd() * TAU], j * 4); }
     for (let i = 0; i < n2; i += 1) { const j = n0 + n1 + i, r = Math.sqrt(rnd()) * 0.7, t = rnd() * TAU; pos.set([J.x + Math.cos(t) * r, rnd() * 3.2, J.z + Math.sin(t) * r], j * 3); ap.set([2, 0.15 + rnd() * 0.25, 0.012 + rnd() * 0.02, rnd() * TAU], j * 4); }
+    // いけと かわの 水そう：エアストーン 2 つの あわの 柱
+    for (let i = 0; i < n3; i += 1) { const j = n0 + n1 + n2 + i, c = i % 2 ? [-15.9, -10.6] : [-15.6, -5.2]; pos.set([c[0] + (rnd() - 0.5) * 0.18, rnd() * 2.9, c[1] + (rnd() - 0.5) * 0.18], j * 3); ap.set([3, 0.45 + rnd() * 0.5, 0.02 + rnd() * 0.035, rnd() * TAU], j * 4); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aP', new THREE.BufferAttribute(ap, 4));
     dots = hook(new THREE.Points(g, shader('dots', DOTS_VERT, DOTS_FRAG, { vertexColors: false, extra: add }))); dots.name = 'aqua-dots'; dots.frustumCulled = false; dots.renderOrder = 2; group.add(dots); meshes.dots = dots;
   }
@@ -1406,9 +1671,12 @@ export function buildAquarium(opts = {}) {
   return {
     group, obstacles, meshes, triangles: Math.round(tris), drawCalls: calls, buildMs,
     entrance: { ...AQUARIUM.entrance },
-    zones: { window: { x: 0, z: -21 }, penguins: { x: 17.4, z: -4 } },
+    zones: { window: { x: 0, z: -21 }, penguins: { x: 17.4, z: -4 }, fresh: { x: -11.2, z: (FW.z0 + FW.z1) / 2 } },
+    // つった さかなを 入れなおす（入る たび）。list＝[{ photo, fresh, big }]。もどりは Promise（絵が できたら）。
+    setCatch: (list) => swim.set(list),
+    get catchInfo() { return swim.info; },
     update(t) { U.uTime.value = t; },
-    setQuality(q) { const low = q === 'low'; fishGeo.instanceCount = low ? Math.round(full.fish * 0.5) : full.fish; dots.geometry.setDrawRange(0, low ? Math.round(full.dots * 0.5) : full.dots); if (meshes.glow) meshes.glow.visible = !low; if (meshes.trail) meshes.trail.visible = !low; },
-    dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); },
+    setQuality(q) { const low = q === 'low'; if (fishGeo) fishGeo.instanceCount = low ? Math.round(full.fish * 0.5) : full.fish; dots.geometry.setDrawRange(0, low ? Math.round(full.dots * 0.5) : full.dots); if (meshes.glow) meshes.glow.visible = !low; if (meshes.trail) meshes.trail.visible = !low; },
+    dispose() { swim.dispose(); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); },
   };
 }

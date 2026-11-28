@@ -351,6 +351,8 @@ export class ClassRoom extends Room {
     // U-Speak島の つり：なげた ときに 部屋が 魚を 引く。答えは その 魚にだけ 2 回まで。
     this.onMessage('fish:cast', (client, msg) => this.onFishCast(client, msg));
     this.onMessage('fw:cancel', (client) => this.onFwCancel(client));
+    // すいぞくかん（ページの venue.js）：その 子が つり島で つった さかなの 名前だけ（見るだけ・位置も 回数も 関係 ない）。
+    this.onMessage('fw:peek', (client) => { const priv = this.priv.get(client.sessionId); if (priv) client.send('fw:dex', { dex: [...(priv.fw?.dex || [])] }); });
     // 宿題島：先生が くばった 宿題を 7 形式で とく。答えあわせは つり島と 同じ（1 回 まちがえたら もう 1 回）。
     this.onMessage('hw:list', (client) => this.onHwList(client));
     // ロードマップ（game/roadmap.js・roadmap/service.js）。見るだけ。段階を 上げるのは サーバーが 条件を 見て。

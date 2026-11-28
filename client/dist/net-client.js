@@ -70,6 +70,7 @@ import { createReadingUI } from './reading.js';
 import { createLibrary } from './library.js';
 import { createPlanetarium } from './planetarium.js';
 import { createVenue } from './venue.js';   // 西の 通りの 建物の 中（モール・すいぞくかん・ふくや・かぐや）
+import { aquariumCatches } from './aquarium-catch.js';   // すいぞくかんで およぐ さかな（つった さかなだけ）
 import { sfx } from './sfx.js';
 
 // いま 幼児モードの 画面か（部屋が オンに した 子＋ じぶんで 🧸 を おした 人）。
@@ -501,7 +502,15 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
   planetarium = createPlanetarium({ player, camera, toast, rpg, speak: (t) => speak?.(t, { japanese: false }) });
   try { rpg.attachPlanetarium?.(planetarium); } catch { /* 古い rpg.js */ }
   // 西の 通りの 建物の 中（venue.js）：中は 見て 歩く だけ（お店の 時間なし）。中の 形は はじめて 入る ときに 作る。
-  for (const id of ['mall', 'aquarium', 'boutique', 'furniture']) { venues[id] = createVenue(id, { player, camera, toast, rpg }); try { rpg.attachVenue?.(venues[id]); } catch { /* 古い rpg.js */ } }
+  // すいぞくかんは **つった さかなだけ** およぐ（aquarium-catch.js）：さいふの dex（U-Speak島の つり）＋ つり島の 図鑑（fw:peek → fw:dex）。
+  const aquarium = {
+    catches: () => aquariumCatches({ walletDex: state.wallet?.dex ?? fishing.store.state.discovered ?? [], fwDex: state.fwDex || [] }),
+    onEnter: () => plainSend('fw:peek'),
+  };
+  for (const id of ['mall', 'aquarium', 'boutique', 'furniture']) {
+    const extra = id === 'aquarium' ? aquarium : {};
+    venues[id] = createVenue(id, { player, camera, toast, rpg, ...extra }); try { rpg.attachVenue?.(venues[id]); } catch { /* 古い rpg.js */ }
+  }
   const foodGive = createFoodGive({
     player, food, send: plainSend, toast, speak, isOnline: () => state.mode === 'online', onChange: () => bag?.refresh(),
     onTalk: (at) => social.talkTo(at), onGaveTalk: (m, target) => social.onGave(m, target),
@@ -932,10 +941,12 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     r.onMessage('farm:ask', (m) => farm.onAsk(m));
     r.onMessage('farm:result', (m) => { if (m.wallet) applyWallet(m.wallet); if (m.progress) applyProgress(m.progress, m.levels); sfx.judge(m.correct); farm.onResult(m); });
     r.onMessage('farm:error', (m) => farm.onError(m));
-    r.onMessage('fw:state', (m) => { if (m.wallet) applyWallet(m.wallet); fishworld.onState(m); });
+    r.onMessage('fw:state', (m) => { if (m.wallet) applyWallet(m.wallet); if (Array.isArray(m.dex)) state.fwDex = m.dex.filter((f) => f?.have).map((f) => f.en); fishworld.onState(m); });
+    // すいぞくかんに 入った ときの 図鑑（つり島の ぶん）。見るだけ（位置も 回数も 関係 ない）。
+    r.onMessage('fw:dex', (m) => { if (Array.isArray(m?.dex)) state.fwDex = m.dex.map(String); if (venues.aquarium?.active) venues.aquarium.refresh(); });
     r.onMessage('fw:ask', (m) => fishworld.onAsk(m));
     r.onMessage('fw:result', (m) => { if (m.progress) applyProgress(m.progress, m.levels); sfx.judge(m.correct); fishworld.onResult(m); });
-    r.onMessage('fw:catch', (m) => { if (m.wallet) applyWallet(m.wallet); fishworld.onCatch(m); });
+    r.onMessage('fw:catch', (m) => { if (m.wallet) applyWallet(m.wallet); if (Array.isArray(m.dex)) state.fwDex = m.dex.filter((f) => f?.have).map((f) => f.en); fishworld.onCatch(m); });
     // のこりの 宿題の 数（幼児モードの「きょうの がくしゅう」の 札）も ここで あたらしく する。
     r.onMessage('hw:list', (m) => { state.homeworkCount = (m.items || []).filter((h) => !h.done).length; kids.refresh(); homework.onList(m); });
     r.onMessage('rm:state', (m) => roadmap.onState(m));

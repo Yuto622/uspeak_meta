@@ -35,7 +35,9 @@ renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 300);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
-const aq = buildAquarium(); scene.add(aq.group);
+// ?decor=1：前の かざりの 魚（いまは ゲームでは 出さない）。?fish=aji,bluegill:fresh,…：つった さかなの かわりに（:fresh＝いけと かわの 水そう）。
+const aq = buildAquarium({ decorFish: Q.get('decor') === '1' }); scene.add(aq.group);
+if (Q.get('fish')) aq.setCatch(Q.get('fish').split(',').filter(Boolean).map((t) => { const [photo, z] = t.split(':'); return { photo, fresh: z === 'fresh' }; }));
 if (Q.get('only')) { const keep = Q.get('only').split(','); for (const m of aq.group.children) m.visible = keep.some((k) => m.name === `aqua-${k}`); }
 if (Q.get('q')) aq.setQuality(Q.get('q'));
 
@@ -43,6 +45,7 @@ if (Q.get('q')) aq.setQuality(Q.get('q'));
 const VIEWS = {
   balcony: { label: 'まどの ホール（2かい） Porthole hall', pos: [0.6, 6.75, 8.6], look: [0, 5.0, -25], fov: 56 },
   floor: { label: 'ホールの ゆか Hall floor', pos: [2.2, 1.55, -9], look: [0, 5.0, -25], fov: 62 },
+  fresh: { label: 'いけと かわの 水そう Pond & river tank', pos: [-7.5, 1.7, -8], look: [-14, 1.6, -8], fov: 62 },
   gallery: { label: 'ペンギンの ろうか Penguin gallery', pos: [16.0, 1.6, 10.2], look: [19.6, 1.25, -14], fov: 62 },
   penguins: { label: 'ペンギン アップ Penguins', pos: [18.7, 1.35, -1.5], look: [24.5, 1.6, -5.5], fov: 52 },
   entrance: { label: 'いりぐち Entrance', pos: [3.2, 1.65, 24.3], look: [-1.2, 2.6, 13], fov: 64 },

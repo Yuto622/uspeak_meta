@@ -40,7 +40,9 @@ export const VENUES = {
   },
 };
 
-export function createVenue(id, { player, camera, toast = () => {}, rpg = null }) {
+// catches＝すいぞくかんで およぐ さかなの 一覧を かえす 関数（Promise でも よい・aquarium-catch.js）。入る たびに よんで、
+// 中の 形の setCatch() に わたす（その あいだに 図鑑が ふえて いても 入りなおすと ふえる）。onEnter＝入った ときに 1 回（部屋に 最新を たのむ）。
+export function createVenue(id, { player, camera, toast = () => {}, rpg = null, catches = null, onEnter = null }) {
   const V = VENUES[id];
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(V.bg);
@@ -106,7 +108,17 @@ export function createVenue(id, { player, camera, toast = () => {}, rpg = null }
       if (bar) bar.hidden = false;
       const outer = document.querySelector('#near'); if (outer) outer.style.display = 'none';
     } catch { /* */ }
+    refresh();
+    try { onEnter?.(); } catch { /* */ }
     return true;
+  }
+
+  // つった さかなを 入れなおす（入った とき・部屋から 新しい 図鑑が とどいた とき）。
+  let lastCatch = Promise.resolve(null);
+  function refresh() {
+    if (!state.active || !built?.setCatch || !catches) return lastCatch;
+    lastCatch = Promise.resolve().then(() => catches()).then((list) => (state.active && built ? built.setCatch(list || []) : null)).catch((err) => { try { console.warn('[venue] さかなが 入れられない', err); } catch { /* */ } return null; });
+    return lastCatch;
   }
 
   // restore＝外の 戸口の 前に 立たせる。島が かわった あと（ひこうき・先生の「いっしょに いどう」）は 場所を さわらない。
@@ -198,7 +210,8 @@ export function createVenue(id, { player, camera, toast = () => {}, rpg = null }
   }
 
   return {
-    id, scene, state, enter, leave, blocked, update, updateCamera, minimap,
+    id, scene, state, enter, leave, blocked, update, updateCamera, minimap, refresh,
+    get catchReady() { return lastCatch; },
     get active() { return state.active; },
     get built() { return built; },
   };

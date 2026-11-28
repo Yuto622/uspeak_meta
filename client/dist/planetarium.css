@@ -34,3 +34,58 @@ body[data-arcade] #plan-bar, body[data-race] #plan-bar, body[data-gp] #plan-bar,
 @media (min-width: 900px) { #plan-caption { left: 28px; top: 100px; transform: none; } }
 @media (max-height: 560px) { #plan-caption { top: 118px; padding: 6px 18px 8px; } #plan-caption strong { font-size: 22px; } #plan-caption span { font-size: 14px; } }
 body[data-arcade] #plan-caption, body[data-race] #plan-caption, body[data-gp] #plan-caption, body[data-warp] #plan-caption { display: none; }
+#plan-caption em { font-size: 13px; font-style: normal; font-weight: 700; color: #cfe9dc; letter-spacing: .5px; }
+#plan-caption em:empty { display: none; }
+@media (max-height: 560px) { #plan-caption em { display: none; } }
+
+/* ---- 上の 帯の「⭐ せいざ」（そとへ より ひかえめ）---- */
+#plan-bar .plan-stars { background: #1b3a2f; color: #fff4d6; box-shadow: inset 0 0 0 2px #8ff0c8aa; }
+
+/* ---- 星座を えらぶ 画面（下から 出る 板・季節の タブ＋カード）。英語と 日本語を いつも 両方 ---- */
+#plan-pick { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 7; width: min(860px, calc(100vw - 32px)); max-height: min(64vh, calc(100vh - 150px));
+  display: flex; flex-direction: column; border-radius: 22px; background: linear-gradient(170deg, #1b3a2ff2, #0c241cf2); color: #fff4d6; box-shadow: 0 14px 40px #000a, inset 0 0 0 2px #8ff0c866; overflow: hidden; }
+#plan-pick[hidden] { display: none; }
+#plan-pick .pp-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 6px 18px; }
+#plan-pick .pp-head b { font-size: 17px; font-weight: 900; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+#plan-pick .pp-head .pp-ja { font-size: 13px; color: #8ff0c8; }
+#plan-pick .pp-close, #plan-tour .pt-close { min-width: 40px; min-height: 40px; border: 0; border-radius: 999px; background: #0c241c; color: #fff4d6; font: 800 17px/1 inherit; cursor: pointer; box-shadow: inset 0 0 0 2px #8ff0c855; touch-action: manipulation; }
+#plan-pick .pp-tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 4px 14px 10px; }
+#plan-pick .pp-tabs button { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; border: 0; border-radius: 14px; background: #0c241c; color: #fff4d6;
+  font: 800 15px/1.15 inherit; cursor: pointer; box-shadow: inset 0 0 0 2px #8ff0c833; touch-action: manipulation; }
+#plan-pick .pp-tabs button i { font-style: normal; font-size: 18px; }
+#plan-pick .pp-tabs button .pp-ja { font-size: 13px; color: #8ff0c8; }
+#plan-pick .pp-tabs button.on { background: linear-gradient(180deg, #ffb066, #e27a2d); color: #1b2a1f; box-shadow: 0 4px 12px #0006; }
+#plan-pick .pp-tabs button.on .pp-ja { color: #3a1f08; }
+#plan-pick .pp-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; padding: 2px 14px 16px; overscroll-behavior: contain; }
+#plan-pick .pp-card { display: grid; justify-items: center; gap: 1px; padding: 8px 6px 10px; border: 0; border-radius: 16px; background: #071a14; color: #fff4d6; cursor: pointer; touch-action: manipulation;
+  box-shadow: inset 0 0 0 2px #8ff0c822; font: inherit; text-align: center; }
+#plan-pick .pp-card[hidden] { display: none; }
+#plan-pick .pp-card:hover, #plan-pick .pp-card:focus-visible { box-shadow: inset 0 0 0 2px #ffb066; outline: none; }
+#plan-pick .pp-card.on { box-shadow: inset 0 0 0 3px #ffb066, 0 0 16px #ffb06655; }
+#plan-pick .pp-card b { font-size: 16px; font-weight: 900; line-height: 1.15; }
+#plan-pick .pp-card small { font-size: 11px; font-weight: 700; color: #cfe9dc; line-height: 1.2; min-height: 13px; }
+#plan-pick .pp-card span { font-size: 14px; font-weight: 800; color: #ffb066; }
+#plan-pick .pp-fig { width: 76px; height: 64px; }
+#plan-pick .pp-fig .l line { stroke: #8ff0c8; stroke-width: 1.6; stroke-linecap: round; opacity: .85; }
+#plan-pick .pp-fig .s circle { fill: #fff4d6; }
+@media (max-height: 560px) {
+  #plan-pick { bottom: 8px; max-height: calc(100vh - 120px); border-radius: 16px; }
+  #plan-pick .pp-head { padding: 6px 10px 2px 14px; } #plan-pick .pp-head b { font-size: 14px; }
+  #plan-pick .pp-tabs { gap: 6px; padding: 2px 10px 6px; } #plan-pick .pp-tabs button { min-height: 36px; font-size: 13px; }
+  #plan-pick .pp-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; padding: 2px 10px 10px; }
+  #plan-pick .pp-fig { width: 56px; height: 44px; }
+}
+
+/* ---- 見て いる あいだの 帯：◀ まえ・🔊・つぎ ▶・☰・✕ ---- */
+#plan-tour { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 999px;
+  background: #0c241ce8; box-shadow: 0 8px 24px #0008, inset 0 0 0 2px #8ff0c855; max-width: calc(100vw - 32px); }
+#plan-tour[hidden] { display: none; }
+#plan-tour button { min-height: 44px; padding: 4px 14px; border: 0; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; touch-action: manipulation;
+  background: #1b3a2f; color: #fff4d6; font: 800 15px/1.1 inherit; box-shadow: inset 0 0 0 2px #8ff0c844; }
+#plan-tour [data-step] { background: linear-gradient(180deg, #ffb066, #e27a2d); color: #1b2a1f; box-shadow: none; }
+#plan-tour .pp-ja { font-size: 12px; opacity: .85; }
+@media (max-width: 620px), (max-height: 560px) { #plan-tour { gap: 5px; padding: 5px; bottom: 10px; } #plan-tour button { min-height: 38px; padding: 4px 10px; font-size: 13px; } #plan-tour .pp-ja { display: none; } }
+/* 下の ボタン（投影機の そば）と かさならない ように：帯や 板が 出て いる ときは 下の ボタンを 上へ */
+body.in-planetarium:has(#plan-tour:not([hidden])) #plan-near { bottom: 84px; }
+body[data-arcade] #plan-pick, body[data-race] #plan-pick, body[data-gp] #plan-pick, body[data-warp] #plan-pick,
+body[data-arcade] #plan-tour, body[data-race] #plan-tour, body[data-gp] #plan-tour, body[data-warp] #plan-tour { display: none; }
