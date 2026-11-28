@@ -1,0 +1,52 @@
+/* 会話の 4 たく（talk-choice.js）。U-Speak島の レッスンと カフェ。#dialog の 中に 出る。 */
+#dialog.tc-on{width:min(620px,94vw)}
+.tc-head h2{margin:6px 0 4px}
+.tc-prompt{background:#e9eddb;padding:14px 16px;border-radius:14px;margin:10px 0 8px}
+.tc-line{display:flex;gap:10px;align-items:flex-start}
+.tc-say{flex:1;font-size:20px;line-height:1.4;color:#294433}
+.tc-sp{flex:none;min-width:40px;min-height:40px;border:0;border-radius:50%;background:#d9e1ca;font-size:17px;cursor:pointer;line-height:1}
+.tc-sp:active{transform:scale(.94)}
+.tc-ja{display:none;color:#6b7a63;font-size:14px;line-height:1.6;margin:4px 0 0}
+.tc[data-revealed="1"] .tc-ja{display:block}
+.tc-tools{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.tc-mean,.tc-mic{min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid #c9d2b8;background:#fffff8;font-size:14px;font-weight:700;color:#294433;cursor:pointer}
+.tc-mean[aria-pressed="true"]{background:#294433;color:#fff4d6;border-color:#294433}
+.tc-mic{background:#e27a2d;color:#fff;border-color:#e27a2d}
+.tc-mic.on{background:#c0392b;border-color:#c0392b;animation:tc-pulse 1s ease-in-out infinite}
+.tc-mic[disabled]{opacity:.5}
+@keyframes tc-pulse{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.tc-mic.on{animation:none}}
+.tc-hint{margin:4px 0;font-size:13px}
+.tc-opts{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.tc-opts li{display:flex;gap:6px;align-items:stretch}
+.tc-opt{flex:1;display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;min-height:46px;border:1px solid #d9decb;border-radius:12px;background:#fffff880;font-size:15px;color:#294433;cursor:pointer}
+.tc-opt:hover{background:#e5edd7;border-color:#95ac7f}
+.tc-opt.ng{opacity:.55;text-decoration:line-through;text-decoration-color:#c0392b80}
+.tc-opt.ok{background:#d6f0d0;border-color:#4a9a55}
+.tc-opt[disabled]{cursor:default}
+.tc-letter{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#294433;color:#fff4d6;font-size:13px}
+.tc-text{display:flex;flex-direction:column}
+.tc-en{font-weight:600;line-height:1.35}
+.tc-opt-ja{font-size:13px;margin:2px 0 0}
+.tc-feedback{min-height:22px;margin:8px 0 0;font-size:14px;font-weight:700;color:#294433}
+.tc-feedback.ng{color:#b5482b}
+.tc-feedback.ok{color:#2f7a3b}
+.tc-heard{font-weight:400;font-style:italic}
+.tc-next .primary{margin-top:8px}
+/* 横もちの スマホ（高さが 低い）：左に あいての ことば、右に えらぶ もの。1 画面に 入れる。 */
+@media (max-height:560px) and (orientation:landscape){
+  #dialog.tc-on{width:min(900px,96vw);max-height:94dvh;padding:14px 18px}
+  .tc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"head opts" "prompt opts" "tools opts" "hint opts" "fb next";column-gap:14px;align-items:start}
+  .tc-head{grid-area:head}.tc-head h2{font-size:19px;margin:2px 0}
+  .tc-prompt{grid-area:prompt;margin:4px 0;padding:10px 12px}
+  .tc-say{font-size:16px}
+  .tc-tools{grid-area:tools;margin:2px 0}
+  .tc-hint{grid-area:hint;margin:2px 0;font-size:12px;line-height:1.4}
+  .tc-opts{grid-area:opts;gap:5px}
+  .tc-opt{min-height:40px;padding:6px 10px;font-size:14px}
+  .tc-opt-ja{font-size:12px}
+  .tc-feedback{grid-area:fb;font-size:13px;margin:4px 0 0}
+  .tc-next{grid-area:next}
+  .tc-sp{min-width:36px;min-height:36px;font-size:15px}
+  .tc-mean,.tc-mic{min-height:36px;font-size:13px;padding:4px 12px}
+}

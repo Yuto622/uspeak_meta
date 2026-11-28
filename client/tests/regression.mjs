@@ -903,3 +903,30 @@ for(const [hub,mod,near,unwrap,least=3] of [['school','school','schoolNearby'],[
  if (bad.length) { console.error(`FAIL: ${bad.join('\n  ')}`); process.exit(1); }
  console.log('PASS: セキュリティ（eval なし・先生の 鍵は localStorage に ない・問題の 束は サーバーだけ・?server= は 開発だけ・名前は esc）。');
 }
+
+// U-Speak島の 会話（Emma・Oliver・Luna・Finn・カフェの Mia）：まちがいの 選択肢は 答えと ちがう 完全な 文・訳が ある・
+// なまえは {name} で 入る（へんな なまえでも 画面を こわさない）・画面は いつも esc して 日本語を さいしょ かくす。
+{
+ const { readFileSync } = await import('node:fs');
+ const L = await import('../dist/lesson-data.js');
+ const bad = [...L.checkLessons()];
+ const all = [...L.WILLOW_LESSONS, ...Object.values(L.INDOOR_TALKS)];
+ const flat = (x) => String(x).toLowerCase().replace(/[^a-z0-9{} ]+/g, ' ').replace(/\s+/g, ' ').trim();
+ let turns = 0;
+ for (const l of all) for (const s of l.steps) {
+   turns += 1;
+   for (const w of s.wrong) if (flat(w.en) === flat(s.answer.en)) bad.push(`${l.name}: 「${w.en}」が 答えと 同じ`);
+   if (!s.ja || !s.answer.ja || s.wrong.some((w) => !w.ja)) bad.push(`${l.name}: 訳が ない`);
+ }
+ if (L.WILLOW_LESSONS.length !== 4) bad.push('島の クエストは 4 つ（done / 4 の 数）');
+ const filled = L.fillName('My name is {name}.', '<b>$&{name}');
+ if (/[<>{}]/.test(filled) || !filled.includes('$&')) bad.push(`fillName が なまえを そのまま 入れて いない／こわした: ${filled}`);
+ if (L.fillName('Hi, {name}!', '') !== `Hi, ${L.NAME_FALLBACK}!`) bad.push('なまえが ない ときの 名前');
+ const ui = readFileSync(new URL('../dist/talk-choice.js', import.meta.url), 'utf8');
+ if (!/translate="no"/.test(ui)) bad.push('talk-choice.js: 入れ物に translate="no" が ない');
+ if (!/\$\{esc\(o\.en\)\}/.test(ui) || !/\$\{esc\(item\.say\)\}/.test(ui)) bad.push('talk-choice.js: 文が esc を 通って いない');
+ const css = readFileSync(new URL('../dist/talk-choice.css', import.meta.url), 'utf8');
+ if (!/\.tc-ja\{display:none/.test(css) || !/\[data-revealed="1"\] \.tc-ja\{display:block/.test(css)) bad.push('talk-choice.css: 日本語は さいしょ かくす');
+ if (bad.length) { console.error(`FAIL: ${bad.join('\n  ')}`); process.exit(1); }
+ console.log(`PASS: 会話の 4 たく — ${all.length} 人・${turns} ターン、まちがいは 答えと ちがう 完全な 文・訳つき、なまえは 安全に 入る、日本語は さいしょ かくれる。`);
+}

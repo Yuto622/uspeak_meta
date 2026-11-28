@@ -15,6 +15,7 @@ const { ITEMS, ITEM_BY_ID } = await import('../../client/dist/fishing-data.js');
 const { blankWallet, applyOp, sanitizeWallet } = await import('../src/game/economy.js');
 const { sanitizeAvatar } = await import('../src/rooms/ClassRoom.js');
 const { startServer } = await import('../src/index.js');
+const { buyInEnglish, askOrder } = await import('./shop-english.mjs');
 const { Client } = await import('colyseus.js');
 const { matchMaker } = (await import('colyseus')).default;
 
@@ -80,9 +81,11 @@ test('部屋：買う（コインが へる・もちものに 入る）・コイ
 
   // コインが 足りない：買えない。
   wallet.coins = 100;
+  await assert.rejects(askOrder(a, { shop: 'bike', id: 'bike-kids' }), (e) => e.reason === 'not enough coins');
+  // 英語で たのまずに 買おうと しても 買えない。
   a.send('economy', { op: 'buy', id: 'bike-kids' });
   let m = await nextMessage(a, 'wallet');
-  assert.equal(m.ok, false); assert.equal(m.error, 'not enough coins');
+  assert.equal(m.ok, false); assert.equal(m.error, 'english first');
   assert.equal(m.wallet.coins, 100); assert.ok(!m.wallet.owned.includes('bike-kids'));
 
   // もって いない じてんしゃには のれない（となりの 子にも 出ない）。
@@ -98,8 +101,9 @@ test('部屋：買う（コインが へる・もちものに 入る）・コイ
 
   // 買う：表の 値段ぶん へって、もちものに 入る。
   wallet.coins = 500;
-  a.send('economy', { op: 'buy', id: 'bike-kids' });
-  m = await nextMessage(a, 'wallet');
+  const paid = nextMessage(a, 'wallet');
+  await buyInEnglish(a, { shop: 'bike', id: 'bike-kids' });
+  m = await paid;
   assert.equal(m.ok, true);
   assert.equal(m.wallet.coins, 500 - BIKE_BY_ID['bike-kids'].price);
   assert.ok(m.wallet.owned.includes('bike-kids'));

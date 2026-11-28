@@ -17,6 +17,7 @@ import { buildAvatar, dressAvatar, bodyConfig } from './avatars.js';
 import { wearTabShots } from './wear-real.js';
 import { itemModel } from './wardrobe-models.js';
 import { loadWardrobe } from './wardrobe-data.js';
+import { askOrder } from './shop-order.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -329,7 +330,8 @@ export function createWardrobe({ send, isOnline, toast, avatars }) {
     const go = $('#wear-do', dialog);
     if (go) {
       go.onclick = () => {
-        if (!own.owned) send('wear:buy', { id: item.id });
+        // 買うのは 英語で たのんでから（shop-order.js）。「I'd like the red cap, please.」
+        if (!own.owned) { if (!askOrder({ shop: 'wear', id: item.id, icon: '👕' })) send('wear:buy', { id: item.id }); }
         else send('wear:put', { id: item.id, off: !!own.worn });
       };
     }
@@ -386,6 +388,7 @@ export function createWardrobe({ send, isOnline, toast, avatars }) {
         'level too low': 'レベルが たりません。',
         'not enough coins': 'コインが たりません。',
         'not yours': 'まだ もっていません。',
+        'english first': 'えいごで たのんでね。',
       }[m?.reason] || 'きせかえが できませんでした。');
     },
     get isOpen() { return dialog.open; },

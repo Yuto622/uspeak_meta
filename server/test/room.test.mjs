@@ -23,9 +23,10 @@ const { untilNight, phaseAt } = await import('../../client/dist/world-clock.js')
 process.env.WORLD_TIME_OFFSET_MS = String(untilNight() + 20000);
 
 const { startServer } = await import('../src/index.js');
+const { buyInEnglish } = await import('./shop-english.mjs');
 const { Client } = await import('colyseus.js');
 const { FISH, FISH_BY_ID: FISH_BY_ID_T } = await import('../../client/dist/fishing-data.js');
-const { WILLOW_LESSONS } = await import('../../client/dist/lesson-data.js');
+const { WILLOW_LESSONS, fillName } = await import('../../client/dist/lesson-data.js');
 const { MISSIONS } = await import('../src/game/missions.js');
 const { REWARDS, xpToNext } = await import('../src/game/progression.js');
 const { SCHOOL } = await import('../src/game/wordquiz.js');
@@ -42,6 +43,14 @@ const nextMessage = (room, type, ms = 3000) => new Promise((resolve, reject) => 
   const off = room.onMessage(type, (m) => { clearTimeout(timer); off(); resolve(m); });
 });
 
+// U-Speak島の 会話：部屋が 出した（順を まぜた）ターンに 答える。right=false なら まちがいを 1 つ。
+const lessonPick = async (room, lesson, step, right = true) => {
+  room.send('lesson:ask', { lesson: String(lesson), step });
+  const m = await nextMessage(room, 'lesson:ask');
+  const want = fillName(WILLOW_LESSONS[lesson].steps[step].answer.en, m.name);
+  const i = m.options.findIndex((o) => o.en === want);
+  return { q: m.q, c: right ? i : (i + 1) % m.options.length, right: i };
+};
 // U-Speak島の つり：なげると 部屋が 魚を 決める。その 魚にだけ 答えられる。
 const castFish = async (room) => {
   room.send('fish:cast', { zone: 'pond', grade: 'all' });
@@ -160,15 +169,17 @@ test('students see each other move and the teacher role is server-decided', asyn
 
 test('answers, coins and catches are decided by the server', async () => {
   const a = await join('Chika');
-  const step = WILLOW_LESSONS[0].steps[0];
-  a.room.send('answer', { q: 'lesson:0:0', c: step[3] });
+  const pick = await lessonPick(a.room, 0, 0, false);
+  a.room.send('answer', { q: 'lesson:0:0', c: pick.right });
   let r = await nextMessage(a.room, 'answer:result');
   assert.equal(r.correct, true);
   assert.equal(r.xp, REWARDS.lesson.xp, 'the rate card decides what a right answer is worth');
   assert.deepEqual(r.stats, { correct: 1, attempts: 1 });
   // XP is banked, not just reported: level 1 costs 30, so 10 leaves us short of level 2.
   assert.deepEqual(r.progress, { level: 1, xp: 10, need: 30, total: 10, chats: 0 });
-  a.room.send('answer', { q: 'lesson:0:0', c: (step[3] + 1) % 3 });
+  await sleep(200);
+  const again1 = await lessonPick(a.room, 0, 0, false);
+  a.room.send('answer', { q: 'lesson:0:0', c: again1.c });
   r = await nextMessage(a.room, 'answer:result');
   assert.equal(r.correct, false); assert.deepEqual(r.stats, { correct: 1, attempts: 2 });
   a.room.send('answer', { q: 'bogus', c: 0 });
@@ -759,8 +770,8 @@ test('the day pays once, and the week is ranked by the server', async () => {
   assert.equal(again.bonus(), null, 'and no announcement of one');
 
   // Learning something puts XP on this week's board.
-  const step = WILLOW_LESSONS[0].steps[0];
-  again.room.send('answer', { q: 'lesson:0:0', c: step[3] });
+  const pickK = await lessonPick(again.room, 0, 0);
+  again.room.send('answer', pickK);
   await nextMessage(again.room, 'answer:result');
   again.room.send('rank', {});
   const rank = await nextMessage(again.room, 'rank');
@@ -1036,7 +1047,10 @@ test('a room of your own: furniture inside it, blocks on the plaza, and still th
   a.room.send('block:buy', { id: 'water' });      // 250, and the purse holds the day's 100
   assert.equal((await nextMessage(a.room, 'block:error')).reason, 'not enough coins');
   a.room.send('block:buy', { id: 'stone' });
-  const got = await nextMessage(a.room, 'block:bought');
+  assert.equal((await nextMessage(a.room, 'block:error')).reason, 'english first', 'at the shop, a block is asked for in English');
+  const gotP = nextMessage(a.room, 'block:bought');
+  await buyInEnglish(a.room, { shop: 'block', id: 'stone' });
+  const got = await gotP;
   assert.equal(got.word, BLOCKS.get('stone').word);
   assert.equal(got.wallet.coins, a.welcome.wallet.coins - BLOCKS.get('stone').price);
   a.room.send('block:buy', { id: 'stone' });
@@ -1408,19 +1422,19 @@ test('英検の はんていの きびしさ: 先生だけが 決められて、
 test('年度またぎ: 先生だけが引き継げて、上書きはしない', async () => {
   // 去年のクラスで遊んだ子を作る。
   const last = await join('Nao', { classCode: 'y2026' });
-  last.room.send('answer', { q: 'lesson:0:0', c: 0 });
+  last.room.send('answer', await lessonPick(last.room, 0, 0));
   await sleep(300);
   await last.room.leave();
   await sleep(200);
 
   // **両方のクラスで遊んでいる子。** 混ぜかたが一意に決まらないので、上書きしてはいけない。
   const both = await join('Ken', { classCode: 'y2026' });
-  both.room.send('answer', { q: 'lesson:0:0', c: 0 });
+  both.room.send('answer', await lessonPick(both.room, 0, 0));
   await sleep(300);
   await both.room.leave();
   await sleep(200);
   const bothNew = await join('Ken', { classCode: 'y2027' });
-  bothNew.room.send('answer', { q: 'lesson:0:1', c: 0 });
+  bothNew.room.send('answer', await lessonPick(bothNew.room, 0, 1));
   await sleep(300);
   await bothNew.room.leave();
   await sleep(200);
@@ -1914,7 +1928,10 @@ test('きせかえ: the room owns the wallet, the wardrobe and what everyone els
   // Bought is charged, and bought is worn — a child who just paid for a hat should not be
   // asked a second question.
   a.room.send('wear:buy', { id: 'cap-red' });
-  const bought = await nextMessage(a.room, 'wear:bought');
+  assert.equal((await nextMessage(a.room, 'wear:error')).reason, 'english first', 'a hat is asked for in English');
+  const boughtP = nextMessage(a.room, 'wear:bought');
+  await buyInEnglish(a.room, { shop: 'wear', id: 'cap-red' });
+  const bought = await boughtP;
   assert.equal(bought.id, 'cap-red');
   assert.equal(bought.wallet.coins, purse - red.price, 'the price came out of the purse');
   assert.deepEqual(bought.worn, ['cap-red']);
@@ -1939,8 +1956,9 @@ test('きせかえ: the room owns the wallet, the wardrobe and what everyone els
   assert.deepEqual(forged.wear, ['cap-red'], "the outfit is the room's, not the page's");
 
   // A second hat replaces the first rather than stacking, and only the second is on.
-  a.room.send('wear:buy', { id: 'cap-navy' });
-  const two = await nextMessage(a.room, 'wear:bought');
+  const twoP = nextMessage(a.room, 'wear:bought');
+  await buyInEnglish(a.room, { shop: 'wear', id: 'cap-navy' });
+  const two = await twoP;
   assert.deepEqual(two.owned.sort(), ['cap-navy', 'cap-red']);
   assert.deepEqual(two.worn, ['cap-navy']);
   assert.equal(two.wallet.coins, purse - red.price - navy.price);

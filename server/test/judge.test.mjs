@@ -6,10 +6,19 @@ import { FISH } from '../../client/dist/fishing-data.js';
 import { LESSONS } from '../../client/dist/adventure-data.js';
 import { WILLOW_LESSONS } from '../../client/dist/lesson-data.js';
 
-test('lesson answers are judged from the shared data', () => {
+test('lesson answers are judged from the shared data, through the order the room shuffled', () => {
   const step = WILLOW_LESSONS[0].steps[0];
-  assert.equal(judge('lesson:0:0', step[3]).correct, true);
-  assert.equal(judge('lesson:0:0', (step[3] + 1) % step[2].length).correct, false);
+  // もとの 順（0 が ただしい へんじ）。
+  assert.equal(judge('lesson:0:0', 0).correct, true);
+  assert.equal(judge('lesson:0:0', 1).correct, false);
+  // 部屋が まぜた 順：ならべた 2 ばんめが もとの 0。
+  const order = [2, 0, 3, 1];
+  assert.equal(judge('lesson:0:0', 1, { order }).correct, true);
+  assert.equal(judge('lesson:0:0', 0, { order }).correct, false);
+  assert.equal(step.wrong.length + 1, order.length);
+  assert.equal(judge('lesson:cafe:2', 0).correct, true, 'the café talk is judged the same way');
+  assert.throws(() => judge('lesson:nope:0', 0), JudgeError);
+  assert.throws(() => judge('lesson:__proto__:0', 0), JudgeError);
   assert.throws(() => judge('lesson:9:0', 0), JudgeError);
   assert.throws(() => judge('lesson:0:0', 99), JudgeError);
   assert.throws(() => judge('lesson:0:0', 'true'), JudgeError);
@@ -35,9 +44,7 @@ test('word answers support choice and typed modes', () => {
 });
 
 test('client cannot claim correctness; only the choice is trusted', () => {
-  const step = WILLOW_LESSONS[0].steps[0];
-  const wrong = (step[3] + 1) % step[2].length;
-  const r = judge('lesson:0:0', wrong);
+  const r = judge('lesson:0:0', 2);
   assert.equal(r.correct, false);
   // Judging says whether it was right; the rate card says what that is worth.
   assert.equal(REWARDS.lesson.xp, 10);

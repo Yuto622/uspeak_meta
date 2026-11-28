@@ -120,6 +120,8 @@ import { rankings, boardPayload, sanitizeWeekHist, noteWeek, selfView, classGoal
 import { isPier, preparePier, pierInfo, PierError } from '../game/eiken-pier.js';
 import { STALLS, SHOPS as FOOD_SHOPS, BAG_MAX as FOOD_BAG_MAX, sanitizeFood, resume as resumeFood, pause as pauseFood, forSave as foodForSave, foodPayload, menuPayload, buy as buyFood, addToBag, eat as eatFood, give as giveFood, visitHome, HEARTS_MAX, FoodError } from '../game/food.js';
 import { deviceOf } from '../usage/usage.js';
+import { ask as askLesson, LessonError, MAX_HEARD as LESSON_MAX_HEARD } from '../game/lesson-talk.js';
+const LESSON_ASK_TTL_MS = 30 * 60 * 1000;   // 出した 会話の ターンに 答えられる あいだ
 
 // 学習ログの 1 行 → 保護者レポートの 箱（roblox_events）の quiz。もう 自分で 書いて いる あそび（英検・つり島・宿題・英単語ハウス・復習）と、
 // 正解・不正解では ない もの（チャット・会話・面接の 1 問ずつ・声の 判定）は null。word は 英単語の ときだけ（苦手単語の 箱に 入る）。
@@ -290,6 +292,7 @@ export class ClassRoom extends Room {
 
     this.onMessage('move', (client, msg) => this.onMove(client, msg));
     this.onMessage('answer', (client, msg) => this.onAnswer(client, msg));
+    this.onMessage('lesson:ask', (client, msg) => this.onLessonAsk(client, msg));
     this.onMessage('economy', (client, msg) => this.onEconomy(client, msg));
     this.onMessage('progress', (client, msg) => this.onProgress(client, msg));
     this.onMessage('chat', (client, msg) => this.onChat(client, msg));
@@ -787,6 +790,23 @@ export class ClassRoom extends Room {
     priv.lastMoveAt = Date.now();
   }
 
+  // U-Speak島の 会話の 1 ターンを 出す：なまえを 入れ、えらぶ ものの 順を まぜて おぼえる（答えは この 順で うけとる）。
+  onLessonAsk(client, msg) {
+    const priv = this.priv.get(client.sessionId);
+    if (!priv || !msg || typeof msg !== 'object') return;
+    const lesson = typeof msg.lesson === 'string' || typeof msg.lesson === 'number' ? String(msg.lesson).slice(0, 12) : '';
+    const now = Date.now();
+    if (now - (priv.lastLessonAskAt || 0) < 150) { client.send('lesson:ask', { q: `lesson:${lesson}:${msg.step}`, ok: false, error: 'too fast' }); return; }
+    priv.lastLessonAskAt = now;
+    let out;
+    try { out = askLesson(lesson, msg.step, priv.name); } catch (err) {
+      if (err instanceof LessonError) { client.send('lesson:ask', { q: `lesson:${lesson}:${msg.step}`, ok: false, error: err.message }); return; }
+      throw err;
+    }
+    priv.lessonAsk = { q: out.q, order: out.order, at: now };
+    client.send('lesson:ask', { ok: true, ...out.payload });
+  }
+
   onAnswer(client, msg) {
     const priv = this.priv.get(client.sessionId);
     if (!priv || !msg || typeof msg !== 'object') return;
@@ -795,8 +815,16 @@ export class ClassRoom extends Room {
       client.send('answer:result', { q: msg.q, ok: false, error: 'too fast' });
       return;
     }
+    // 会話は 部屋が 出した ターンにだけ 答えられる（えらんだ 番号は 部屋が まぜた 順の 番号）。
+    let ctx;
+    if (typeof msg.q === 'string' && msg.q.startsWith('lesson:')) {
+      const ask = priv.lessonAsk;
+      if (!ask || ask.q !== msg.q || now - ask.at > LESSON_ASK_TTL_MS) { client.send('answer:result', { q: msg.q, ok: false, error: 'not asked' }); return; }
+      ctx = { order: ask.order, name: priv.name, level: this.state.eikenLevel };
+      if (typeof msg.said === 'string') ctx.said = msg.said.slice(0, LESSON_MAX_HEARD);
+    }
     let result;
-    try { result = judge(msg.q, msg.c); } catch (err) {
+    try { result = judge(msg.q, msg.c, ctx); } catch (err) {
       if (err instanceof JudgeError) { client.send('answer:result', { q: msg.q, ok: false, error: err.message }); return; }
       throw err;
     }
@@ -811,6 +839,7 @@ export class ClassRoom extends Room {
       cast.tries += 1;
       if (result.correct || cast.tries >= 2) priv.fishCast = null;
     }
+    if (result.kind === 'lesson' && result.correct) priv.lessonAsk = null;   // 1 ターンは 1 回だけ ○
     priv.lastAnswerAt = now;
     priv.stats.attempts += 1;
     if (result.correct) priv.stats.correct += 1;
@@ -828,11 +857,12 @@ export class ClassRoom extends Room {
     }
     this.appendLearning([
       new Date(now).toISOString(), this.classCode, priv.name, result.questionId, result.mode,
-      String(msg.c).slice(0, 80), result.correct ? 1 : 0, xp, client.sessionId,
+      (result.mode === 'speaking' ? `said:${result.heard}` : String(msg.c)).slice(0, 80), result.correct ? 1 : 0, xp, client.sessionId,
     ]);
     this.persist(client.sessionId);
     client.send('answer:result', {
       q: result.questionId, ok: true, correct: result.correct, xp, stats: { ...priv.stats },
+      ...(result.mode === 'speaking' ? { close: !!result.close, heard: result.heard, ...(result.correct ? { pick: result.pick } : {}) } : {}),
       progress: this.progressPayload(client.sessionId), levels: level?.levels || 0,
       ...(walletChanged ? this.walletPayload(client.sessionId) : {}),
     });

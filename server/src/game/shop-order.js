@@ -108,14 +108,19 @@ const close = (a, b) => a === b || singular(a) === singular(b) || (a.length >= 4
 
 // 名前の 語が ぜんぶ 聞こえたか。点（ぴったり 2・にている 1。1 語でも 聞こえなければ -1）と、さいしょの 語の 位置。
 // 「water melon」の ような 2 語の 聞こえかたも ゆるす。
-function matchName(tokens, words) {
-  const joined = words.map((w, i) => (i + 1 < words.length ? w + words[i + 1] : ''));
+// 品の 名前と まちがえない ことば（「have」は「cake」に にて いる）。にている かの 見くらべは これ いがいの 語で。
+const FILLER = new Set(['can', 'could', 'may', 'i', "i'd", 'id', 'have', 'get', 'buy', 'please', 'like', 'would', 'want', 'the', 'a', 'an', 'of', 'some', 'one', 'two', 'three', 'to', 'too', 'and', 'yes', 'um', 'uh']);
+const formsOf = (t) => new Set([t, plural(t), `${t}s`, singular(t)]);
+function matchName(tokens, words0) {
+  const words = words0.map((w) => (FILLER.has(w) ? '' : w));
+  const joined = words.map((w, i) => (i + 1 < words.length && w && words[i + 1] ? w + words[i + 1] : ''));
   let first = -1; let score = 0;
   for (const t of tokens) {
-    const exact = (w) => w === t || singular(w) === singular(t);
+    const forms = formsOf(t);
+    const exact = (w) => !!w && (forms.has(w) || singular(w) === singular(t));
     let at = words.findIndex(exact); let pts = 2;
     if (at < 0) at = joined.findIndex((w) => w && exact(w));
-    if (at < 0) { at = words.findIndex((w) => close(t, w)); pts = 1; }
+    if (at < 0) { at = words.findIndex((w) => w && close(t, w)); pts = 1; }
     if (at < 0) at = joined.findIndex((w) => w && close(t, w));
     if (at < 0) return { score: -1, at: -1 };
     score += pts;

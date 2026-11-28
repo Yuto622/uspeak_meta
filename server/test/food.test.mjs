@@ -11,6 +11,7 @@ process.env.FOOD_HUNGER = 'on'; // Web 版は ふだん へらない。この �
 
 const { MAX, RATE_MS, SHOPS, STALLS, blankFood, sanitizeFood, hungerNow, pause, resume, eat, buy, addToBag, forSave, FoodError } = await import('../src/game/food.js');
 const { startServer } = await import('../src/index.js');
+const { buyInEnglish } = await import('./shop-english.mjs');
 const { Client } = await import('colyseus.js');
 
 test('おなかは つながっている間だけ へり、0 で とまる', () => {
@@ -68,7 +69,10 @@ test('屋台: 前に立たないと 買えない、部屋が コインを取っ�
   const menu = await nextMessage(room, 'food:menu');
   assert.deepEqual(menu.items.map((i) => i.id), ['apple', 'banana', 'watermelon']);
   room.send('food:buy', { shop: 'fruit', id: 'apple' });
-  const bought = await nextMessage(room, 'food:bought');
+  assert.equal((await nextMessage(room, 'food:error')).reason, 'english first', 'at the stall, but you have to ask in English');
+  const boughtP = nextMessage(room, 'food:bought');
+  await buyInEnglish(room, { shop: 'food', stall: 'fruit', id: 'apple', qty: 1 });
+  const bought = await boughtP;
   assert.equal(bought.wallet.coins, welcome.wallet.coins - 6);
   assert.deepEqual(bought.bag.map((b) => [b.id, b.n]), [['apple', 3]], 'two to start with, one bought');
   room.send('food:buy', { shop: 'sweets', id: 'cake' });
@@ -82,8 +86,9 @@ test('屋台: 前に立たないと 買えない、部屋が コインを取っ�
 test('持ち物: bag:get は たべもの・ふく・いえ・ブロック を まとめて返す。いえへは かばんから どこでも 行ける（いえが あれば）', async () => {
   const room = await new Client(url).joinOrCreate('class', { classCode: 'food2', name: 'Rin' });
   await nextMessage(room, 'welcome');
-  room.send('wear:buy', { id: 'cap-red' });
-  await nextMessage(room, 'wear:bought');
+  const wearP = nextMessage(room, 'wear:bought');
+  await buyInEnglish(room, { shop: 'wear', id: 'cap-red' });
+  await wearP;
   room.send('bag:get', {});
   const bag = await nextMessage(room, 'bag:state');
   assert.equal(bag.food.max, MAX);

@@ -8,6 +8,7 @@ import { ITEMS, ITEM_BY_ID } from './fishing-data.js';
 import { WEAPON_STYLES, WEAPON_TIERS } from './weapons-data.js';
 import { createBagPreview } from './bag-preview.js';
 import { isJa, onLangChange } from './i18n.js';
+import { askOrder } from './shop-order.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const bi = (en, ja) => `<b class="en">${en}</b><i class="ja">${ja}</i>`;
@@ -110,7 +111,20 @@ export function createWeaponShop({ store, toast = () => {}, renderer = null, spe
   function act(kind) {
     const w = ITEM_BY_ID[state.pick];
     try {
-      if (kind === 'buy') { store.buy(w.id); store.equip(w.id); toast(isJa() ? `${w.ja || name(w)} を かったよ！` : `You got the ${name(w)}!`); }
+      if (kind === 'buy') {
+        // オンラインは 英語で たのんで 買う（shop-order.js・部屋が コインを とる）。オフラインは その場で。
+        const asked = askOrder({ shop: 'weapon', id: w.id, icon: '⚔️' });
+        if (asked) {
+          asked.then((ok) => {
+            if (!ok) return;
+            try { store.equip(w.id); } catch { /* さいふが まだ とどいて いない */ }
+            toast(isJa() ? `${w.ja || name(w)} を かったよ！` : `You got the ${name(w)}!`);
+            render();
+          });
+          return;
+        }
+        store.buy(w.id); store.equip(w.id); toast(isJa() ? `${w.ja || name(w)} を かったよ！` : `You got the ${name(w)}!`);
+      }
       if (kind === 'hold') { store.equip(w.id); toast(isJa() ? `${w.ja || name(w)} を もったよ` : `Holding the ${name(w)}`); }
       if (kind === 'off') { store.unequip('weapon'); toast(isJa() ? 'ぶきを しまったよ' : 'Put away'); }
     } catch (err) { toast(String(err?.message || err)); }

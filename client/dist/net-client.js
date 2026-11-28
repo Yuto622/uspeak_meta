@@ -46,6 +46,7 @@ import { createBikeShop } from './bike-shop.js';
 import { createBikeRide } from './bike-ride.js';
 import { createWordHouseUI } from './wordhouse.js';
 import { createFoodUI } from './food.js';
+import { configureShopOrder, onOrderAsk, onOrderRetry, onOrderDone, onOrderError } from './shop-order.js';
 import { createBagUI } from './bag.js';
 import { createFoodGive } from './food-give.js';
 import { createNpcSocial } from './npc-social.js';
@@ -485,6 +486,9 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
   let bag = null;
   let bikeRide = null;   // じてんしゃに のる（bike-ride.js。下で 作る）
   let bikeShop = null;   // じてんしゃや の 画面（bike-shop.js。下で 作る）
+  // お店で 英語を つかって 買う（shop-order.js）。どの お店も「かう」で askOrder() → 部屋が 問題と 判定。
+  // 位置を さきに 送る（屋台・ブロックや・かぐ屋は 部屋が 前に 立って いるか 見る）。
+  configureShopOrder({ send: plainSend, speak, toast, isOnline: () => state.mode === 'online', beforeSend: () => sendMove() });
   const food = createFoodUI({ send: (type, payload) => { if (type === 'food:open' || type === 'food:buy') sendMove(); plainSend(type, payload); }, toast, speak, isOnline: () => state.mode === 'online', onCoins: (w) => applyWallet(w), onBagOpen: () => bag.open('food'), onChange: () => bag?.refresh(), onGoFood: () => main?.goHome() });
   // 持ち物（🎒）：たべもの・ふく・いえ・ブロック。中身は 部屋（bag:get）。
   // たべものを 頭の 上に もつ・住民に あげる（food-give.js）。そばの 住民は いまの 島の island-kit の nearest。
@@ -865,7 +869,9 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     });
     r.onMessage('fish:cast', (m) => fishing.setCastFish?.(m.fish));
     r.onMessage('wallet', (m) => { if (m.wallet) applyWallet(m.wallet); if (m.ok === false && m.error) toast(walletError(m.error)); });
-    r.onMessage('answer:result', (m) => { if (m.wallet) applyWallet(m.wallet); applyProgress(m.progress, m.levels); if (m.ok === false && m.error !== 'too fast') console.warn('[net] answer rejected', m); });
+    r.onMessage('answer:result', (m) => { if (m.wallet) applyWallet(m.wallet); applyProgress(m.progress, m.levels); settleLesson('answer', m); if (m.ok === false && m.error !== 'too fast') console.warn('[net] answer rejected', m); });
+    // U-Speak島の 会話：部屋が なまえを 入れて 順を まぜた 1 ターン（talk-choice.js が ならべる）。
+    r.onMessage('lesson:ask', (m) => settleLesson('ask', m));
     r.onMessage('teleport', (m) => { teleportTo(m, m.reason); toast(tr(m.reason === 'gather' ? '{who} 先生の ところに あつまれ！' : '{who} 先生が うごかしました。', { who: m.by })); });
     r.onMessage('call', (m) => showCall(m));
     r.onMessage('notice', (m) => toast(m.text));
@@ -978,6 +984,10 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     r.onMessage('food:bought', (m) => food.onBought(m));
     r.onMessage('food:ate', (m) => food.onAte(m));
     r.onMessage('food:error', (m) => food.onError(m));
+    r.onMessage('order:ask', (m) => onOrderAsk(m));
+    r.onMessage('order:retry', (m) => onOrderRetry(m));
+    r.onMessage('order:done', (m) => onOrderDone(m));
+    r.onMessage('order:error', (m) => onOrderError(m));
     r.onMessage('food:gave', (m) => foodGive.onGave(m));
     r.onMessage('food:give:error', (m) => foodGive.onError(m));
     r.onMessage('home:visit:ok', (m) => social.onVisitOk(m));
@@ -1256,7 +1266,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     });
   }
   function walletError(e) {
-    const known = { 'not enough coins': 'コインが たりません。', 'already owned': 'もう もっています。', 'nothing to sell': 'うれる さかなが ありません。', 'sell cap': 'きょうは もう うれないよ。あした また うってね。', 'no cast': 'もう いちど さおを なげてね。' }[e];
+    const known = { 'not enough coins': 'コインが たりません。', 'already owned': 'もう もっています。', 'nothing to sell': 'うれる さかなが ありません。', 'sell cap': 'きょうは もう うれないよ。あした また うってね。', 'no cast': 'もう いちど さおを なげてね。', 'english first': 'えいごで たのんでね。' }[e];
     return known ? tr(known) : tr('サーバーが うけつけませんでした: {why}', { why: e });
   }
   function restoreProgress(json) {
@@ -1283,6 +1293,33 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     room.send('progress', { json });
   }
   hooks.on('answer', ({ q, c }) => { if (room && state.mode === 'online') room.send('answer', { q, c }); });
+  // 会話の 4 たく（game.js の レッスン）。たずねて → へんじを 待つ。5 秒 こなければ null（画面は もう いちど を 出す）。
+  const lessonWaits = new Map();
+  function settleLesson(kind, m) {
+    const key = `${kind}|${m?.q || ''}`;
+    const w = lessonWaits.get(key);
+    if (!w) return;
+    lessonWaits.delete(key);
+    clearTimeout(w.timer);
+    w.resolve(m);
+  }
+  function lessonWait(kind, q, send) {
+    if (!room || state.mode !== 'online') return Promise.resolve(null);
+    const key = `${kind}|${q}`;
+    lessonWaits.get(key)?.resolve(null);
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => { lessonWaits.delete(key); resolve(null); }, 5000);
+      lessonWaits.set(key, { resolve, timer });
+      send();
+    });
+  }
+  const lessonTalk = {
+    get online() { return !!room && state.mode === 'online'; },
+    get name() { return state.name || ''; },
+    ask: (lesson, step) => { const q = `lesson:${lesson}:${step}`; return lessonWait('ask', q, () => room.send('lesson:ask', { lesson: String(lesson), step })); },
+    pick: (q, c) => lessonWait('answer', q, () => room.send('answer', { q, c })),
+    said: (q, said) => lessonWait('answer', q, () => room.send('answer', { q, said: String(said || '').slice(0, 160) })),
+  };
   // U-Speak島の つり：どの 魚が かかるかは 部屋が 決める（ページの くじは オフラインの ときだけ）。
   hooks.on('fishcast', (m) => { if (room && state.mode === 'online') room.send('fish:cast', m); });
   hooks.on('economy', (op) => { if (room && state.mode === 'online') room.send('economy', op); });
@@ -1466,6 +1503,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     tasks: { card: taskCard, guide: taskGuide },
     update, teleportTo, currentSpace, parkPay,
     get online() { return state.mode === 'online'; },
+    lessonTalk,
     get role() { return state.role; },
     get mode() { return state.mode; },
     get sessionId() { return state.sessionId; },

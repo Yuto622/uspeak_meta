@@ -4,6 +4,7 @@
 // furniture in マイルーム, blocks on the ひろば. Prices, ownership, capacity and every
 // piece placed are the server's. This module shows them and sends what a child asks for.
 import { blockIcon } from './town-block-icon.js';
+import { askOrder } from './shop-order.js';
 import { fullFurniture, FURNITURE_CATEGORIES, FURNITURE_STYLES } from './furniture-data.js';
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -110,7 +111,13 @@ export function createTownUI({ send, toast, speak, isOnline, learn, room, plaza 
         </button>`).join('')}</div>
       <div class="quiz-actions"><button type="button" class="primary" id="town-done">とじる</button></div>`;
     for (const b of body().querySelectorAll('[data-block]')) {
-      b.onclick = () => { b.disabled = true; send('block:buy', { id: b.dataset.block }); };
+      // ブロックやでは 英語で たのんで 買う（shop-order.js）。「I'd like the stone block, please.」
+      b.onclick = () => {
+        b.disabled = true;
+        const asked = askOrder({ shop: 'block', id: b.dataset.block, picture: b.querySelector('.town-swatch')?.innerHTML || '' });
+        if (asked) asked.then(() => { b.disabled = b.classList.contains('owned'); });
+        else send('block:buy', { id: b.dataset.block });
+      };
     }
     $('#town-done', dialog).onclick = close;
   }
@@ -281,7 +288,13 @@ export function createTownUI({ send, toast, speak, isOnline, learn, room, plaza 
     $('#kg-next', foot).onclick = () => { kagu.page += 1; kaguGrid(); };
     $('#town-done', foot).onclick = close;
     const buyBtn = $('#kg-buy', foot);
-    if (buyBtn) buyBtn.onclick = () => { buyBtn.disabled = true; send('prop:buy', { id: kagu.pick }); };
+    // かぐ屋では 英語で たのむ（shop-order.js）。へやの パソコンの ネットショップ（online）は ウェブの お店なので そのまま。
+    if (buyBtn) buyBtn.onclick = () => {
+      buyBtn.disabled = true;
+      const asked = state.spot?.online ? null : askOrder({ shop: 'prop', id: kagu.pick, icon: '🛋️' });
+      if (asked) asked.then((ok) => { if (!ok) buyBtn.disabled = false; });
+      else send('prop:buy', { id: kagu.pick });
+    };
     paintShots(foot);
   }
 
@@ -456,6 +469,7 @@ export function createTownUI({ send, toast, speak, isOnline, learn, room, plaza 
       'biggest already': 'いちばん おおきな へやに すんでいます。',
       'no such block': 'そのブロックは ありません。',
       'no such furniture': 'その かぐは ありません。',
+      'english first': 'えいごで たのんでね。',
     }[m.reason];
   }
 

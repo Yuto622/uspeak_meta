@@ -6,6 +6,7 @@
 import { BIKES, BIKE_BY_ID, RUN_PACE } from './bikes-data.js';
 import { createBagPreview } from './bag-preview.js';
 import { isJa, onLangChange } from './i18n.js';
+import { askOrder } from './shop-order.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const bi = (en, ja) => `<b class="en">${en}</b><i class="ja">${ja}</i>`;
@@ -96,7 +97,15 @@ export function createBikeShop({ store, toast = () => {}, renderer = null, speak
   function act(kind) {
     const b = BIKE_BY_ID[state.pick];
     try {
-      if (kind === 'buy') { store.buy(b.id); toast(isJa() ? `${b.ja} を かったよ！ もちものに 入ったよ` : `You got the ${b.en}! It is in your bag.`); }
+      if (kind === 'buy') {
+        // オンラインは 英語で たのんで 買う（shop-order.js・部屋が コインを とる）。オフラインは その場で。
+        const asked = askOrder({ shop: 'bike', id: b.id, icon: '🚲' });
+        if (asked) {
+          asked.then((ok) => { if (ok) { toast(isJa() ? `${b.ja} を かったよ！ もちものに 入ったよ` : `You got the ${b.en}! It is in your bag.`); render(); } });
+          return;
+        }
+        store.buy(b.id); toast(isJa() ? `${b.ja} を かったよ！ もちものに 入ったよ` : `You got the ${b.en}! It is in your bag.`);
+      }
       if (kind === 'ride') { close(); ride?.mount(b.id); return; }
       if (kind === 'off') ride?.dismount('shop');
     } catch (err) { toast(String(err?.message || err)); }

@@ -36,6 +36,8 @@ const BY_MODE = {
   'conv-free': 'speak',     // ゆぴちゃんの おはなしルーム: じゆうに 話す（英語で 話せた 回）
   interview: 'speak',       // 面接の間
   mission: 'speak',         // おつかい島: お店の人と話す
+  'shop-say': 'speak',      // お店で 英語で たのむ（🎤 で 言った）
+  'shop-pick': 'read',      // お店で 英語で たのむ（3 つの 文から えらんだ）
   reading: 'read',          // 英検リーディング
   quiz: 'read',             // ことばの学校の単語クイズ
   race: 'read',             // 📦 の日本語→英語

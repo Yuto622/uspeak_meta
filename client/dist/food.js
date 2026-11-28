@@ -5,6 +5,7 @@
 // 0 に なっても しなない。歩くのが おそく なるだけ（speedFactor → net.speed）。
 import { t as tr, isJa, onLangChange } from './i18n.js';
 import { foodShots } from './food-real.js';
+import { askOrder } from './shop-order.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -116,13 +117,19 @@ export function createFoodUI({ send, toast, speak, isOnline, onCoins = () => {},
   new MutationObserver(realPictures).observe(dialog, { childList: true, subtree: true });
 
   const fillIcons = (n) => `${'🍗'.repeat(Math.floor(n / 2))}${n % 2 ? '½' : ''}`;
+  // いくつ 買うか（1〜3）。買うのは「かう」→ 英語で たのむ（shop-order.js）→ 部屋が 判定して 買う。
+  const qtyOf = {};
+  const BAG_MAX = 9;
   function itemCard(it) {
     const have = state.bag.find((b) => b.id === it.id)?.n || 0;
-    const poor = state.coins < it.price;
+    const q = qtyOf[it.id] || 1;
+    const can = (n) => state.coins >= it.price * n && have + n <= BAG_MAX;
+    const poor = !can(q);
     return `<div class="fd-item"><span class="fd-emoji" data-food="${esc(it.id)}">${it.icon}</span>
       <div class="fd-name" translate="no"><b>${esc(it.en)}</b><small>${esc(it.ja)}</small></div>
       ${state.hungerOn === false ? '' : `<p class="fd-fill">${fillIcons(it.fill)} <small>+${it.fill}</small></p>`}
-      <button type="button" class="fd-buy" data-buy="${esc(it.id)}" ${poor ? 'disabled' : ''}>${poor ? bi(`◈ ${it.price}`, `◈ ${it.price}`) : bi(`Buy ◈ ${it.price}`, `かう ◈ ${it.price}`)}</button>
+      <div class="fd-qty" role="group" aria-label="いくつ" data-t-label="いくつ" translate="no">${[1, 2, 3].map((n) => `<button type="button" data-qty="${n}" data-for="${esc(it.id)}" class="${n === q ? 'on' : ''}" aria-pressed="${n === q}" ${can(n) ? '' : 'disabled'}>${n}</button>`).join('')}</div>
+      <button type="button" class="fd-buy" data-buy="${esc(it.id)}" ${poor ? 'disabled' : ''}>${poor ? bi(`◈ ${it.price * q}`, `◈ ${it.price * q}`) : bi(`Buy ◈ ${it.price * q}`, `かう ◈ ${it.price * q}`)}</button>
       ${have ? `<span class="fd-have">×${have}</span>` : ''}</div>`;
   }
   function bagRow() {
@@ -151,7 +158,17 @@ export function createFoodUI({ send, toast, speak, isOnline, onCoins = () => {},
       $('#fd-title', dialog).innerHTML = bi('Your bag', 'かばん');
       body.innerHTML = `${meter()}${bagRow()}`;
     }
-    body.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { b.disabled = true; send('food:buy', { shop: state.shop, id: b.dataset.buy }); }; });
+    body.querySelectorAll('[data-qty]').forEach((b) => { b.onclick = () => { qtyOf[b.dataset.for] = Number(b.dataset.qty); paint(); }; });
+    body.querySelectorAll('[data-buy]').forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.buy; const it = state.menu?.items.find((x) => x.id === id);
+        b.disabled = true;
+        const pic = dialog.querySelector(`.fd-item .fd-emoji[data-food="${id}"]`)?.innerHTML || '';
+        const asked = askOrder({ shop: 'food', stall: state.shop, id, qty: qtyOf[id] || 1, icon: it?.icon || '', picture: pic });
+        if (asked) asked.then(() => { if (dialog.open) paint(); });
+        else b.disabled = false;
+      };
+    });
     body.querySelectorAll('[data-eat]').forEach((b) => { b.onclick = () => { b.disabled = true; send('food:eat', { id: b.dataset.eat }); }; });
   }
 
@@ -173,7 +190,8 @@ export function createFoodUI({ send, toast, speak, isOnline, onCoins = () => {},
   function onBought(m) {
     apply(m);
     const it = state.menu?.items.find((x) => x.id === m.id);
-    if (it) { toast(`${it.icon} ${tr('かったよ！')}`); speak?.(it.en, { japanese: false, rate: 0.85 }); }
+    // 読み上げは お店の 人の へんじ（shop-order.js）。ここは トーストだけ。
+    if (it) toast(`${it.icon}${m.qty > 1 ? ` ×${m.qty}` : ''} ${tr('かったよ！')}`);
   }
   function onAte(m) {
     apply(m);
@@ -183,7 +201,7 @@ export function createFoodUI({ send, toast, speak, isOnline, onCoins = () => {},
     gauge.classList.remove('yum'); void gauge.offsetWidth; gauge.classList.add('yum');
   }
   function onError(m) {
-    const why = { 'too far': 'やたいの まえに たってね。', 'not enough coins': 'コインが たりないよ。', 'bag full': 'かばんが いっぱい（1しゅるい 9こ まで）。', full: 'おなか いっぱい！', 'none left': 'もう ないよ。' }[m.reason] || m.reason;
+    const why = { 'too far': 'やたいの まえに たってね。', 'not enough coins': 'コインが たりないよ。', 'bag full': 'かばんが いっぱい（1しゅるい 9こ まで）。', full: 'おなか いっぱい！', 'none left': 'もう ないよ。', 'english first': 'えいごで たのんでね。' }[m.reason] || m.reason;
     toast(tr(why));
     if (dialog.open) paint();
   }

@@ -164,8 +164,12 @@ try {
   await sleep(500);
   check('player count back to 3 after takeover', (await status(b)).includes('3人'), await status(b));
 
-  // Server-judged answers via the real hook path: Aki answers a Willow lesson question.
-  await a.evaluate(() => uspeak.hooks.emit('answer', { q: 'lesson:0:0', c: 0 }));
+  // Server-judged answers via the real path: Aki is asked a Willow lesson turn (shuffled by the room) and picks her name.
+  await a.evaluate(async () => {
+    const m = await uspeak.net.lessonTalk.ask(0, 0);
+    const i = m.options.findIndex((o) => o.en === `My name is ${m.name}.`);
+    await uspeak.net.lessonTalk.pick(m.q, i);
+  });
   await sleep(300);
   await teacher.evaluate(() => uspeak.net.room.send('teacher', { cmd: 'roster' }));
   await sleep(400);

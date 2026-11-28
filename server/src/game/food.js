@@ -90,13 +90,14 @@ export function pause(f, now = Date.now()) { f.h = hungerNow(f, now); f.at = 0; 
 export function resume(f, now = Date.now()) { if (!HUNGER_ON) { f.h = MAX; return f; } if (!f.at) f.at = now; return f; }
 export const forSave = (f, now = Date.now()) => ({ h: Math.round(hungerNow(f, now) * 100) / 100, bag: f.bag, friends: f.friends || {} });
 
-export function buy(f, shop, id, coins) {
+// qty：いちどに 1〜3 こ（英語で「Two apples, please.」と たのむ・shop-order.js）。
+export function buy(f, shop, id, coins, qty = 1) {
   const s = SHOPS[shop];
   if (!s) throw new FoodError('no such shop');
   const it = s.items.find((x) => x.id === id);
   if (!it) throw new FoodError('not sold here');
-  if ((f.bag[id] || 0) >= BAG_MAX) throw new FoodError('bag full');
-  if (coins < it.price) throw new FoodError('not enough coins');
+  if ((f.bag[id] || 0) + qty > BAG_MAX) throw new FoodError('bag full');
+  if (coins < it.price * qty) throw new FoodError('not enough coins');
   return it;
 }
 export function addToBag(f, id) { f.bag[id] = Math.min(BAG_MAX, (f.bag[id] || 0) + 1); }

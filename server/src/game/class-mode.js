@@ -39,7 +39,7 @@ export const DEST_BY_ID = new Map(DESTINATIONS.map((d) => [d.id, d]));
 
 // ストップ中の 生徒から 受けつけない メッセージ（答える・始める・買う・走る）。
 // 声と 文字の 通話・位置・名簿・プロフィールは 止めない（先生の 話を 聞く ための ものなので）。
-const BLOCKED = /^(answer|economy|quiz:|gym:|eiken:|interview:|battle:|mission:|fw:|wh:|quick:|conv:|farm:act|farm:answer|race:|gp:|ghost:|review:|land:buy|land:restyle|wear:buy|block:buy|bw:buy|food:buy|prop:buy|ride:buy|room:|plaza:place|plaza:remove)/;
+const BLOCKED = /^(answer|economy|quiz:|gym:|eiken:|interview:|battle:|mission:|fw:|wh:|quick:|conv:|farm:act|farm:answer|race:|gp:|ghost:|review:|land:buy|land:restyle|wear:buy|block:buy|bw:buy|food:buy|order:start|order:answer|prop:buy|ride:buy|room:|plaza:place|plaza:remove)/;
 export const blockedWhilePaused = (type) => BLOCKED.test(String(type || ''));
 
 // 先生が いる 場所の 名前（名簿の「いる場所」）。`in:main:hut_easy` → 'main · hut_easy'。
