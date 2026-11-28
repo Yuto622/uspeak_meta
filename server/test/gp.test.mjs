@@ -65,14 +65,18 @@ test('the rivals get round three laps in a plausible time', () => {
   let now = 2_000_000;
   const race = createGP({ classCode: 'a', now });
   joinGP(race, { id: 'kid', name: 'ユウト' }, now);
+  joinGP(race, { id: 'friend', name: 'ハナ' }, now);   // still out there, so the race goes on
   now = run(race, (GRID_MS + LIGHTS_MS) / 1000 + 1, now);
   const started = now;
-  now = run(race, 200, now);
+  // A child out in front, so what is measured is the rivals' own pace — a rival ahead of
+  // the children eases off (paceFor in kart-ai.js), and this is not a test of that.
+  for (let i = 0; i < race.laps; i += 1) now = lap(race, 'kid', now, { pace: 1.44 }).now;
+  now = run(race, 300 - (now - started) / 1000, now);
   const done = race.rivals.filter((r) => r.finished);
-  assert.equal(done.length, race.rivals.length, `${done.length} of ${race.rivals.length} rivals finished in 200s`);
+  assert.equal(done.length, race.rivals.length, `${done.length} of ${race.rivals.length} rivals finished in 300s`);
   const totals = done.map((r) => (r.finished - started) / 1000);
   for (const [i, total] of totals.entries()) {
-    assert.ok(total > 60 && total < 200, `${done[i].name} took ${total.toFixed(0)}s for ${race.laps} laps`);
+    assert.ok(total > 120 && total < 300, `${done[i].name} took ${total.toFixed(0)}s for ${race.laps} laps`);
   }
   // And they are a field, not a queue. If the slowest rival is within a few seconds of the
   // quickest then every child in the class either beats all five or none of them, and the
@@ -95,7 +99,7 @@ test('the rivals drive the same race however often the room gets round to them',
     joinGP(race, { id: 'kid', name: 'ユウト' }, now);
     now = run(race, (GRID_MS + LIGHTS_MS) / 1000 + 1, now, stepMs / 1000);
     const started = now;
-    run(race, 200, now, stepMs / 1000);
+    run(race, 400, now, stepMs / 1000);
     const lead = race.rivals.find((r) => r.id === 'ai-midori');
     return lead.finished ? (lead.finished - started) / 1000 : Infinity;
   };
@@ -176,7 +180,7 @@ test('three honest laps finish the race and give a place', () => {
   assert.equal(claimCp(race, 'kid', { cp: me.cp + 1, s: 0 }, now + 5000).reason, 'finished');
 });
 
-test('a child who drives well beats the rivals, and one who dawdles does not', () => {
+test('a child driving an ordinary race beats the rivals, and one who dawdles does not', () => {
   const finishAt = (pace) => {
     let now = 7_000_000;
     const race = createGP({ classCode: 'a', now });
@@ -190,16 +194,18 @@ test('a child who drives well beats the rivals, and one who dawdles does not', (
     }
     return out.place;
   };
-  // Three paces: driving better has to mean finishing better, and a lap at the kart's
-  // limit has to be enough to win. If it is not, the quickest rival is a wall rather than
-  // a rival — which is what this test found the first time it was run, and the second:
-  // ミドリ was two tenths quicker than a perfect lap, and every rival behind her was
-  // quicker than a child driving reasonably, so the three paces came 2nd, 6th and 6th.
+  // A pace of 1.44 is the kart's limit (three laps in about 99 s). 1.1 is about 76% of it —
+  // a child steering with their thumbs, brushing a wall, never drifting — and that has to
+  // win, not only a perfect lap (2026-11：「周りが早すぎる。自分が普通にやったら１位に
+  // なれるように」). Before, ミドリ ran 103 s and a lap like this came 3rd–4th; with the
+  // 📦 questions on top (the kart crawls while one is up) it came 6th of 6 every time.
+  // Dawdling round at a third of the limit still does not win: the field is a field.
   const quick = finishAt(1.44);
-  const middling = finishAt(1.0);
-  const slow = finishAt(0.6);
-  assert.ok(quick < middling && middling < slow, `${quick} / ${middling} / ${slow}`);
+  const casual = finishAt(1.1);
+  const slow = finishAt(0.45);
   assert.equal(quick, 1, `a lap at the limit wins, but came ${quick}`);
+  assert.equal(casual, 1, `an ordinary lap (76% of the limit) wins, but came ${casual}`);
+  assert.ok(quick <= casual && casual < slow, `${quick} / ${casual} / ${slow}`);
   assert.ok(slow >= 5, `and dawdling round does not: came ${slow}`);
 });
 

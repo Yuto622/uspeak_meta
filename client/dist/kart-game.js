@@ -16,33 +16,15 @@ import { tracksFrom } from './kart-track-data.js';
 import { buildTrack, itemBoxes } from './kart-track.js';
 import { buildKart, buildSparks, buildBoostFlame, COLOURS } from './kart-models.js';
 import { createKart, gridKart, advance, boostKart, KART } from './kart-drive.js';
-import { createDriver, driveAI, rubberFor, maybeSlip } from './kart-ai.js';
+import { createDriver, driveAI, rubberFor, paceFor, maybeSlip, RIVALS } from './kart-ai.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clock = (ms) => (ms > 0 ? `${Math.floor(ms / 60000)}'${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}"${String(Math.floor((ms % 1000) / 10)).padStart(2, '0')}` : "--'--\"--");
 const th = (n) => ['', '1st', '2nd', '3rd'][n] || `${n}th`;
 
-// The rivals of the U-Speak Grand Prix. Ours, not anybody else's: four characters from
-// this game's own world, with their own machines and their own way of driving.
-export const RIVALS = [
-  // A field, not a wall. Three laps of this circuit take about 99 seconds flat out with no
-  // boosts, so the front of the grid has to be a little slower than that or no child could
-  // ever win however well they drove — ミドリ was lapping in 31 and then in 33, and both
-  // times she was a wall. She now takes about 103. Just as important is the back: クモ
-  // takes about 151, which is a pace a child still learning to hold a line can beat, so
-  // finishing sixth of six is something you have to drive badly to do rather than the
-  // ordinary result of being seven years old. In between the field is spread wide on
-  // purpose — a child should be able to see, every race, which rival they are racing.
-  //
-  // Below 0.9 skill a driver stops drifting (kart-ai.js), so ホシ and クモ are visibly
-  // driving a different way round the corners, not just a slower version of the same way.
-  { id: 'ai-midori', name: 'ミドリ', skill: 1.0, power: 0.96, style: -0.6, colour: 0x7bc86c },
-  { id: 'ai-sora', name: 'ソラ', skill: 0.95, power: 0.9, style: 0, colour: 0x4fa8e0 },
-  { id: 'ai-momo', name: 'モモ', skill: 0.91, power: 0.85, style: 0.5, colour: 0xef6f8a },
-  { id: 'ai-hoshi', name: 'ホシ', skill: 0.82, power: 0.77, style: -0.3, colour: 0xffd166 },
-  { id: 'ai-kumo', name: 'クモ', skill: 0.72, power: 0.66, style: 0.8, colour: 0xb08ae0 },
-];
+// The rivals: one list in kart-ai.js, shared by the room and the page.
+export { RIVALS };
 
 export function createKartGame({ renderer, send, toast, onExit, isOnline }) {
   const state = {
@@ -342,8 +324,8 @@ export function createKartGame({ renderer, send, toast, onExit, isOnline }) {
     for (const r of rivals) {
       if (!racing) continue;
       maybeSlip(r.driver, state.now);
-      const gap = (progressOf(me) - progressOf(r)) * (t.length / cpCount());
-      const hands = driveAI(r.driver, r.kart, { track: t, now: state.now, rubber: rubberFor(gap) });
+      const gap = (me.cp - r.cp) * (t.length / cpCount());   // cp counts every gate since the start
+      const hands = driveAI(r.driver, r.kart, { track: t, now: state.now, rubber: rubberFor(gap), pace: paceFor(gap) });
       advance(r.kart, { seconds: dt, input: hands, track: t, now: state.now });
       rescue(r, r.kart, dt);
       const got = checkpoints(r, r.kart);

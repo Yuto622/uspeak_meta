@@ -21,7 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tracksFrom } from '../../../client/dist/kart-track-data.js';
 import { createKart, gridKart, advance, KART } from '../../../client/dist/kart-drive.js';
-import { createDriver, driveAI, rubberFor, maybeSlip } from '../../../client/dist/kart-ai.js';
+import { createDriver, driveAI, rubberFor, paceFor, maybeSlip, RIVALS } from '../../../client/dist/kart-ai.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT = path.resolve(here, '../../../client/dist');
@@ -30,26 +30,8 @@ const CLIENT = path.resolve(here, '../../../client/dist');
 export const TRACKS = tracksFrom(JSON.parse(readFileSync(path.join(CLIENT, 'tracks.json'), 'utf8'))).tracks;
 export const TRACK = TRACKS[0];
 
-// The rivals of the grand prix. The same five the page draws, because the page is told
-// where they are rather than deciding.
-export const RIVALS = [
-  // A field, not a wall. Three laps of this circuit take about 99 seconds flat out with no
-  // boosts, so the front of the grid has to be a little slower than that or no child could
-  // ever win however well they drove — ミドリ was lapping in 31 and then in 33, and both
-  // times she was a wall. She now takes about 103. Just as important is the back: クモ
-  // takes about 151, which is a pace a child still learning to hold a line can beat, so
-  // finishing sixth of six is something you have to drive badly to do rather than the
-  // ordinary result of being seven years old. In between the field is spread wide on
-  // purpose — a child should be able to see, every race, which rival they are racing.
-  //
-  // Below 0.9 skill a driver stops drifting (kart-ai.js), so ホシ and クモ are visibly
-  // driving a different way round the corners, not just a slower version of the same way.
-  { id: 'ai-midori', name: 'ミドリ', skill: 1.0, power: 0.96, style: -0.6, colour: 0x7bc86c },
-  { id: 'ai-sora', name: 'ソラ', skill: 0.95, power: 0.9, style: 0, colour: 0x4fa8e0 },
-  { id: 'ai-momo', name: 'モモ', skill: 0.91, power: 0.85, style: 0.5, colour: 0xef6f8a },
-  { id: 'ai-hoshi', name: 'ホシ', skill: 0.82, power: 0.77, style: -0.3, colour: 0xffd166 },
-  { id: 'ai-kumo', name: 'クモ', skill: 0.72, power: 0.66, style: 0.8, colour: 0xb08ae0 },
-];
+// The rivals: one list in kart-ai.js, shared by the room and the page.
+export { RIVALS };
 
 export const GRID_MS = 9000;          // how long the grid waits for the class to gather
 export const LIGHTS_MS = 4200;        // and how long the lights take after that
@@ -173,7 +155,7 @@ export function tickGP(race, now = Date.now()) {
       if (r.finished) continue;
       maybeSlip(r.driver, t);
       const gap = (leader - r.cp) * (race.track.length / cpCount(race));
-      const hands = driveAI(r.driver, r.kart, { track: race.track, now: t, rubber: rubberFor(gap) });
+      const hands = driveAI(r.driver, r.kart, { track: race.track, now: t, rubber: rubberFor(gap), pace: paceFor(gap) });
       advance(r.kart, { seconds: slice, input: hands, track: race.track, now: t, cap: AI_STEP });
       // Checkpoints, the same way a child's are counted.
       const next = race.track.checkpoints[r.cp % cpCount(race)];

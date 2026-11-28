@@ -331,19 +331,19 @@
         "id": "rival-luigi",
         "name": "ミドリ",
         "colour": 5875818,
-        "lapMs": 26000
+        "lapMs": 34000
       },
       {
         "id": "rival-peach",
         "name": "モモ",
         "colour": 15770186,
-        "lapMs": 29000
+        "lapMs": 39000
       },
       {
         "id": "rival-bowser",
         "name": "クッパ風",
         "colour": 13031144,
-        "lapMs": 32000
+        "lapMs": 45000
       }
     ]
   }

@@ -14,6 +14,12 @@
 // The rivals are here too, for the child who is alone on the island: they are not karts
 // anywhere, they are a target lap time advancing on the room's tick, and they appear in
 // the same standings as everyone else. A page cannot make them slower.
+//
+// Their lap times (vehicles.json) are set against an ordinary child, not a perfect one:
+// a flat-out lap is about 8 s, but a child steering with their thumbs, missing a gate and
+// circling back, and stopping for the 📦 words takes 20–27 s a lap (62–80 s for three,
+// measured with a lagged on/off-steering driver). At 26 s ミドリ beat that child about
+// half the time (2026-11：「周りが早すぎる」); she now laps in 34, モモ 39, クッパ風 45.
 import { COURSE, RIDE } from './vehicles.js';
 
 export const LAPS = COURSE.laps || 3;

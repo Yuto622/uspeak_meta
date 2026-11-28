@@ -11,6 +11,30 @@
 // the room decides that from checkpoints, and a page cannot make a rival slower.
 import { KART } from './kart-drive.js';
 
+// The rivals of the U-Speak Grand Prix — one list, read by the room (server/src/game/gp.js,
+// which drives them online) and by the page (kart-game.js, which drives them offline), so
+// the two cannot disagree about how quick ミドリ is.
+//
+// A field, not a wall. Three laps take about 99 seconds flat out, but that is not what a
+// child drives: a seven-year-old on an iPad, thumbs on ◀ ▶, a wall or two, no drifts, and
+// twelve 📦 questions on the way round (the kart slows to a crawl while each one is up)
+// takes about 150–165 seconds (measured with a lagged, noisy, on/off-steering driver
+// against the room's own rivals). Before 2026-11 ミドリ took 103 and even クモ took 151, so
+// that child came sixth of six every time (「周りが早すぎる。自分が普通にやったら１位に
+// なれるように」). Now ミドリ takes about 170 on her own and クモ about 250 — the spread is
+// kept wide on purpose, so a child can see which rival they are racing — and paceFor()
+// eases whichever of them gets away, so the race stays close without being lost.
+//
+// `power` is the machine (top speed and pull), `skill` how hard they corner. Below 0.9 skill
+// a driver stops drifting, so ホシ and クモ are visibly driving a different way round.
+export const RIVALS = [
+  { id: 'ai-midori', name: 'ミドリ', skill: 0.95, power: 0.56, style: -0.6, colour: 0x7bc86c },
+  { id: 'ai-sora', name: 'ソラ', skill: 0.92, power: 0.52, style: 0, colour: 0x4fa8e0 },
+  { id: 'ai-momo', name: 'モモ', skill: 0.88, power: 0.48, style: 0.5, colour: 0xef6f8a },
+  { id: 'ai-hoshi', name: 'ホシ', skill: 0.82, power: 0.44, style: -0.3, colour: 0xffd166 },
+  { id: 'ai-kumo', name: 'クモ', skill: 0.74, power: 0.39, style: 0.8, colour: 0xb08ae0 },
+];
+
 // How hard a driver is willing to corner, in m/s². A real kart tyre is about 12; these are
 // arcade karts on a wide track, so they hold more, and the difference between drivers is
 // mostly this number.
@@ -48,7 +72,7 @@ const cornerSpeed = (curv, grip) => (Math.abs(curv) < 1e-4 ? Infinity : Math.sqr
 
 // One driver's hands and feet for this frame. Returns the same shape the child's thumbs
 // produce, so kart-drive.js cannot tell them apart.
-export function driveAI(driver, kart, { track, now, rubber = 1 }) {
+export function driveAI(driver, kart, { track, now, rubber = 1, pace = 1 }) {
   const grip = GRIP_BASE * driver.skill * rubber;
   const look = LOOK_MIN + Math.abs(kart.speed) * LOOK_SPEED;
   const ahead = lookAhead(track, kart.s, look);
@@ -77,11 +101,13 @@ export function driveAI(driver, kart, { track, now, rubber = 1 }) {
 
   // Speed: the tightest corner in sight sets it. Brake early enough to be at that speed
   // when the corner arrives, then get back on the throttle.
-  const limit = Math.min(cornerSpeed(ahead.curv, grip),
-    KART.top * (kart.power || 1) * Math.min(1, 0.84 + driver.skill * 0.14));
+  // `pace` below 1 is a rival easing off down the straights (paceFor): it lifts at that
+  // fraction of its own top speed instead of running into the limiter.
+  const cap = KART.top * (kart.power || 1) * Math.min(1, 0.84 + driver.skill * 0.14) * pace;
+  const limit = Math.min(cornerSpeed(ahead.curv, grip), cap);
   const stopping = Math.max(0, (kart.speed * kart.speed - limit * limit) / (2 * KART.brake));
   const brake = kart.speed > limit + 0.6 && stopping > ahead.at - 6;
-  const throttle = !brake;
+  const throttle = !brake && (pace >= 1 || kart.speed < cap);
 
   // Drift: worth it when the corner is long and tight enough that the charge will pay, and
   // when the driver is quick enough to hold one. A slow rival never drifts, which is a
@@ -102,6 +128,24 @@ export function driveAI(driver, kart, { track, now, rubber = 1 }) {
 export function rubberFor(gapMetres) {
   const g = Math.max(-260, Math.min(260, gapMetres));
   return 1 + (g / 260) * 0.14;   // ±14% of cornering grip
+}
+
+// …and the other half of it, for a rival that is AHEAD of the children: it lifts on the
+// straights. Grip alone was not enough (2026-11：「周りが早すぎる。普通にやったら１位に
+// なれるように」) — a rival 14% softer in the corners still ran away down every straight
+// while the child slowed for a 📦 question, and nobody could see it again. Now a rival
+// that has got away eases its top speed, up to PACE_EASE at PACE_GAP metres clear, so a
+// child who stopped to answer three boxes finds the leader still in sight. A rival behind
+// is not given anything extra here: catching up is rubberFor's job, and only a little.
+export const PACE_GAP = 120;
+export const PACE_EASE = 0.4;
+// The gap is counted in whole checkpoints (that is all the room knows of a child), so a
+// rival level on checkpoints may be most of one ahead: it already counts as in front.
+export const PACE_LEVEL = 30;
+export function paceFor(gapMetres) {
+  const clear = PACE_LEVEL - (Number.isFinite(gapMetres) ? gapMetres : 0);
+  if (clear <= 0) return 1;
+  return 1 - Math.min(1, clear / PACE_GAP) * PACE_EASE;
 }
 
 // Now and then, a mistake.

@@ -542,7 +542,7 @@ function raceStep(dt){
  const max=(boost>0?cfg.speed+38:star>0?cfg.speed+24:cfg.speed+r.coins*.65)*(quizBoost>0?1.3:1)*(offroad&&boost<=0?.62*cfg.grip:1)*(stun>0?.43:1)*(shrunk>0?.68:1);
  if(offroad&&r.speed>22){shake=Math.max(shake,.06);offroadClock+=dt;if(offroadClock>.07){offroadClock=0;smoke(r,pick({mesa:0xd7a277,night:0x7c86b4,forge:0x6b4038},0xdacfa4),1,2.1)}}else offroadClock=0;
  if(air<1.5&&Math.abs(r.lane)<=SHOULDER_EDGE&&stun<=0)rescueD=r.d;
- /* U-Speak（2026-11）：ことばの もんだいが 出て いる あいだ（こたえる 前）は ゆっくり 走る＝3 つの レーンを 読んで えらぶ 時間。 */const quizSlow=!!(quizActive&&!quizActive.answered&&quizEnabled());const max2=quizSlow?Math.min(max,USPEAK_QUIZ_SPEED):max;if(gas&&!brake&&r.speed<max2)r.speed=Math.min(max2,r.speed+dt*(boost>0?88:cfg.accel));else if(!gas||brake)r.speed=Math.max(0,r.speed-dt*(brake?96:17));if(r.speed>max2)r.speed=Math.max(max2,r.speed-dt*(quizSlow?160:75));
+ /* U-Speak（2026-11）：ことばの もんだいが 出て いる あいだ（こたえる 前）は ゆっくり 走る＝3 つの レーンを 読んで えらぶ 時間。 */const quizSlow=!!(quizActive&&!quizActive.answered&&quizEnabled());/* 2026-11（「周りが早すぎる」）：30 で ゲートまで（〜340）だと 1 問 11 秒・レースの 7 わりを はうように 走って、だれにも 勝てなかった。読む 時間は USPEAK_QUIZ_READ 秒に して、その 時間で ゲートに つく はやさまで おとす（さいごは 30）。 */const quizCap=quizSlow?Math.max(USPEAK_QUIZ_SPEED,(quizActive.gate.d-r.d)/Math.max(.3,USPEAK_QUIZ_READ-(QUIZ_TIME-quizActive.time))):max;const max2=quizSlow?Math.min(max,quizCap):max;if(gas&&!brake&&r.speed<max2)r.speed=Math.min(max2,r.speed+dt*(boost>0?88:cfg.accel));else if(!gas||brake)r.speed=Math.max(0,r.speed-dt*(brake?96:17));if(r.speed>max2)r.speed=Math.max(max2,r.speed-dt*(quizSlow?160:75));
  if(shift&&!drifting&&Math.abs(input)>.4&&r.speed>38&&air<.1&&stun<=0){drifting=true;driftDirection=Math.sign(input);drift=0;driftStage=0;hopV=3.5;hop=.01}
  if(drifting){if(shift&&r.speed>32&&stun<=0&&air<.1){drift=Math.min(3.5,drift+dt*cfg.charge);const stage=drift>2.5?3:drift>1.3?2:drift>.65?1:0;if(stage>driftStage){driftStage=stage;sfx('drift',stage)}if(Math.random()<dt*38)spark(r,stage===3?0xcba2ff:stage===2?0xffb568:0x7eeaff,2);if(Math.random()<dt*26)smoke(r,stage===3?0xc8a6ff:stage===2?0xffc98c:0xcfe4ee,1,1.9);skidClock+=dt;if(skidClock>.06){skidClock=0;leaveSkid(r)}}else{if(drift>.65&&stun<=0){const duration=drift>2.5?2.6:drift>1.3?1.6:.8;activateBoost(duration,drift>2.5?'ウルトラ・ドリフト！':drift>1.3?'スーパー・ドリフト！':'ミニターボ！');driftCount++;addCombo()}drifting=false;drift=0;driftDirection=0;}}
  const f0=sample(r.d),f1=sample(r.d+10),angle=Math.atan2(Math.sin(f1.yaw-f0.yaw),Math.cos(f1.yaw-f0.yaw));
@@ -603,10 +603,14 @@ function aiStep(dt,interactions){
   const a=racers[i];
   if(a.remote){netStep(a,dt);placeKart(a,dt);continue}
   a.stun=Math.max(0,a.stun-dt);a.boost=Math.max(0,a.boost-dt);a.itemCooldown-=dt;a.mistake=Math.max(0,a.mistake-dt);a.driftGlow=Math.max(0,a.driftGlow-dt);
-  const bend=Math.abs(bendAt(a.d,16)),rubber=clamp((r.d-a.d)*.017,-6,8)*(gameMode==='grandprix'?1.1:1);
+  // U-Speak（2026-11「周りが早すぎる。普通にやったら１位に」）：島から ひらいた ときは、前に 出た CPU は はっきり ゆるめる（-20 まで）。
+  // うしろの CPU の おいあげは もとの まま。CPU の 加速（カーブの 立ち上がり・アイテム）も なし＝子どもと 同じ「加速は せいかいだけ」。
+  const us=!!window.USPEAK_KART,bend=Math.abs(bendAt(a.d,16)),rubber=(us&&r.d<a.d?Math.max(-20,(r.d-a.d)*.08):clamp((r.d-a.d)*.017,-6,8))*(gameMode==='grandprix'?1.1:1);
   // Braking for a corner is a personality trait: nerve decides how late they lift.
   const cornerHold=clamp(1-bend*(.3/Math.max(.6,a.nerve)),.74,1);
-  const max=(a.base*aiDifficulty*a.pace+rubber+(a.boost>0?27:0))*cornerHold*(a.stun>0?.4:1)*(a.mistake>0?.68:1);
+  let max=(a.base*aiDifficulty*a.pace+rubber+(a.boost>0?27:0))*cornerHold*(a.stun>0?.4:1)*(a.mistake>0?.68:1);
+  // ことばの ゲートの 手前では CPU も ゆっくり（みんなで 読む）。子どもだけ はうと、どの ゲートでも 抜かれる。はやさは むずかしさ しだい（ゆったり＝48）。
+  if(us&&quizEnabled()&&quizGates.some(g=>g.d-a.d>=0&&g.d-a.d<USPEAK_AI_QUIZ_ZONE))max=Math.min(max,USPEAK_AI_QUIZ_SPEED*aiDifficulty/.9);
   a.speed=lerp(a.speed,max,1-Math.exp(-dt*(a.speed<max?.78:1.5)));a.d+=a.speed*dt;
   // A tidy racing line, personal drift, then reactions layered on top.
   a.lineClock-=dt;
@@ -619,7 +623,7 @@ function aiStep(dt,interactions){
   for(let j=1;j<racers.length;j++){if(j===i)continue;const o=racers[j];const gap=o.d-a.d;if(gap>1&&gap<11&&Math.abs(o.lane-targetLane)<3.1)targetLane+=(a.lane>=o.lane?1:-1)*4.2}
   a.lane=lerp(a.lane,clamp(targetLane,-11.4,11.4),1-Math.exp(-dt*(1.7+a.craft*1.1)));
   // Exiting a bend cleanly rewards them, exactly as a drift boost rewards the player.
-  if(bend>.05&&a.speed>60&&a.driftGlow<=0&&Math.random()<dt*1.6*a.craft){a.boost=Math.max(a.boost,.9);a.driftGlow=1.1;spark(a,0x7eeaff,3)}
+  if(!us&&bend>.05&&a.speed>60&&a.driftGlow<=0&&Math.random()<dt*1.6*a.craft){a.boost=Math.max(a.boost,.9);a.driftGlow=1.1;spark(a,0x7eeaff,3)}
   if(interactions&&Math.random()<dt*.035*a.wobble*(2-aiDifficulty)&&a.mistake<=0&&elapsed>4){a.mistake=1.1;spark(a,0xffd08a,6)}
   if(interactions&&gameMode!=='trial'){
    if(!a.item&&a.itemCooldown<0){const ahead=racers.filter(o=>o!==a&&o.d>a.d).length;
@@ -634,7 +638,7 @@ function aiStep(dt,interactions){
     else if(a.item==='blooper'&&Math.random()<a.aggression*.6){useBlooper(a);a.item=null}
     else if(a.item==='banana'&&(!ahead||Math.random()<.3)){dropTrap(a,i);a.item=null}
     else if(a.item==='star'){a.star=7;a.item=null}
-    else if(a.item==='boost'&&(bend<.04||a.nerve>1.05)){a.boost=Math.max(a.boost,1.9);a.item=null}
+    else if(a.item==='boost'&&(bend<.04||a.nerve>1.05)){if(!us)a.boost=Math.max(a.boost,1.9);a.item=null}
     a.itemCooldown=a.item?1.5:7+Math.random()*7/Math.max(.5,a.aggression);
    }
   }
@@ -1026,7 +1030,7 @@ function renderOnlineResults(){
 // ---- U-Speak Racers: the quiz that drives the race ---------------------------
 // Checkpoints ask a word; a right answer is speed, a wrong one is a spin. Everyone in
 // an online room is fed the same questions by seeding the shuffle from the room seed.
-const QUIZ_TIME=8,QUIZ_BOOST=3,USPEAK_QUIZ_SPEED=30;
+const QUIZ_TIME=8,QUIZ_BOOST=3,USPEAK_QUIZ_SPEED=30,USPEAK_QUIZ_READ=6,USPEAK_AI_QUIZ_SPEED=48,USPEAK_AI_QUIZ_ZONE=340;
 function mulberry(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const quizEnabled=()=>gameMode==='uspeak'||(gameMode==='online'&&netSettings.quiz);
 function gatesPerLap(){return totalLaps<=1?5:totalLaps===2?4:3}

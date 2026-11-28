@@ -47,6 +47,9 @@ function simpleMenu(doc) {
   doc.body.classList.add('uspeak-simple');
   // 前へは じどうで すすむ（2026-11：「前には 勝手に 進む ように。左右の 操作バーのみ」）。あちらの「オート加速」を はじめから 入れる。
   const gas = doc.querySelector('#autoGas'); if (gas && gas.getAttribute('aria-checked') !== 'true') gas.click();
+  // むずかしさは はじめから「ゆったり」（2026-11：「周りが早すぎる。普通にやったら１位に」）。かえたい 子は「⚙ せってい」で。
+  const diff = doc.querySelector('#difficulty');
+  if (diff && diff.value === '1' && [...diff.options].some((o) => o.value === '0.9')) { diff.value = '0.9'; diff.dispatchEvent(new doc.defaultView.Event('change')); }
   const rows = [...menu.querySelectorAll('.label-row > span:first-child')];
   ['① コースを えらぶ', '② くるまを えらぶ', '③ えいごの レベル'].forEach((t, i) => { if (rows[i]) rows[i].textContent = t; });
   const level = ['★ やさしい', '★★ ふつう', '★★★ むずかしい', '★★★★ とても むずかしい'];
