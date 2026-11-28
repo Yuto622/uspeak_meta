@@ -82,6 +82,9 @@ export const PREMIUM_ISLANDS = config.premiumIslands;
 const HW_XP = 3;
 const HW_DONE_COINS = 20;
 const HW_CAP = 60;
+// お店で 英語を つかって 買う（shop-order.js）。SHOP_ENGLISH=off の ときだけ 前の ように 直接 買える（古い 検査・ふぐあいの 逃げ道）。
+export const SHOP_ENGLISH = process.env.SHOP_ENGLISH !== 'off';
+const ENGLISH_FIRST = 'english first';
 const FISH_CAST_GAP_MS = config.answerMinIntervalMs * 5; // ふだんは 2 秒（答えの 間かく 400ms × 5）
 const FISH_CAST_TTL_MS = 5 * 60_000;
 // 2026-11（セキュリティの みなおし）：上限の なかった コインの 口（ことばの 答え・ことばの 小屋・カートの ゲート・
@@ -842,6 +845,12 @@ export class ClassRoom extends Room {
     // Catches, rewards and prices are the server's to apply; a client asking for one is
     // asking to write its own record.
     if (['catch', 'award', 'spend'].includes(op.type)) { client.send('wallet', { ok: false, op: op.type, error: 'this reward is granted by the server', ...this.walletPayload(client.sessionId) }); return; }
+    // ぶきや・じてんしゃやの 品は 英語で たのんだ あとだけ（order:answer が 正解の ときに 部屋が ここを よぶ）。
+    const gated = op.type === 'buy' && ['weapon', 'bike'].includes(SHOP_ITEM_BY_ID[op.id]?.kind);
+    if (gated && !priv.wallet.owned.includes(op.id) && !this.takeShopPass(priv, SHOP_ITEM_BY_ID[op.id].kind, op.id)) {
+      client.send('wallet', { ok: false, op: op.type, error: ENGLISH_FIRST, ...this.walletPayload(client.sessionId) });
+      return false;
+    }
     try {
       if (op.type === 'sell' || op.type === 'sellAll') {
         // まず ためしに うって 何コインに なるか 見る（財布は うごかさない）。
@@ -853,9 +862,11 @@ export class ClassRoom extends Room {
       this.store.appendCoin(this.coinRow(client.sessionId, entry));
       this.persist(client.sessionId);
       client.send('wallet', { ok: true, op: op.type, ...this.walletPayload(client.sessionId) });
+      return true;
     } catch (err) {
       if (!(err instanceof EconomyError)) throw err;
       client.send('wallet', { ok: false, op: op.type, error: err.message, ...this.walletPayload(client.sessionId) });
+      return false;
     }
   }
 
@@ -1838,6 +1849,7 @@ export class ClassRoom extends Room {
       const item = priceOf({
         id: msg?.id, owned: priv.wardrobe, coins: priv.wallet.coins, level: priv.progress.level,
       });
+      if (!this.takeShopPass(priv, 'wear', item.id)) throw new WardrobeError(ENGLISH_FIRST);
       const entry = applyOp(priv.wallet, { type: 'spend', amount: item.price, id: `wear:${item.id}` });
       this.store.appendCoin(this.coinRow(client.sessionId, entry));
       priv.wardrobe.push(item.id);
@@ -1851,9 +1863,11 @@ export class ClassRoom extends Room {
       });
       this.onWearList(client);
       log.info(`[room ${this.roomId}] ${who(priv.name)} bought ${item.id} for ${item.price}`);
+      return true;
     } catch (err) {
       if (!(err instanceof WardrobeError)) throw err;
       client.send('wear:error', { reason: err.message });
+      return false;
     }
   }
 
@@ -3360,7 +3374,7 @@ export class ClassRoom extends Room {
   buyBlock(client, msg, { channel, gate }) {
     const priv = this.priv.get(client.sessionId);
     if (!priv) return;
-    const fail = (reason, extra = {}) => client.send(`${channel}:error`, { reason, ...extra });
+    const fail = (reason, extra = {}) => { client.send(`${channel}:error`, { reason, ...extra }); return false; };
     const block = BLOCKS.get(String(msg?.id || ''));
     if (!block) return fail('no such block');
     // Blocks are bought at the block shop, like everything else is bought where it is —
@@ -3368,6 +3382,8 @@ export class ClassRoom extends Room {
     if (gate && !this.atTownSpot(client.sessionId, 'shop')) return fail('too far', { spot: this.townSpotPayload('shop') });
     if (priv.bricks.includes(block.id)) return fail('already yours');
     if (priv.wallet.coins < block.price) return fail('not enough coins', { need: block.price, coins: priv.wallet.coins });
+    // ブロックやの 前（gate）で 買う ときは 英語で たのんだ あとだけ。BLOCKWILD の 中の お店は 前の まま。
+    if (gate && !this.takeShopPass(priv, 'block', block.id)) return fail(ENGLISH_FIRST);
     if (block.price > 0) {
       const entry = applyOp(priv.wallet, { type: 'spend', amount: block.price, id: `block:${block.id}` });
       this.store.appendCoin(this.coinRow(client.sessionId, entry));
@@ -3382,6 +3398,7 @@ export class ClassRoom extends Room {
     });
     if (channel === 'bw') client.send('bw:bought', { kind: 'block', id: block.id, word: block.word, ja: block.ja, price: block.price, ...this.walletPayload(client.sessionId) });
     log.info(`[room ${this.roomId}] ${who(priv.name)} bought the ${block.id} block${channel === 'bw' ? ' (in BLOCKWILD)' : ''}`);
+    return true;
   }
 
   // かぐ屋. Furniture is bought exactly as blocks are - by kind, at the shop that sells
@@ -3408,6 +3425,8 @@ export class ClassRoom extends Room {
     if (!this.atTownSpot(client.sessionId, 'furniture') && !this.inRoom(client.sessionId)) return fail('too far', { spot: this.townSpotPayload('furniture') });
     if (priv.props.includes(item.id)) return fail('already yours');
     if (priv.wallet.coins < item.price) return fail('not enough coins', { need: item.price, coins: priv.wallet.coins });
+    // かぐ屋の 前では 英語で たのんだ あとだけ。へやの パソコンの ネットショップ（in:room）は ウェブの お店なので 前の まま。
+    if (!this.inRoom(client.sessionId) && !this.takeShopPass(priv, 'prop', item.id)) return fail(ENGLISH_FIRST);
     if (item.price > 0) {
       const entry = applyOp(priv.wallet, { type: 'spend', amount: item.price, id: `prop:${item.id}` });
       this.store.appendCoin(this.coinRow(client.sessionId, entry));
@@ -3419,6 +3438,7 @@ export class ClassRoom extends Room {
       ...this.propShopPayload(client.sessionId), ...this.walletPayload(client.sessionId),
     });
     log.info(`[room ${this.roomId}] ${who(priv.name)} bought the ${item.id}`);
+    return true;
   }
 
   // マイルーム. Walking into the doorway is what opens it now - there is no counter to
@@ -3971,17 +3991,154 @@ export class ClassRoom extends Room {
     if (!priv) return;
     const shop = typeof msg?.shop === 'string' ? msg.shop : '';
     const id = typeof msg?.id === 'string' ? msg.id : '';
-    if (!this.atStall(client.sessionId, shop)) { client.send('food:error', { reason: 'too far' }); return; }
+    const qty = Math.max(1, Math.min(ORDER_QTY_MAX, Math.floor(Number(msg?.qty) || 1)));
+    if (!this.atStall(client.sessionId, shop)) { client.send('food:error', { reason: 'too far' }); return false; }
     try {
-      const it = buyFood(priv.food, shop, id, priv.wallet.coins);
-      const entry = applyOp(priv.wallet, { type: 'spend', amount: it.price, id: `food:${it.id}` });
+      const it = buyFood(priv.food, shop, id, priv.wallet.coins, qty);
+      // 英語で たのんだ あとだけ（order:answer が 正解の ときに 部屋が ここを よぶ）。
+      if (!this.takeShopPass(priv, 'food', it.id, qty)) throw new FoodError(ENGLISH_FIRST);
+      const entry = applyOp(priv.wallet, { type: 'spend', amount: it.price * qty, id: `food:${it.id}` });
       this.store.appendCoin(this.coinRow(client.sessionId, entry));
-      addToBag(priv.food, it.id);
+      for (let i = 0; i < qty; i += 1) addToBag(priv.food, it.id);
       this.persist(client.sessionId);
-      client.send('food:bought', { id: it.id, ...foodPayload(priv.food), ...this.walletPayload(client.sessionId) });
+      client.send('food:bought', { id: it.id, qty, ...foodPayload(priv.food), ...this.walletPayload(client.sessionId) });
+      return true;
     } catch (err) {
       if (!(err instanceof FoodError) && !(err instanceof EconomyError)) throw err;
       client.send('food:error', { reason: err.message });
+      return false;
+    }
+  }
+
+  // ---- お店で 英語を つかって 買う（game/shop-order.js）---------------------------------------
+  // order:start で 部屋が 問題を つくり（品・数・3 つの 英語。正解の 場所は 部屋だけが もつ）、order:answer で 答えを 見る。
+  // 正解なら みじかい 券（priv.shopPass）を 出して、いつもの 買いもの（値段・コイン・持ちもの）を 1 回だけ 通す。
+  // ページから 直接 food:buy などを 送っても、券が なければ 'english first' で ことわる。
+  takeShopPass(priv, shop, id, qty = 1) {
+    if (!SHOP_ENGLISH) return true;
+    const p = priv.shopPass;
+    priv.shopPass = null;
+    return !!p && p.shop === shop && p.id === id && p.qty === qty && Date.now() <= p.exp;
+  }
+
+  // 買えるかを さきに 見て（ここで ことわれば 英語の 問題を 出さない）、問題に つかう 品の 名前を あつめる。
+  orderTarget(sessionId, msg) {
+    const priv = this.priv.get(sessionId);
+    const shop = String(msg?.shop || '');
+    const id = typeof msg?.id === 'string' ? msg.id.slice(0, 60) : '';
+    const coins = priv.wallet.coins;
+    const afford = (price) => { if (coins < price) throw new OrderError('not enough coins'); };
+    if (shop === 'food') {
+      const stall = typeof msg?.stall === 'string' ? msg.stall : '';
+      const s = FOOD_SHOPS[stall];
+      if (!s || !STALLS.stalls.has(stall)) throw new OrderError('no such shop');
+      if (!this.atStall(sessionId, stall)) throw new OrderError('too far');
+      const it = s.items.find((x) => x.id === id);
+      if (!it) throw new OrderError('not sold here');
+      const qty = Math.max(1, Math.min(ORDER_QTY_MAX, Math.floor(Number(msg?.qty) || 1)));
+      if ((priv.food.bag[id] || 0) + qty > FOOD_BAG_MAX) throw new OrderError('bag full');
+      afford(it.price * qty);
+      return { shop, stall, qty, target: foodNoun(it), pool: s.items.map(foodNoun), price: it.price, icon: it.icon };
+    }
+    if (shop === 'wear') {
+      try { priceOf({ id, owned: priv.wardrobe, coins, level: priv.progress.level }); } catch (err) { if (err instanceof WardrobeError) throw new OrderError(err.message); throw err; }
+      const it = WARDROBE.byId.get(id);
+      const pool = WARDROBE.items.filter((x) => x.slot === it.slot).map((x) => oneNoun(x.id, x.en, x.ja));
+      return { shop, qty: 1, target: oneNoun(it.id, it.en, it.ja), pool, price: it.price, icon: '' };
+    }
+    if (shop === 'block') {
+      const b = BLOCKS.get(id);
+      if (!b) throw new OrderError('no such block');
+      if (!this.atTownSpot(sessionId, 'shop')) throw new OrderError('too far');
+      if (priv.bricks.includes(b.id)) throw new OrderError('already yours');
+      afford(b.price);
+      const noun = (x) => oneNoun(x.id, `${x.word} block`, `${x.ja}の ブロック`);
+      return { shop, qty: 1, target: noun(b), pool: [...BLOCKS.values()].map(noun), price: b.price, icon: '' };
+    }
+    if (shop === 'prop') {
+      const f = PROPS.get(id);
+      if (!f) throw new OrderError('no such furniture');
+      if (!this.atTownSpot(sessionId, 'furniture')) throw new OrderError('too far');
+      if (priv.props.includes(f.id)) throw new OrderError('already yours');
+      afford(f.price);
+      // 1,200 しゅるい いじょう：まぎらわしく ない ように 名前の ちがう 品を いくつか ひろう。
+      const all = [...PROPS.values()];
+      const pool = [f];
+      for (let i = 0; i < 40 && pool.length < 12; i += 1) { const x = all[Math.floor(Math.random() * all.length)]; if (!pool.some((p) => p.word === x.word)) pool.push(x); }
+      return { shop, qty: 1, target: oneNoun(f.id, f.word, f.ja), pool: pool.map((x) => oneNoun(x.id, x.word, x.ja)), price: f.price, icon: '' };
+    }
+    if (shop === 'weapon' || shop === 'bike') {
+      const it = SHOP_ITEM_BY_ID[id];
+      if (!it || it.kind !== shop) throw new OrderError('unknown item');
+      if (priv.wallet.owned.includes(it.id)) throw new OrderError('already owned');
+      afford(it.price);
+      const nameOf = (x) => (x.kind === 'weapon' ? { en: x.en || legacyWeaponInfo(x.id)?.en || x.id, ja: x.ja || legacyWeaponInfo(x.id)?.ja || x.name } : { en: x.en, ja: x.ja });
+      // ぶきは 同じ 形（けん・ゆみ…）の ちがう 素材、じてんしゃは 6 台から。
+      const pool = (shop === 'bike' ? BIKES : SHOP_ITEMS.filter((x) => x.kind === 'weapon' && x.style === it.style)).map((x) => oneNoun(x.id, nameOf(x).en, nameOf(x).ja));
+      return { shop, qty: 1, target: oneNoun(it.id, nameOf(it).en, nameOf(it).ja), pool, price: it.price, icon: '' };
+    }
+    throw new OrderError('no such shop');
+  }
+
+  onOrderStart(client, msg) {
+    const priv = this.priv.get(client.sessionId);
+    if (!priv) return;
+    const now = Date.now();
+    if (now - (priv.orderAt || 0) < config.answerMinIntervalMs) { client.send('order:error', { reason: 'too fast' }); return; }
+    priv.orderAt = now;
+    try {
+      const t = this.orderTarget(client.sessionId, msg);
+      priv.order = openOrder({ ...t, now });
+      client.send('order:ask', publicOrder(priv.order));
+    } catch (err) {
+      if (!(err instanceof OrderError)) throw err;
+      priv.order = null;
+      client.send('order:error', { reason: err.message, shop: String(msg?.shop || '').slice(0, 12), id: typeof msg?.id === 'string' ? msg.id.slice(0, 60) : '' });
+    }
+  }
+
+  onOrderAnswer(client, msg) {
+    const priv = this.priv.get(client.sessionId);
+    if (!priv) return;
+    const o = priv.order;
+    if (!o || typeof msg?.token !== 'string' || msg.token !== o.token) { client.send('order:error', { reason: 'no order' }); return; }
+    const now = Date.now();
+    if (now - (priv.orderAnswerAt || 0) < config.answerMinIntervalMs) { client.send('order:error', { reason: 'too fast', token: o.token, keep: true }); return; }
+    priv.orderAnswerAt = now;
+    const heard = typeof msg.heard === 'string' ? msg.heard.slice(0, 200) : undefined;
+    let res;
+    try { res = answerOrder(o, heard !== undefined ? { heard } : { choice: msg.choice }, now); } catch (err) {
+      if (!(err instanceof OrderError)) throw err;
+      if (err.message === 'expired') priv.order = null;
+      client.send('order:error', { reason: err.message, token: o.token, keep: err.message !== 'expired' });
+      return;
+    }
+    // 学習の きろく：えらんだ＝よむ（shop-pick）、言った＝はなす（shop-say）。コインも XP も ふやさない。
+    this.appendLearning([
+      new Date(now).toISOString(), this.classCode, priv.name, `shop:${o.shop}:${o.id}`, res.mode,
+      String(heard ?? o.choices[Number(msg.choice)]?.en ?? '').slice(0, 80), res.correct ? 1 : 0, 0, client.sessionId,
+    ]);
+    if (!res.correct) {
+      client.send('order:retry', { token: o.token, tries: res.tries, showJa: res.showJa, why: res.why, heard: heard ?? null, say: res.why === 'polite' ? ORDER_POLITE : ORDER_RETRY });
+      return;
+    }
+    priv.order = null;
+    priv.shopPass = { shop: o.shop, id: o.id, qty: o.qty, exp: now + PASS_TTL_MS };
+    let ok = false;
+    try { ok = this.runOrder(client, o) === true; } finally { priv.shopPass = null; }
+    if (ok) client.send('order:done', { token: o.token, shop: o.shop, id: o.id, qty: o.qty, total: o.total, said: o.choices[o.correct].en, reply: replyFor(o) });
+    else client.send('order:error', { token: o.token, reason: 'failed' });
+  }
+
+  // 正解の あと：いつもの 買いものを そのまま 通す（値段・コイン・持ちものの きまりは 前と 同じ 1 か所）。
+  runOrder(client, o) {
+    switch (o.shop) {
+      case 'food': return this.onFoodBuy(client, { shop: o.stall, id: o.id, qty: o.qty });
+      case 'wear': return this.onWearBuy(client, { id: o.id });
+      case 'block': return this.buyBlock(client, { id: o.id }, { channel: 'block', gate: true });
+      case 'prop': return this.onPropBuy(client, { id: o.id });
+      case 'weapon': case 'bike': return this.onEconomy(client, { op: 'buy', id: o.id });
+      default: return false;
     }
   }
 
