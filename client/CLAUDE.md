@@ -2304,3 +2304,9 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 - **見張りの テスト** `conversation-choices.test.mjs`：答えと 同じ まちがい・「I am a ＋もの」などの へんな 文・ja ぬけ・ja が はじめから 見える ことを ぜんぶの データで 落とす。
 - **おれいの プレゼント**（`grants.js`）：住民の さいごの ターンまで じゅんに・まちがい＋じぶんで いみを 見た 回数が 1 いか なら、1 人 1 日 1 回 物を くれる（`thanks_json`・GET! カード）。
 - **まいにちの 会話**（`villager-talk.js`・`vtalk:ask`/`vtalk:answer`・`villagers_json`）：住民の 1 文に 英語で 返事（3 つ か 🎤）→ 正しければ ハート＋1（1 人 1 日 1 回・food.js の friends）。色・食べ物・動物・スポーツの 答えを おぼえて あとで 言う。すきな 食べ物の 英語の ヒント・きらいな 食べ物（あげると −1）・英語の 反応。たんじょうび（ぼくじょうの こよみ・その 日の プレゼントは 5 ばい）。ハート 2/4/6/8 で みじかい 物語。祭りは まだ 知らせ だけ。Emma たちは レッスンを おえると この 会話に（「📘 もう いちど れんしゅう」）。
+
+## 住民の 2D の 立ち絵（2026-11-28・**まだ 出して いない**）
+- `npc-portrait.js`（SVG を コードで 作る・画像ファイルなし）＋`npc-portrait.css`（`#ntk.ntk-2d` だけ）。胸から 上・8 つの 性格ごとに 髪型・目・服・小物、肌・髪・ぼうし・めがね などは `villager.js` と 同じ たね。表情 8（smile・happy・love・surprised・shy・sleepy・sad・angry）。136 人（広場 14・レッスン 4・島の 住民・ゆぴちゃん ほか）。一覧は `/dev-faces.html`。
+- **スイッチ**：`PORTRAITS_ON = false`（`npc-portrait.js`）。持ち主が 見て OK したら true に する。ためしは `?portraits=1`（localStorage `uspeak-portraits-v1`・`?portraits=0` で けす）。npc-talk.js の つなぎは `【2D の 立ち絵】` の 5 行。
+- **授業中は 夜も お店が あく**：`shop-hours.js` の `setClassOpen()`（先生が つながって いる あいだ・net-client が 入る／role／人の 出入りで 見なおす）。
+- **ひらきなおすと いつも メインの島の ★**：はじめの welcome で サーバーの 位置に とばない・`restoreProgress()` は `main` へ・`main.atStart()`。つなぎなおし（とちゅうで 切れた）は その場の まま。上の「はじめて クラスに 入った ときだけ メインの島」は もう ちがう。
