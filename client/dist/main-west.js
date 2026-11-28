@@ -6,6 +6,8 @@
 //   土地 … `WEST.land`（main-plaza.js の `PLAZA.annex.also` に 入れる。じてんしゃやの 四角は いつも いちばん 後ろ）。
 //   道   … main_island.json の `roads` の さいご（x -244〜-76, z -31）。東の はしで ビルの まちの B どおりに つながる。
 //   橋   … 道の 南の 岸から えいごアリーナ島へ（bridges-data.js の main–arena）、モールと ふくやの 間の 北の 岸から ささやきの森へ（main–forest）。
+// 2026-11-28（配置 v2・main-layout.js）：すいぞくかんは みなと（メインの島の 南東・北むき・0.85 倍）へ うつした。ここで 置くのは 同じ（WEST.aquarium が LAYOUT の 数字）。
+//   もとの 場所（x -227）は あき地に なり、モールの 西の はしに ぶきや・じてんしゃやの 小さな お店（main-world.js の kiosk）が 立つ。
 // 外がわは この ファイルで 置き、中は venue.js（べつの シーン）。戸口は main_island.json の spots（kind mall / aquarium / boutique / furniture）。
 // ふくや・かぐやの 3D（boutique-real.js）は 外と 中が 1 つの 形なので、外に 1 つ（入れない＝足もとは 当たり判定で ふさぐ）、
 // 中に もう 1 つ（venue.js）を 作る。もようは 2 つで 共有なので ふえない。
