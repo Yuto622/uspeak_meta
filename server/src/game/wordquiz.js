@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { takeRecent, noteResult } from './recent.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const BANK_PATH = path.resolve(here, 'word-quiz.json');
@@ -95,14 +96,23 @@ export const SCHOOL = loadSchool();
 // Ten questions, drawn without repeats, each with its own shuffle. Roblox shuffled
 // because the correct answer skewed to A; here the shuffle is also what keeps the
 // answer index meaningless to anyone watching the wire.
-export function createSession(difficulty, random = Math.random) {
+// recent … 子どもの「さいきん 出した 問題」（game/recent.js）。前の セットで 出た 問題を すぐ また 出さない・まちがえた 問題は 8 問 あとに。
+export function createSession(difficulty, random = Math.random, recent = null) {
   const bank = BANK[difficulty];
   if (!bank) throw new QuizError('unknown difficulty');
   const pool = [...bank.keys()];
   const picked = [];
+  const rs = `quiz:${difficulty}`;
+  const used = new Set();
   for (let i = 0; i < QUESTIONS_PER_SESSION; i += 1) {
-    const at = Math.floor(random() * pool.length);
-    const [index] = pool.splice(at, 1);
+    let index;
+    if (recent) {
+      index = takeRecent(recent, rs, pool, (k) => `q:${bank[k].q}`, { rng: random, avoid: used });
+      used.add(`q:${bank[index].q}`);
+      pool.splice(pool.indexOf(index), 1);
+    } else {
+      [index] = pool.splice(Math.floor(random() * pool.length), 1);
+    }
     const source = bank[index];
     const order = [0, 1, 2, 3];
     for (let j = order.length - 1; j > 0; j -= 1) {
@@ -115,7 +125,9 @@ export function createSession(difficulty, random = Math.random) {
       answer: order.indexOf(source.answer),
     });
   }
-  return { difficulty, questions: picked, at: 0, correct: 0, answered: [], startedAt: Date.now() };
+  const session = { difficulty, questions: picked, at: 0, correct: 0, answered: [], startedAt: Date.now() };
+  if (recent) Object.defineProperty(session, 'recent', { value: recent, enumerable: false });
+  return session;
 }
 
 // What a client is allowed to see: the question, the four choices, and where it is in
@@ -140,6 +152,7 @@ export function answerSession(session, choice) {
   const picked = Number.isInteger(choice) ? choice : -1;
   const correct = picked === q.answer;
   if (correct) session.correct += 1;
+  if (session.recent) noteResult(session.recent, `quiz:${session.difficulty}`, `q:${q.q}`, correct);
   session.answered.push({ q: q.q, picked, correct });
   session.at += 1;
   const done = session.at >= session.questions.length;

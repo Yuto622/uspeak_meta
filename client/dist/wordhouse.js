@@ -5,6 +5,7 @@
 // 問題の見た目と操作は formats-ui（つり島と同じ部品）。
 import { t as tr, isJa } from './i18n.js';
 import { renderFormat, confetti } from './formats-ui.js';
+import { showGet, summaryHtml, fillPics, holdOverhead } from './wh-gift.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,8 +23,10 @@ const LEVEL_KEY = 'uspeak-wordhouse-easy-v1';
 export function easyLevel() { try { return localStorage.getItem(LEVEL_KEY) === 'Easy' ? 'Easy' : 'SuperEasy'; } catch { return 'SuperEasy'; } }
 export function toggleEasyLevel() { const next = easyLevel() === 'Easy' ? 'SuperEasy' : 'Easy'; try { localStorage.setItem(LEVEL_KEY, next); } catch { /* private mode */ } return next; }
 
-export function createWordHouseUI({ send, toast, speak, isOnline, onCoins = () => {} }) {
-  const state = { house: '', level: '', ask: null, ctl: null, marks: [], busy: false };
+// ごほうび（2026-11・報酬の 設計書）：1 回で 正解した 単語は その 物に（部屋が きめて 入れる）。
+//   learn(en, ja) … 単語カードを たんごちょうへ / player … 頭の 上に かかげる / goRoom() … マイルームへ。
+export function createWordHouseUI({ send, toast, speak, isOnline, onCoins = () => {}, learn = () => {}, player = null, goRoom = null }) {
+  const state = { house: '', level: '', ask: null, ctl: null, marks: [], busy: false, gifts: [], show: null };
   const dialog = document.createElement('dialog');
   dialog.id = 'wh-dialog';
   dialog.innerHTML = `<div class="wh-head">
@@ -41,6 +44,8 @@ export function createWordHouseUI({ send, toast, speak, isOnline, onCoins = () =
     state.busy = false; state.ask = null;
     state.ctl?.destroy?.(); state.ctl = null;
     if (dialog.open) dialog.close();
+    // ハウスを 出たら いちばん めずらしい 物を 頭の 上に（つりで 釣った 魚と 同じ）。
+    if (state.show) { holdOverhead(player, state.show); state.show = null; }
   }
 
   function head() {
@@ -73,7 +78,7 @@ export function createWordHouseUI({ send, toast, speak, isOnline, onCoins = () =
       ${state.house === 'hut_easy' ? `<p class="wh-fine">${bi('SUPER EASY ⇔ EASY: use the level sign by the door.', 'SUPER EASY ⇔ EASY は 入口の かんばんで かえられるよ。')}</p>` : ''}
       <button type="button" class="wh-go">${bi('▶ Start', '▶ はじめる')}</button>
     </div>`;
-    $('.wh-go', body).onclick = () => { state.busy = true; send('wh:start', { house: state.house, level: state.level }); };
+    $('.wh-go', body).onclick = () => { state.busy = true; state.gifts = []; send('wh:start', { house: state.house, level: state.level }); };
     if (!dialog.open) dialog.showModal();
   }
 
@@ -99,8 +104,12 @@ export function createWordHouseUI({ send, toast, speak, isOnline, onCoins = () =
     const i = state.ask.i;
     if (m.correct) state.marks[i] = m.attempt >= 2 ? 'half' : 'ok';
     else if (!m.retry) state.marks[i] = 'ng';
-    state.ctl.showResult(m.correct, { diff: m.diff, reveal: m.reveal, escaped: !m.correct && !m.retry });
-    if (m.coins > 0) toast(`◈ +${m.coins}`);
+    state.ctl.showResult(m.correct, { diff: m.diff, reveal: m.reveal, escaped: !m.correct && !m.retry, pic: m.pic || '' });
+    if (m.gift) {
+      state.gifts.push(m.gift);
+      if (m.gift.kind === 'card') learn(m.gift.en, m.gift.ja);
+      showGet(dialog, m.gift, { speak });
+    } else if (m.coins > 0) toast(`◈ +${m.coins}`);
     if (m.capped) toast(tr('きょうの 英単語ハウスの コインは ここまで。XP は もらえるよ。'));
     head();
     if (m.retry) setTimeout(() => { if (state.ask?.qid === m.qid) renderAsk({ ...state.ask, attempt: 2, format: m.format }); }, 1700);
@@ -113,19 +122,27 @@ export function createWordHouseUI({ send, toast, speak, isOnline, onCoins = () =
     state.ctl?.destroy?.(); state.ctl = null; state.ask = null;
     head();
     const stars = d.correct >= 10 ? 3 : d.correct >= 7 ? 2 : d.correct >= 4 ? 1 : 0;
+    const gifts = Array.isArray(d.gifts) ? d.gifts : state.gifts;
+    if (d.theme?.kind === 'card') learn(d.theme.en, d.theme.ja);
+    state.show = d.rarest || gifts[gifts.length - 1] || null;
     body.innerHTML = `<div class="wh-done">
       <p class="wh-stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></p>
       <h3>${d.bonus ? bi('PERFECT!', 'パーフェクト！') : d.correct >= 7 ? bi('Great job!', 'よく できました！') : bi('Nice try!', 'がんばったね！')}</h3>
       <p class="wh-score"><b>${d.correct}</b> / ${d.n}</p>
       <div class="wh-dotsbig">${state.marks.map((k) => `<i class="${k}"></i>`).join('')}</div>
+      ${summaryHtml({ ...d, gifts })}
       <p class="wh-coins">◈ ${d.coins}${d.bonus ? ` <small>${bi(`(bonus ${d.bonus})`, `（ボーナス ${d.bonus}）`)}</small>` : ''}</p>
       <div class="wh-actions">
-        <button type="button" class="wh-go">${bi('🔁 Again', '🔁 もういちど')}</button>
+        <button type="button" class="wh-go">${bi('🔁 Again', '🔁 もう いっかい')}</button>
+        ${goRoom ? `<button type="button" class="wh-room">${bi('🏠 To my room', '🏠 マイルームへ')}</button>` : ''}
         <button type="button" class="wh-back">${bi('Back to the island', 'しまに もどる')}</button>
       </div></div>`;
+    fillPics(body, [...gifts, ...(d.theme ? [d.theme] : [])]);
     if (d.bonus || d.correct >= 7) confetti($('.wh-done', body));
-    $('.wh-go', body).onclick = () => { state.marks = []; state.busy = true; send('wh:start', { house: state.house, level: state.level }); };
+    $('.wh-go', body).onclick = () => { state.marks = []; state.gifts = []; state.busy = true; send('wh:start', { house: state.house, level: state.level }); };
     $('.wh-back', body).onclick = () => close();
+    const room = $('.wh-room', body);
+    if (room) room.onclick = () => { close(); goRoom(); };
   }
 
   function onError(m) {

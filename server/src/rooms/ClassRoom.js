@@ -5,7 +5,7 @@ import { Room, ServerError, matchMaker } from '../colyseus.js';
 import { RoomState, Player, ANIMS } from '../schema.js';
 import { config } from '../config.js';
 import { judge, JudgeError } from '../game/judge.js';
-import { ZONES as FISH_ZONES, GRADES as FISH_GRADES, chooseFish } from '../../../client/dist/fishing-data.js';
+import { ZONES as FISH_ZONES, GRADES as FISH_GRADES, chooseFish, FISH } from '../../../client/dist/fishing-data.js';
 import { BIKE_BY_ID, BIKES } from '../../../client/dist/bikes-data.js';
 import { ITEM_BY_ID as SHOP_ITEM_BY_ID, ITEMS as SHOP_ITEMS } from '../../../client/dist/fishing-data.js';
 import { legacyWeaponInfo } from '../../../client/dist/weapons-data.js';
@@ -118,9 +118,15 @@ import { LIMIT as CLASS_LIMIT, DESTINATIONS, DEST_BY_ID, blockedWhilePaused, pla
 import { rideOf, ParkError } from '../game/themepark.js';
 import { rankings, boardPayload, sanitizeWeekHist, noteWeek, selfView, classGoal } from '../game/rankings.js';
 import { isPier, preparePier, pierInfo, PierError } from '../game/eiken-pier.js';
+// さいきん 出した 問題の 記おく（1 人ずつ・つり・英単語ハウス・小屋・ジム・カート・📦・自習室）。`recent_json` に かるく 保存。
+import { sanitizeLog as sanitizeWhGifts, grantWord as whGrantWord, grantBonus as whGrantBonus, rarest as whRarest } from '../game/wordhouse-gifts.js';
+import { sanitizeRecent, recentForSave, takeRecent, pickRecent, noteAsked, noteResult as noteRecent } from '../game/recent.js';
+import { BAKERY, BAKERY_DOOR, ALL_SHOPS as FOOD_ALL_SHOPS, learnFromPhrase, knows as knowsFood } from '../game/food.js';
+import { stepAt as lessonStepAt } from '../game/lesson-talk.js';
 import { STALLS, SHOPS as FOOD_SHOPS, BAG_MAX as FOOD_BAG_MAX, sanitizeFood, resume as resumeFood, pause as pauseFood, forSave as foodForSave, foodPayload, menuPayload, buy as buyFood, addToBag, eat as eatFood, give as giveFood, visitHome, HEARTS_MAX, FoodError } from '../game/food.js';
 import { deviceOf } from '../usage/usage.js';
-import { ask as askLesson, LessonError, MAX_HEARD as LESSON_MAX_HEARD } from '../game/lesson-talk.js';
+import { ask as askLesson, LessonError, MAX_HEARD as LESSON_MAX_HEARD, THANKS as LESSON_THANKS, newRun as newLessonRun, thanksVerdict, sanitizeThanks } from '../game/lesson-talk.js';
+import { grantFirst } from '../game/grants.js';
 const LESSON_ASK_TTL_MS = 30 * 60 * 1000;   // 出した 会話の ターンに 答えられる あいだ
 
 // 学習ログの 1 行 → 保護者レポートの 箱（roblox_events）の quiz。もう 自分で 書いて いる あそび（英検・つり島・宿題・英単語ハウス・復習）と、
@@ -804,7 +810,27 @@ export class ClassRoom extends Room {
       throw err;
     }
     priv.lessonAsk = { q: out.q, order: out.order, at: now };
+    // 1 回の 会話（step 0 から じゅんばんに）。とちゅうから・とんだ ときは おれいの 数に 入れない。
+    const stepNo = Number(msg.step);
+    if (stepNo === 0) priv.lessonRun = newLessonRun(lesson);
+    else if (!priv.lessonRun || priv.lessonRun.id !== lesson || priv.lessonRun.next !== stepNo) priv.lessonRun = { ...newLessonRun(lesson), next: stepNo, broken: true };
     client.send('lesson:ask', { ok: true, ...out.payload });
+  }
+
+  // 会話の さいごの ターンに ○ だった とき：住民の おれい。わたしたら かばん／もちものへ・保存・コインの 記録（delta 0・op gift）。
+  lessonThanks(sessionId, id) {
+    const priv = this.priv.get(sessionId);
+    if (!priv) return null;
+    const day = jstDay(Date.now());
+    priv.thanks = priv.thanks || {};
+    const verdict = thanksVerdict(priv.lessonRun, id, day, priv.thanks);
+    priv.lessonRun = null;
+    if (verdict !== 'earned') return { none: verdict };
+    const gift = grantFirst(priv, LESSON_THANKS[id]);
+    if (!gift) return { none: 'nothing' };
+    priv.thanks[id] = day;
+    this.store.appendCoin(this.coinRow(sessionId, { op: 'gift', item: `${gift.kind}:${gift.id}`, quantity: 1, delta: 0, balance: priv.wallet.coins }));
+    return { gift };
   }
 
   onAnswer(client, msg) {
@@ -837,9 +863,29 @@ export class ClassRoom extends Room {
         return;
       }
       cast.tries += 1;
-      if (result.correct || cast.tries >= 2) priv.fishCast = null;
+      if (result.correct || cast.tries >= 2) { priv.fishCast = null; noteRecent(priv.recent, cast.rs, `f:${cast.fishId}`, result.correct && cast.tries === 1); }
     }
-    if (result.kind === 'lesson' && result.correct) priv.lessonAsk = null;   // 1 ターンは 1 回だけ ○
+    let thanks = null;
+    if (result.kind === 'lesson') {
+      const run = priv.lessonRun;
+      const [, lid, sno] = result.questionId.split(':');
+      if (run && run.id === lid && run.next === Number(sno)) {
+        // まちがい と、じぶんで 🇯🇵 いみ を 見て から 答えた ターン（ページの しらせ・へらす ほうに しか 効かない）。
+        if (!result.correct) run.slips += 1;
+        else { if (msg.m) run.slips += 1; run.next += 1; }
+      }
+      // 会話の さいごの ターン：住民の おれい（1 人 1 日 1 回・読まずに 当てた 子には 出ない）。
+      if (result.correct && Number(sno) === lessonStepAt(lid, sno).lesson.steps.length - 1) thanks = this.lessonThanks(client.sessionId, lid);
+    }
+    if (result.kind === 'lesson' && result.correct) {
+      priv.lessonAsk = null;   // 1 ターンは 1 回だけ ○
+      // 会話で 正しく 言えた 文が お店の ことばに なる（「I'd like a croissant, please.」→ パンやで クロワッサンが 買える）。
+      try {
+        const [, lid, si] = String(msg.q).split(':');
+        const got = learnFromPhrase(priv.food, lessonStepAt(lid, si).step.answer.en);
+        if (got.length) client.send('food:learned', { ids: got, items: got.map((id) => { const it = BAKERY.items.find((x) => x.id === id); return { id, icon: it.icon, en: it.en, ja: it.ja }; }), shop: { en: BAKERY.en, ja: BAKERY.ja } });
+      } catch { /* 会話の データが かわった ときも 答えは そのまま 通す */ }
+    }
     priv.lastAnswerAt = now;
     priv.stats.attempts += 1;
     if (result.correct) priv.stats.correct += 1;
@@ -863,6 +909,7 @@ export class ClassRoom extends Room {
     client.send('answer:result', {
       q: result.questionId, ok: true, correct: result.correct, xp, stats: { ...priv.stats },
       ...(result.mode === 'speaking' ? { close: !!result.close, heard: result.heard, ...(result.correct ? { pick: result.pick } : {}) } : {}),
+      ...(thanks ? { thanks } : {}),
       progress: this.progressPayload(client.sessionId), levels: level?.levels || 0,
       ...(walletChanged ? this.walletPayload(client.sessionId) : {}),
     });
@@ -1414,9 +1461,12 @@ export class ClassRoom extends Room {
       room: starterRoom(sanitizeRoom(town, props), props, town),
       land: sanitizeLand(parseJson(record.land_json, null)),
       fw: sanitizeFw(parseJson(record.fishworld_json, null)),
+      recent: sanitizeRecent(record.recent_json),
+      whGift: sanitizeWhGifts(record.whgift_json),
       food: sanitizeFood(parseJson(record.food_json, null)),
       tasks: sanitizeTasks(parseJson(record.tasks_json, null)),
       weekHist: sanitizeWeekHist(parseJson(record.week_hist_json, null)),
+      thanks: sanitizeThanks(parseJson(record.thanks_json, null)),
       reviewDay: typeof record.review_day === 'string' ? record.review_day : '',
       review: null,
       // Blocks moved out of the room and onto the plaza; a save from before that keeps
@@ -1498,6 +1548,9 @@ export class ClassRoom extends Room {
       food_json: JSON.stringify(foodForSave(priv.food)),
       tasks_json: JSON.stringify(priv.tasks || blankTasks()),
       week_hist_json: JSON.stringify(noteWeek(priv.weekHist || {}, priv.week)),
+      recent_json: JSON.stringify(recentForSave(priv.recent)),
+      whgift_json: JSON.stringify(priv.whGift || {}),
+      thanks_json: JSON.stringify(priv.thanks || {}),
       review_day: priv.reviewDay || '',
       // Kept so a teacher's own row is not mistaken for a child's when the family
       // report links are drawn up.
@@ -2171,7 +2224,7 @@ export class ClassRoom extends Room {
       client.send('quiz:error', { reason: 'too far', hut: { id: hut.id, name: hut.name, ja: hut.ja } });
       return;
     }
-    priv.quiz = createSession(hut.difficulty);
+    priv.quiz = createSession(hut.difficulty, Math.random, priv.recent);
     priv.quiz.hut = hut.id;
     client.send('quiz:question', { ...questionPayload(priv.quiz), hut: hut.id, name: hut.name });
     log.info(`[room ${this.roomId}] ${who(priv.name)} entered the ${hut.difficulty} hut`);
@@ -2231,7 +2284,7 @@ export class ClassRoom extends Room {
     const now = Date.now();
     if (now - (priv.lastKartStart || 0) < 2000) { client.send('kart:error', { reason: 'too fast', ref: msg?.ref }); return; }
     priv.lastKartStart = now;
-    priv.kart = createKartSession(msg?.grade, msg?.count);
+    priv.kart = createKartSession(msg?.grade, msg?.count, Math.random, priv.recent);
     client.send('kart:quiz', { ...kartPayload(priv.kart), ref: msg?.ref });
   }
 
@@ -2289,7 +2342,7 @@ export class ClassRoom extends Room {
       client.send('gym:error', { reason: 'too far', hut: gym ? { id: gym.id, name: gym.name, ja: gym.ja } : null });
       return;
     }
-    priv.gym = createSet(mode);
+    priv.gym = createSet(mode, Math.random, priv.recent);
     client.send('gym:question', gymPayload(priv.gym));
     log.info(`[room ${this.roomId}] ${who(priv.name)} started a ${mode} set at the gym`);
   }
@@ -3669,7 +3722,7 @@ export class ClassRoom extends Room {
     if (!this.atFwSpot(client.sessionId, spot)) { client.send('fw:error', { reason: 'too far', spot }); return; }
     // メインの島の 英検の つり場は 級ごとの 問題（game/eiken-pier.js）。
     let q;
-    try { q = isPier(spot) ? preparePier(spot) : prepareFw(FW.spotById.get(spot).zone); }
+    try { q = isPier(spot) ? preparePier(spot, { recent: priv.recent }) : prepareFw(FW.spotById.get(spot).zone, { recent: priv.recent }); }
     catch (err) { if (err instanceof PierError) { client.send('fw:error', { reason: 'no questions', spot }); return; } throw err; }
     q.spot = spot;
     priv.fw.q = q;
@@ -3698,6 +3751,8 @@ export class ClassRoom extends Room {
     const pierData = q.pier ? { grade: q.grade, pier: q.pier, level: 'EikenPier', ...(q.eiken ? { eiken: true, qbank: q.qbank || undefined } : {}) } : {};
     this.robloxEvent(client.sessionId, 'quiz', 'fishing', { correct: result.correct, ...(q.word ? { word: q.word } : {}), level: 'Fishing', zone: q.zone, format: q.kind, fast, retry, ...pierData }, now);
     const payload = { qid: q.id, zone: q.zone, kind: q.kind, ...result, xp };
+    // さいきんの 問題：1 回で 正解 → わすれて よい、まちがえた → 8 問 あとに もう いちど。
+    if ((result.correct || result.escaped) && q.rs && q.rk) noteRecent(priv.recent, q.rs, q.rk, result.correct && !retry);
     if (result.correct) {
       priv.stats.correct += 1;
       priv.fw.q = null;
@@ -3744,11 +3799,22 @@ export class ClassRoom extends Room {
     const zone = FISH_ZONES.find((z) => z.id === msg?.zone);
     const grade = msg?.grade === 'all' || FISH_GRADES.includes(msg?.grade) ? msg.grade : 'all';
     if (!zone || now - (priv.lastFishCastAt || 0) < FISH_CAST_GAP_MS) return;
-    let fish;
-    try { fish = chooseFish(zone.id, grade); } catch { fish = chooseFish(zone.id, 'all'); }
+    const fish = this.pickFish(priv, zone.id, grade);
     priv.lastFishCastAt = now;
-    priv.fishCast = { fishId: fish.id, at: now, tries: 0 };
+    priv.fishCast = { fishId: fish.id, at: now, tries: 0, rs: `fish:${zone.id}` };
     client.send('fish:cast', { fish: fish.id });
+  }
+
+  // U-Speak島の つり：魚 ＝ ことば。**レア度は いままでの 重みの まま**（chooseFish と 同じ くじで レア度だけ 引く）、
+  // その レア度の 中で さいきん 出して いない 魚を（recent.js）。まちがえた 魚も その レア度が 出た ときだけ もどる
+  // （わざと まちがえて レジェンドを また 出す ことは できない）。
+  pickFish(priv, zoneId, grade) {
+    const pool = FISH.filter((f) => f.zone === zoneId && (grade === 'all' || f.grade === grade));
+    const list = pool.length ? pool : FISH.filter((f) => f.zone === zoneId);
+    let tierFish;
+    try { tierFish = chooseFish(zoneId, pool.length ? grade : 'all'); } catch { tierFish = list[0]; }
+    const tier = list.filter((f) => f.rarity === tierFish.rarity);
+    return takeRecent(priv.recent, `fish:${zoneId}`, tier.length ? tier : list, (f) => `f:${f.id}`) || tierFish;
   }
 
   onFwSell(client, msg) {
@@ -3902,7 +3968,7 @@ export class ClassRoom extends Room {
     const house = typeof msg?.house === 'string' ? msg.house : '';
     if (!WH_HOUSES[house]) { client.send('wh:error', { reason: 'no such house' }); return; }
     try {
-      priv.wh = whStart(house, typeof msg?.level === 'string' ? msg.level : '');
+      priv.wh = whStart(house, typeof msg?.level === 'string' ? msg.level : '', { recent: priv.recent });
     } catch (err) {
       if (err instanceof WordHouseError) { client.send('wh:error', { reason: err.message }); return; }
       throw err;
@@ -3938,7 +4004,8 @@ export class ClassRoom extends Room {
       this.store.appendCoin(this.coinRow(client.sessionId, entry));
       return paid;
     };
-    const payload = { qid: r.qid, correct: r.correct, retry: !!r.retry, attempt: r.attempt, reveal: r.reveal, diff: r.diff, format: r.format };
+    // pic：こたえの 絵（SUPER EASY の 文の 🥛 など）。問題には 入れず、こたえの あとに だけ 見せる。
+    const payload = { qid: r.qid, correct: r.correct, retry: !!r.retry, attempt: r.attempt, reveal: r.reveal, diff: r.diff, format: r.format, ...(r.pic ? { pic: r.pic } : {}) };
     payload.coins = r.coins ? pay(r.coins, `wordhouse:${set.level}`) : 0;
     payload.capped = r.coins > 0 && payload.coins < r.coins;
     set.coins += payload.coins;
@@ -3948,15 +4015,34 @@ export class ClassRoom extends Room {
       payload.levels = level?.levels || 0;
     }
     payload.progress = this.progressPayload(client.sessionId);
+    // ごほうび：1 回で 正解した 単語が その 物に（wordhouse-gifts.js）。きめるのも 入れるのも 部屋。
+    set.gifts ||= [];
+    if (r.correct && r.attempt === 1 && r.en) {
+      const gift = whGrantWord(priv.whGift, { word: r.en, ja: r.ja, firstTry: true, owned: this.whOwned(priv), now });
+      if (gift) { this.whApplyGift(client, priv, gift, set); payload.gift = gift; }
+    }
     if (r.done) {
       const bonus = r.done.bonus ? pay(WH_BONUS, `wordhouse_perfect:${set.level}`) : 0;
-      payload.done = { ...r.done, bonus, coins: set.coins + bonus };
+      // 10 問 ぜんぶ 1 回で 正解：その 家の テーマ家具（1 けん 1 日 1 回）。
+      const theme = r.done.bonus ? whGrantBonus(priv.whGift, set.house, { props: priv.props, now }) : null;
+      if (theme) this.whApplyGift(client, priv, theme, set);
+      payload.done = { ...r.done, bonus, coins: set.coins + bonus, gifts: set.gifts, ...(theme ? { theme } : {}), rarest: whRarest(set.gifts) };
       priv.wh = null;
     } else if (!r.retry) {
       payload.next = whAsk(set);
     }
     client.send('wh:result', { ...payload, ...this.walletPayload(client.sessionId) });
     this.persist(client.sessionId);
+  }
+
+  whOwned(priv) { return { props: priv.props, wear: priv.wardrobe, bag: priv.food?.bag || {} }; }
+  // ごほうびを 持ち物に 入れて、記録（coins の 表に 0 コインの 行：op=whgift）。
+  whApplyGift(client, priv, gift, set) {
+    if (gift.kind === 'food') { addToBag(priv.food, gift.id); client.send('food:state', foodPayload(priv.food)); }
+    else if (gift.kind === 'prop' && !priv.props.includes(gift.id)) priv.props.push(gift.id);
+    else if (gift.kind === 'wear' && !priv.wardrobe.includes(gift.id)) priv.wardrobe.push(gift.id);
+    set.gifts.push(gift);
+    this.store.appendCoin(this.coinRow(client.sessionId, { op: 'whgift', item: gift.id, quantity: 1, delta: 0, balance: priv.wallet.coins }));
   }
 
   // ---- メインの島にいた時間（Roblox と同じ session の記録：world="main"）--------------------
@@ -3983,17 +4069,26 @@ export class ClassRoom extends Room {
   // ---- おなかと 屋台（food.js）----------------------------------------------------------
   // 屋台は メインの島に 3 つ。買うときだけ その屋台の前に 立っているかを見る。たべるのは どこでも。
   atStall(sessionId, shop) {
+    if (shop === 'bakery') return this.atBakery(sessionId);
     const stall = STALLS.stalls.get(shop);
     return !!stall && this.atPlace(sessionId, STALLS.island, stall);
+  }
+
+  // U-Speak島の Sunny Bakery：中（in:bakery）か、戸口の そば。
+  atBakery(sessionId) {
+    const p = this.state.players.get(sessionId);
+    if (!p) return false;
+    if (p.space === BAKERY_DOOR.inside) return true;
+    return p.space === BAKERY_DOOR.island && Math.hypot(p.x - BAKERY_DOOR.x, p.z - BAKERY_DOOR.z) <= BAKERY_DOOR.reach;
   }
 
   onFoodOpen(client, msg) {
     const priv = this.priv.get(client.sessionId);
     if (!priv) return;
     const shop = typeof msg?.shop === 'string' ? msg.shop : '';
-    if (!STALLS.stalls.has(shop)) { client.send('food:error', { reason: 'no such shop' }); return; }
+    if (!STALLS.stalls.has(shop) && shop !== 'bakery') { client.send('food:error', { reason: 'no such shop' }); return; }
     if (!this.atStall(client.sessionId, shop)) { client.send('food:error', { reason: 'too far' }); return; }
-    client.send('food:menu', { ...menuPayload(shop), ...foodPayload(priv.food), ...this.walletPayload(client.sessionId) });
+    client.send('food:menu', { ...menuPayload(shop, priv.food), ...foodPayload(priv.food), ...this.walletPayload(client.sessionId) });
   }
 
   // テーマパークの のりもの：のる たびに コインを はらう。2 度おしで 2 回 とらない（3 秒）。
@@ -4060,15 +4155,17 @@ export class ClassRoom extends Room {
     const afford = (price) => { if (coins < price) throw new OrderError('not enough coins'); };
     if (shop === 'food') {
       const stall = typeof msg?.stall === 'string' ? msg.stall : '';
-      const s = FOOD_SHOPS[stall];
-      if (!s || !STALLS.stalls.has(stall)) throw new OrderError('no such shop');
+      const s = FOOD_ALL_SHOPS[stall];
+      if (!s || (!STALLS.stalls.has(stall) && stall !== 'bakery')) throw new OrderError('no such shop');
       if (!this.atStall(sessionId, stall)) throw new OrderError('too far');
       const it = s.items.find((x) => x.id === id);
       if (!it) throw new OrderError('not sold here');
+      // 会話で れんしゅう した 文で 買う 品（クロワッサン）：まだなら たのめない。れんしゅう した 子には その 言いかた（I'd like …）で 出す。
+      if (it.learn && !knowsFood(priv.food, it.id)) throw new OrderError('not learned');
       const qty = Math.max(1, Math.min(ORDER_QTY_MAX, Math.floor(Number(msg?.qty) || 1)));
       if ((priv.food.bag[id] || 0) + qty > FOOD_BAG_MAX) throw new OrderError('bag full');
       afford(it.price * qty);
-      return { shop, stall, qty, target: foodNoun(it), pool: s.items.map(foodNoun), price: it.price, icon: it.icon };
+      return { shop, stall, qty, target: foodNoun(it), pool: s.items.map(foodNoun), price: it.price, icon: it.icon, ...(it.learn ? { template: 'like' } : {}) };
     }
     if (shop === 'wear') {
       try { priceOf({ id, owned: priv.wardrobe, coins, level: priv.progress.level }); } catch (err) { if (err instanceof WardrobeError) throw new OrderError(err.message); throw err; }
@@ -4516,6 +4613,24 @@ export class ClassRoom extends Room {
 
   // An item box, and the English that opens it. The box is only worth something to a child
   // who answers, which is the same bargain the arena makes: the speed comes from the words.
+  // カートの 📦：絵（と 日本語）→ 英語 3 つ。**絵が 問題**なので、まちがいは 同じ なかま（どうぶつ・たべもの…）から
+  // （前は ちがう なかまから で、🥛 と dog・car なら 英語を 読まなくても えらべた）。ことばは さいきん 出して いない もの（recent.js）。
+  boxQuiz(priv) {
+    const word = takeRecent(priv.recent, 'box', WORDS, (w) => `w:${w.en}`);
+    const same = WORDS.filter((w) => w.en !== word.en && w.group === word.group);
+    const bag = (same.length >= 2 ? same : WORDS.filter((w) => w.en !== word.en)).slice();
+    const choices = [word.en];
+    while (choices.length < 3 && bag.length) {
+      const [w] = bag.splice(Math.floor(Math.random() * bag.length), 1);
+      if (!choices.includes(w.en)) choices.push(w.en);
+    }
+    for (let i = choices.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [choices[i], choices[j]] = [choices[j], choices[i]];
+    }
+    return { word, choices };
+  }
+
   onRaceItem(client, msg) {
     const priv = this.priv.get(client.sessionId);
     const player = this.state.players.get(client.sessionId);
@@ -4534,19 +4649,8 @@ export class ClassRoom extends Room {
       const now = Date.now();
       if (now - (priv.lastItemAt || 0) < 1200) return fail('too fast');
       priv.lastItemAt = now;
-      const word = WORDS[Math.floor(Math.random() * WORDS.length)];
-      const wrong = WORDS.filter((w) => w.en !== word.en && w.group !== word.group);
-      const choices = [word.en, wrong[Math.floor(Math.random() * wrong.length)].en, wrong[Math.floor(Math.random() * wrong.length)].en]
-        .filter((v, i, all) => all.indexOf(v) === i);
-      while (choices.length < 3) {
-        const extra = WORDS[Math.floor(Math.random() * WORDS.length)].en;
-        if (!choices.includes(extra)) choices.push(extra);
-      }
       // Shuffled here, answered here: the page is told three words and no more.
-      for (let i = choices.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [choices[i], choices[j]] = [choices[j], choices[i]];
-      }
+      const { word, choices } = this.boxQuiz(priv);
       racer.item = { answer: word.en, at: now, box: Number(msg.at) };
       client.send('race:box', { ja: word.ja, emoji: word.emoji || '', choices, ms: 6000 });
       return;
@@ -4558,6 +4662,7 @@ export class ClassRoom extends Room {
     racer.item = null;
     const picked = typeof msg?.pick === 'string' ? msg.pick : '';
     const right = picked === item.answer;
+    noteRecent(priv.recent, 'box', `w:${item.answer}`, right);
     if (right) {
       racer.boosts += 1;
       racer.items += 1;
@@ -4746,17 +4851,7 @@ export class ClassRoom extends Room {
     if (msg?.box !== undefined) {
       const out = claimItem(this.gp, client.sessionId, { box: msg.box, s: Number(msg?.s) }, Date.now());
       if (!out.ok) return fail(out.reason);
-      const word = WORDS[Math.floor(Math.random() * WORDS.length)];
-      const wrong = WORDS.filter((w) => w.en !== word.en && w.group !== word.group);
-      const choices = [word.en];
-      while (choices.length < 3) {
-        const extra = wrong[Math.floor(Math.random() * wrong.length)]?.en || WORDS[Math.floor(Math.random() * WORDS.length)].en;
-        if (!choices.includes(extra)) choices.push(extra);
-      }
-      for (let i = choices.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [choices[i], choices[j]] = [choices[j], choices[i]];
-      }
+      const { word, choices } = this.boxQuiz(priv);
       racer.quiz = { answer: word.en, box: out.box };
       client.send('gp:box', { box: out.box, ja: word.ja, emoji: word.emoji || '', choices, ms: 12000 });   // 小さい 子でも えらべる 時間（カートは その あいだ ゆっくり）
       return;
@@ -4767,6 +4862,7 @@ export class ClassRoom extends Room {
     racer.quiz = null;
     const picked = typeof msg?.pick === 'string' ? msg.pick : '';
     const right = picked === quiz.answer;
+    noteRecent(priv.recent, 'box', `w:${quiz.answer}`, right);
     if (right) {
       racer.items += 1;
       this.awardXp(client.sessionId, XP_ITEM, 'gp:item');
@@ -5306,7 +5402,7 @@ export class ClassRoom extends Room {
     // 図書館の 自習室：出会った ことば ぜんぶから（つり・英単語ハウス・宿題…）。どの ことばかは サーバーが きめる。
     if (msg?.all) {
       const events = (await this.store.listRobloxEvents?.({ username: this.reviewUsername(priv) })) ?? [];
-      const set = makeAllReview(boxFromEvents(events), reviewMet(events), Date.now());
+      const set = makeAllReview(boxFromEvents(events), reviewMet(events), Date.now(), { recent: priv.recent });
       if (!set) { client.send('review:none', { mode: 'all' }); return; }
       priv.review = set;
       client.send('review:start', reviewPublic(set));

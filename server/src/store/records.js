@@ -43,6 +43,12 @@ export const PLAYER_COLUMNS = [
   'tasks_json',
   // ランキング（`game/rankings.js`）：週ごとの XP（{ 週の 番号: XP }・さいきんの 12 週）。「先週の じぶん」「じこベスト」「のびた XP」。
   'week_hist_json',
+  // 住民の おれい（`game/lesson-talk.js` の THANKS）：住民ごとに さいごに もらった 日（日本時間）。1 人 1 日 1 回。
+  'thanks_json',
+  // さいきん 出した 問題（`game/recent.js`）：同じ 問題を すぐ また 出さない・まちがえた ことばを 8 問 あとに。入りなおしても わすれない。
+  'recent_json',
+  // 英単語ハウスの ごほうび（`game/wordhouse-gifts.js`）：きょう もらった 単語・物の 数・テーマ家具（1 日の 上限。入りなおしで もどらない）。
+  'whgift_json',
 ];
 export const LEARNING_COLUMNS = ['timestamp', 'class', 'name', 'question_id', 'mode', 'choice', 'correct', 'xp', 'session_id'];
 // The class register. A teacher keeps this: one row per child who is allowed in.
@@ -65,7 +71,7 @@ export function blankPlayerRecord(classCode, name) {
     blocks_json: '[]', room_json: '', role: 'student', props_json: '[]', eiken_coins: 0, conv_coins: 0,
     voice_minutes: 0, skills_json: '', study_ms: 0, study_days: 0, study_day: 0,
     wardrobe_json: '[]', worn_json: '[]', months_json: '{}', moved_to: '', moved_from: '', first_seen: '',
-    eiken_json: '', notes_json: '[]', farm_json: '', farm_coins: 0, wordhouse_coins: 0, sell_coins: 0, land_json: '', fishworld_json: '', food_json: '', review_day: '', tasks_json: '', week_hist_json: '',
+    eiken_json: '', notes_json: '[]', farm_json: '', farm_coins: 0, wordhouse_coins: 0, sell_coins: 0, land_json: '', fishworld_json: '', food_json: '', review_day: '', tasks_json: '', week_hist_json: '', recent_json: '', whgift_json: '', thanks_json: '',
   };
 }
 

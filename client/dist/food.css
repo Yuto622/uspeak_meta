@@ -83,6 +83,12 @@ body[data-arcade] #hunger-notice, body[data-race] #hunger-notice, body[data-gp] 
 .fd-qty button { width: 40px; min-height: 36px; border: 0; border-radius: 10px; background: #f1e9da; color: #1b3a2f; font-size: 17px; font-weight: 800; cursor: pointer; }
 .fd-qty button.on { background: #1b3a2f; color: #fff; }
 .fd-qty button:disabled { opacity: .35; cursor: default; }
+.fd-item.locked { background: #f6f1e7; box-shadow: inset 0 0 0 2px #e3d6bd; }
+.fd-item.locked .fd-emoji { filter: grayscale(.7); opacity: .7; }
+.fd-learn { margin: 0; font-size: 13px; line-height: 1.35; color: #5d4a2a; }
+.fd-learn .en, .fd-learn .ja { display: inline; font-size: 13px; }
+.fd-learn q { display: block; font-weight: 800; font-size: 14px; color: #1b3a2f; }
+.fd-lock { margin-right: 4px; }
 .fd-have { position: absolute; top: 6px; right: 8px; font-size: 12px; font-weight: 800; color: #2f8f5b; }
 .fd-h3 { margin: 18px 0 8px; font-size: 15px; }
 .fd-bag { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import {
   FORMATS, buildFor, pickFormat, publicFormat, checkFormat, revealFormat, diffFormat, makeRng,
 } from '../../../client/dist/formats-core.js';
+import { takeRecent } from './recent.js';
 
 export class FishworldError extends Error {}
 
@@ -89,14 +90,17 @@ export function sanitizeFw(raw) {
 
 // ---- 出題 ---------------------------------------------------------------------------------
 let seq = 0;
-export function prepare(zone, { rng = Math.random, now = Date.now() } = {}) {
+// recent … 子どもの「さいきん 出した 問題」（game/recent.js）。同じ ことばは さいきんの N 問に 出さない
+// （「同じ問題がすぐまた出る：つりで確認しました」）。メインの島の つり場（spot main）も ゾーン 1 と 同じ 記おく。
+export const streamOf = (zone) => `fw:${zone}`;
+export function prepare(zone, { rng = Math.random, now = Date.now(), recent = null } = {}) {
   const z = String(zone);
   const pool = FW.quiz[z];
   if (!pool) throw new FishworldError('no such zone');
-  const q = pool[Math.floor(rng() * pool.length)];
+  const q = recent ? takeRecent(recent, streamOf(z), pool, (x) => `w:${x.q}`, { rng }) : pool[Math.floor(rng() * pool.length)];
   const kind = pickFormat(FW.formats[z], q, rng);
   const fmt = buildFor(kind, q, pool, rng);
-  return { id: `fw${now.toString(36)}${(seq += 1).toString(36)}`, zone: Number(z), word: q.q, ja: q.a, kind, fmt, attempt: 1, askedAt: now };
+  return { id: `fw${now.toString(36)}${(seq += 1).toString(36)}`, zone: Number(z), word: q.q, ja: q.a, kind, fmt, attempt: 1, askedAt: now, rs: streamOf(z), rk: `w:${q.q}` };
 }
 
 export const zoneInfo = (zone) => {

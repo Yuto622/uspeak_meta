@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { takeRecent, noteResult } from './recent.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const WORDS_PATH = path.resolve(here, 'gym-words.json');
@@ -83,12 +84,15 @@ export function judgeSpoken(target, heard) {
   return { correct: best <= tolerance, close: best <= tolerance + 1, distance: best };
 }
 
-export function createSet(mode, random = Math.random) {
+// recent … 子どもの「さいきん 出した 問題」（game/recent.js）。
+export function createSet(mode, random = Math.random, recent = null) {
   if (!MODES.includes(mode)) throw new GymError('unknown mode');
   const pool = [...WORDS.keys()];
   const questions = [];
   for (let i = 0; i < QUESTIONS_PER_SET; i += 1) {
-    const [index] = pool.splice(Math.floor(random() * pool.length), 1);
+    let index;
+    if (recent) { index = takeRecent(recent, `gym:${mode}`, pool, (k) => `w:${WORDS[k].en}`, { rng: random }); pool.splice(pool.indexOf(index), 1); }
+    else [index] = pool.splice(Math.floor(random() * pool.length), 1);
     const word = WORDS[index];
     if (mode === 'speak') {
       questions.push({ word, choices: null, answer: -1 });
@@ -108,7 +112,9 @@ export function createSet(mode, random = Math.random) {
     }
     questions.push({ word, choices: slots, answer: slots.indexOf(word) });
   }
-  return { mode, questions, at: 0, correct: 0, startedAt: Date.now() };
+  const set = { mode, questions, at: 0, correct: 0, startedAt: Date.now() };
+  if (recent) Object.defineProperty(set, 'recent', { value: recent, enumerable: false });
+  return set;
 }
 
 // What the client is allowed to see. In speak mode that is the word, because the child
@@ -143,6 +149,7 @@ export function answerSet(session, { choice, text }) {
     close = !correct && verdict.close;
   }
   if (correct) session.correct += 1;
+  if (session.recent) noteResult(session.recent, `gym:${session.mode}`, `w:${q.word.en}`, correct);
   session.at += 1;
   const done = session.at >= session.questions.length;
   return {

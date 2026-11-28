@@ -125,6 +125,12 @@ export function createFoodUI({ send, toast, speak, isOnline, onCoins = () => {},
     const q = qtyOf[it.id] || 1;
     const can = (n) => state.coins >= it.price * n && have + n <= BAG_MAX;
     const poor = !can(q);
+    // 会話で れんしゅう した 文で 買う 品（パンやの クロワッサン）：まだ なら かぎ。どこで れんしゅう するかを 見せる。
+    if (it.locked) {
+      return `<div class="fd-item locked"><span class="fd-emoji" data-food="${esc(it.id)}">${it.icon}</span>
+      <div class="fd-name" translate="no"><b>${esc(it.en)}</b><small>${esc(it.ja)}</small></div>
+      <p class="fd-learn"><span class="fd-lock">🔒</span>${bi('Practise with Oliver first:', 'Oliver と れんしゅう しよう：')}<q translate="no">I'd like a ${esc(it.en)}, please.</q></p></div>`;
+    }
     return `<div class="fd-item"><span class="fd-emoji" data-food="${esc(it.id)}">${it.icon}</span>
       <div class="fd-name" translate="no"><b>${esc(it.en)}</b><small>${esc(it.ja)}</small></div>
       ${state.hungerOn === false ? '' : `<p class="fd-fill">${fillIcons(it.fill)} <small>+${it.fill}</small></p>`}
@@ -148,7 +154,7 @@ export function createFoodUI({ send, toast, speak, isOnline, onCoins = () => {},
     if (state.menu) {
       const m = state.menu;
       $('#fd-icon', dialog).textContent = m.icon;
-      $('#fd-kicker', dialog).textContent = 'MAIN ISLAND · STALL';
+      $('#fd-kicker', dialog).textContent = m.shop === 'bakery' ? 'U-SPEAK ISLAND · BAKERY' : 'MAIN ISLAND · STALL';
       $('#fd-title', dialog).innerHTML = bi(esc(m.en), esc(m.ja));
       body.innerHTML = `${meter()}<div class="fd-items">${m.items.map(itemCard).join('')}</div>
         <h3 class="fd-h3">${bi('🎒 Your bag', '🎒 かばん')}</h3>${bagRow()}`;
@@ -193,6 +199,12 @@ export function createFoodUI({ send, toast, speak, isOnline, onCoins = () => {},
     // 読み上げは お店の 人の へんじ（shop-order.js）。ここは トーストだけ。
     if (it) toast(`${it.icon}${m.qty > 1 ? ` ×${m.qty}` : ''} ${tr('かったよ！')}`);
   }
+  // 会話で 正しく 言えた 文で、お店の 品が 買える ように なった（部屋が きめる・food:learned）。
+  function onLearned(m) {
+    for (const it of m.items || []) toast(`${it.icon} ${tr('{name} が パンやで かえるように なったよ！', { name: isJa() ? it.ja : it.en })}`);
+    if (dialog.open && state.menu) for (const it of state.menu.items) if ((m.ids || []).includes(it.id)) it.locked = false;
+    if (dialog.open) paint();
+  }
   function onAte(m) {
     apply(m);
     const b = m.bag.find((x) => x.id === m.id);
@@ -201,7 +213,7 @@ export function createFoodUI({ send, toast, speak, isOnline, onCoins = () => {},
     gauge.classList.remove('yum'); void gauge.offsetWidth; gauge.classList.add('yum');
   }
   function onError(m) {
-    const why = { 'too far': 'やたいの まえに たってね。', 'not enough coins': 'コインが たりないよ。', 'bag full': 'かばんが いっぱい（1しゅるい 9こ まで）。', full: 'おなか いっぱい！', 'none left': 'もう ないよ。', 'english first': 'えいごで たのんでね。' }[m.reason] || m.reason;
+    const why = { 'too far': 'やたいの まえに たってね。', 'not enough coins': 'コインが たりないよ。', 'bag full': 'かばんが いっぱい（1しゅるい 9こ まで）。', full: 'おなか いっぱい！', 'none left': 'もう ないよ。', 'english first': 'えいごで たのんでね。', 'not learned': 'さきに Oliver と れんしゅう してね。' }[m.reason] || m.reason;
     toast(tr(why));
     if (dialog.open) paint();
   }
@@ -209,7 +221,7 @@ export function createFoodUI({ send, toast, speak, isOnline, onCoins = () => {},
   onLangChange(() => { if (dialog.open) paint(); paintGauge(); });
 
   return {
-    openShop, openBag, apply, onMenu, onBought, onAte, onError,
+    openShop, openBag, apply, onMenu, onBought, onAte, onError, onLearned,
     // 歩く はやさに かける 数（0 で おそく）。
     speedFactor: () => (isOnline() && state.rateMs && now() <= 0 ? state.slow : 1),
     get hunger() { return now(); }, state, gauge, notice,

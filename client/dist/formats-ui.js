@@ -381,7 +381,8 @@ export function renderFormat(host, fmt, { speak = null, onCheck, onQuit, onAnswe
   }
 
   // ---- ○× ----
-  function showResult(correct, { diff = null, reveal = null, escaped = false } = {}) {
+  // pic … こたえの 絵（サーバーが こたえの あとに だけ 送る。問題の 前に 見せると 答えに なる：「🥛 I drink ____」）。
+  function showResult(correct, { diff = null, reveal = null, escaped = false, pic = '' } = {}) {
     locked = true;
     if (fmt.kind !== 'match') setGuide(body, correct ? L('🎉 せいかい！', '🎉 Correct!') : L('👀 こたえを みてね', '👀 Look at the answer'));
     feedback.hidden = false;
@@ -392,6 +393,7 @@ export function renderFormat(host, fmt, { speak = null, onCheck, onQuit, onAnswe
     } else {
       feedback.innerHTML = escaped ? `<b>Not quite…</b><small data-t="こたえは こちら">こたえは こちら</small>` : `<b>Not quite…</b><small data-t="もういちど！">もういちど！</small>`;
     }
+    if (pic) feedback.insertAdjacentHTML('afterbegin', `<span class="fmt-picans" aria-hidden="true">${esc(pic)}</span>`);
     if (fmt.kind === 'mc' || fmt.kind === 'listen' || fmt.kind === 'fill' || fmt.kind === 'picture') {
       const want = reveal?.answer;
       body.querySelectorAll('.fmt-choice').forEach((b) => {

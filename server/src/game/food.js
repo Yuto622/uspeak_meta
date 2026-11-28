@@ -36,7 +36,35 @@ export const SHOPS = {
     { id: 'smoothie', icon: '🥤', en: 'smoothie', ja: 'スムージー', price: 12, fill: 6 },
   ] },
 };
-export const ITEMS = new Map(Object.entries(SHOPS).flatMap(([shop, s]) => s.items.map((it) => [it.id, { ...it, shop }])));
+// U-Speak島の Sunny Bakery（パンや・2026-11）。メインの島の 屋台とは べつ（main_island.json の 屋台には 入らない）。
+// クロワッサンは Oliver と「I'd like a croissant, please.」を れんしゅう した 子だけ 買える（`learn`：
+// U-Speak島の 会話の 正しい へんじに その 名前が 出て きたら おぼえた ことに なる＝learnFromPhrase）。
+// ケーキは スイーツの 屋台と 同じ 品（id も 値段も 同じ）。
+export const BAKERY = { en: 'Sunny Bakery', ja: 'サニー ベーカリー', icon: '🥐', items: [
+  { id: 'croissant', icon: '🥐', en: 'croissant', ja: 'クロワッサン', price: 7, fill: 3, learn: true },
+  { id: 'bread', icon: '🍞', en: 'bread', ja: 'しょくパン', price: 6, fill: 3, unit: 'loaf' },
+  { id: 'cake', icon: '🍰', en: 'cake', ja: 'ケーキ', price: 18, fill: 9 },
+] };
+// 屋台と パンやを あわせた お店の 表（買う・メニュー）。屋台の 場所の 検査（loadStalls）は SHOPS だけ。
+export const ALL_SHOPS = { ...SHOPS, bakery: BAKERY };
+// 屋台の 品（前からの 順）→ パンやだけの 品。ケーキは 屋台の まま（shop: 'sweets'）。
+const STALL_ITEMS = Object.entries(SHOPS).flatMap(([shop, s]) => s.items.map((it) => [it.id, { ...it, shop }]));
+export const ITEMS = new Map([...STALL_ITEMS, ...BAKERY.items.filter((it) => !STALL_ITEMS.some(([id]) => id === it.id)).map((it) => [it.id, { ...it, shop: 'bakery' }])]);
+// パンやの 場所：U-Speak島（willow）の Sunny Bakery の 戸口（client/dist/buildings.js の bakery と 同じ）と その 中（in:bakery）。
+export const BAKERY_DOOR = { island: 'willow', x: -12, z: -0.85, reach: 4, inside: 'in:bakery' };
+
+// U-Speak島の 会話で 正しく 言えた 文（例「I'd like a croissant, please.」）から、おぼえた 品を ひろう。
+// 名前が 文に 出て くれば よい（lesson-data.js の 書きかえに 強い ように 文の 形は 見ない）。
+export function learnFromPhrase(f, text) {
+  const said = String(text || '').toLowerCase();
+  const got = [];
+  for (const it of BAKERY.items) {
+    if (!it.learn || (f.learned || []).includes(it.id)) continue;
+    if (new RegExp(`\\b${it.en}s?\\b`).test(said)) { f.learned = [...(f.learned || []), it.id]; got.push(it.id); }
+  }
+  return got;
+}
+export const knows = (f, id) => (f.learned || []).includes(id);
 
 // 屋台の場所は メインの島の データ（main_island.json の island.spots の kind "food_shop"）。部屋は そこに立っているかを見る。
 export function loadStalls(file = new URL(`../../../client/dist/${MAIN_FILE}`, import.meta.url)) {
@@ -68,6 +96,8 @@ export function sanitizeFood(raw) {
   if (raw.bag && typeof raw.bag === 'object') {
     for (const [id, n] of Object.entries(raw.bag)) if (ITEMS.has(id)) { const k = clampInt(n, 0, BAG_MAX); if (k) f.bag[id] = k; }
   }
+  // おぼえた 品（会話で れんしゅうした 文の 品・パンやで 買える）。
+  if (Array.isArray(raw.learned)) f.learned = [...new Set(raw.learned.filter((id) => ITEMS.get(id)?.learn))];
   // なかよし（住民に たべものを あげた 点）。古い 保存には ない ＝ からの まま。
   if (raw.friends && typeof raw.friends === 'object') {
     for (const [key, v] of Object.entries(raw.friends).slice(0, FRIENDS_MAX)) {
@@ -88,14 +118,15 @@ export function hungerNow(f, now = Date.now()) {
 // 減っている時間を 止める（きれたとき）・動かす（つながったとき）。
 export function pause(f, now = Date.now()) { f.h = hungerNow(f, now); f.at = 0; return f; }
 export function resume(f, now = Date.now()) { if (!HUNGER_ON) { f.h = MAX; return f; } if (!f.at) f.at = now; return f; }
-export const forSave = (f, now = Date.now()) => ({ h: Math.round(hungerNow(f, now) * 100) / 100, bag: f.bag, friends: f.friends || {} });
+export const forSave = (f, now = Date.now()) => ({ h: Math.round(hungerNow(f, now) * 100) / 100, bag: f.bag, friends: f.friends || {}, ...(f.learned?.length ? { learned: f.learned } : {}) });
 
 // qty：いちどに 1〜3 こ（英語で「Two apples, please.」と たのむ・shop-order.js）。
 export function buy(f, shop, id, coins, qty = 1) {
-  const s = SHOPS[shop];
+  const s = ALL_SHOPS[shop];
   if (!s) throw new FoodError('no such shop');
   const it = s.items.find((x) => x.id === id);
   if (!it) throw new FoodError('not sold here');
+  if (it.learn && !knows(f, id)) throw new FoodError('not learned');
   if ((f.bag[id] || 0) + qty > BAG_MAX) throw new FoodError('bag full');
   if (coins < it.price * qty) throw new FoodError('not enough coins');
   return it;
@@ -140,7 +171,7 @@ export const friendKey = (island, spot) => {
 export function favouriteOf(key) {
   let h = 2166136261;
   for (let i = 0; i < key.length; i += 1) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
-  const ids = [...ITEMS.keys()];
+  const ids = STALL_ITEMS.map(([id]) => id);   // 屋台の 9 しゅるい（パンやの 品を 足しても すきな ものが かわらない ように）
   return ids[(h >>> 0) % ids.length];
 }
 const heartsOf = (p) => Math.floor(p / POINTS_PER_HEART);
@@ -198,7 +229,8 @@ export function foodPayload(f, now = Date.now()) {
   };
 }
 
-export function menuPayload(shop) {
-  const s = SHOPS[shop];
-  return { shop, en: s.en, ja: s.ja, icon: s.icon, items: s.items.map((it) => ({ ...it })) };
+export function menuPayload(shop, f = null) {
+  const s = ALL_SHOPS[shop];
+  // learn の 品：まだ れんしゅう して いない 子には locked（カードは 見せる＝「Oliver と れんしゅう しよう」）。
+  return { shop, en: s.en, ja: s.ja, icon: s.icon, items: s.items.map((it) => ({ ...it, ...(it.learn ? { locked: !(f && knows(f, it.id)) } : {}) })) };
 }

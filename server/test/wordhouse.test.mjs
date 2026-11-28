@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const makeRngT = (seed) => { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 import { existsSync, readFileSync } from 'node:fs';
 import { makeRng, checkFormat } from '../../client/dist/formats-core.js';
-import { BANK, LEVELS, HOUSES, SET_SIZE, COIN, COIN_RETRY, XP, PERFECT_BONUS, startSet, askPayload, answer, WordHouseError } from '../src/game/wordhouse.js';
+import { BANK, LEVELS, HOUSES, SET_SIZE, COIN, COIN_RETRY, XP, PERFECT_BONUS, startSet, askPayload, answer, WordHouseError, splitPicture } from '../src/game/wordhouse.js';
 
 test('each house serves its own levels, and only those', () => {
   assert.deepEqual(HOUSES.hut_easy, ['SuperEasy', 'Easy']);
@@ -89,7 +89,7 @@ test('えらぶ・あなうめ are the Roblox hut questions, and what the import
           assert.ok(!it.fmt.before.includes('__') && !it.fmt.after.includes('__'));
           assert.equal(checkFormat(it.fmt, it.fmt.answer), true);
         }
-        if (it.kind === 'mc') assert.ok(BANK[level].choice.some((c) => c.q === it.fmt.prompt), 'mc is a hut question');
+        if (it.kind === 'mc') assert.ok(BANK[level].choice.some((c) => splitPicture(c.q).text === it.fmt.prompt), 'mc is a hut question');
       }
     }
   }
@@ -102,7 +102,8 @@ test('SUPER EASY は 字を 読めない 子から：きいて 3 つの 絵か�
   assert.ok(kinds.filter((k) => k === 'picture').length >= 5, kinds.join(','));
   for (const it of set.items) {
     if (it.kind === 'picture') { assert.equal(it.fmt.choices.length, 3); assert.ok(it.fmt.choices.includes(it.fmt.answer)); assert.equal(new Set(it.fmt.choices).size, 3); }
-    if (it.kind === 'mc') assert.match(it.fmt.prompt, /^\p{Extended_Pictographic}/u, 'a sentence comes with its picture');
+    // 絵は こたえの あと（2026-11「絵文字が答えを教えてしまう（🥛、🛏）」）：問題文には 入れず fmt.pic に のこす。
+    if (it.kind === 'mc') { assert.doesNotMatch(it.fmt.prompt, /\p{Extended_Pictographic}/u, 'the picture is not in the question'); assert.match(it.fmt.pic, /^\p{Extended_Pictographic}/u, 'the picture waits for the result'); }
   }
 });
 

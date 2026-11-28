@@ -71,7 +71,7 @@ test('1 こだけの 品の 問題：ちがう 品が 2 つ', () => {
   const ch = O.makeChallenge({ target: hats[0], pool: hats });
   assert.equal(new Set(ch.choices.map((c) => c.id)).size, 3);
   assert.equal(ch.choices[ch.correct].id, hats[0].id);
-  assert.ok(ch.choices.every((c) => / the [a-z]/.test(c.en)), 'the red cap, the blue cap ...');
+  assert.ok(ch.choices.every((c) => /\bthe [a-z]/i.test(c.en)), 'the red cap, the blue cap ...');
 });
 
 test('正解の 場所は ばらばら（3 つの どこにも 来る）', () => {
@@ -262,5 +262,59 @@ test('ふく・ぶき：英語で たのんで 買う。直接は 買えない',
   assert.equal(m.ok, true);
   assert.ok(m.wallet.owned.includes('w-iron-bow'));
   assert.ok(m.wallet.coins < before);
+  await room.leave();
+});
+
+// ---- 会話で れんしゅう した 文で 買う（パンや・設計書の 優先 3）--------------------------------------
+test('パンや：Oliver と「I\'d like a croissant, please.」を 言えるまで クロワッサンは 買えない。言えたら その 言いかたで 買える', async () => {
+  const { WILLOW_LESSONS } = await import('../../client/dist/lesson-data.js');
+  const { BAKERY_DOOR, learnFromPhrase, blankFood } = await import('../src/game/food.js');
+  // 文から おぼえる（lesson-data の 書きかえに 強い：名前が 出て くれば よい）。
+  const f0 = blankFood();
+  assert.deepEqual(learnFromPhrase(f0, 'I’d like a croissant, please.'), ['croissant']);
+  assert.deepEqual(learnFromPhrase(f0, 'I’d like a croissant, please.'), [], 'once');
+  assert.deepEqual(learnFromPhrase(blankFood(), 'I like apples.'), []);
+
+  const room = await new Client(url).joinOrCreate('class', { classCode: 'order5', name: 'Yui' });
+  room.onMessage('*', () => {});
+  await nextMessage(room, 'welcome');
+  const priv = privOf(room);
+  priv.wallet.coins = 200;
+  // パンやの 外：たのめない。中（in:bakery）：パンは たのめる・クロワッサンは まだ。
+  await assert.rejects(askOrder(room, { shop: 'food', stall: 'bakery', id: 'bread', qty: 1 }), (e) => e.reason === 'too far');
+  room.send('move', { s: BAKERY_DOOR.inside, x: 0, z: 0, r: 0, a: 'idle', t: 1 });
+  await waitFor(() => room.state.players.get(room.sessionId).space === BAKERY_DOOR.inside);
+  room.send('food:open', { shop: 'bakery' });
+  const menu = await nextMessage(room, 'food:menu');
+  assert.deepEqual(menu.items.map((i) => [i.id, !!i.locked]), [['croissant', true], ['bread', false], ['cake', false]]);
+  await assert.rejects(askOrder(room, { shop: 'food', stall: 'bakery', id: 'croissant', qty: 1 }), (e) => e.reason === 'not learned');
+  const bread = await askOrder(room, { shop: 'food', stall: 'bakery', id: 'bread', qty: 2 });
+  assert.ok(bread.choices.some((c) => /two loaves of bread/i.test(c.en)));
+  let p = nextMessage(room, 'food:bought');
+  room.send('order:answer', { token: bread.token, heard: 'two loaves of bread please' });
+  assert.equal((await p).qty, 2);
+
+  // Oliver の 会話で クロワッサンの 文を 正しく えらぶ → food:learned。
+  const li = WILLOW_LESSONS.findIndex((l) => l.steps.some((s) => /croissant/i.test(s.answer.en)));
+  assert.ok(li >= 0, 'a lesson practises the croissant');
+  const si = WILLOW_LESSONS[li].steps.findIndex((s) => /croissant/i.test(s.answer.en));
+  room.send('lesson:ask', { lesson: String(li), step: si });
+  const asked = await nextMessage(room, 'lesson:ask');
+  const pick = asked.options.findIndex((o) => o.en === WILLOW_LESSONS[li].steps[si].answer.en);
+  assert.ok(pick >= 0);
+  const learned = nextMessage(room, 'food:learned');
+  room.send('answer', { q: asked.q, c: pick });
+  assert.deepEqual((await learned).ids, ['croissant']);
+  assert.deepEqual(priv.food.learned, ['croissant']);
+
+  // 買える。言いかたは 会話と 同じ「I'd like …, please.」。
+  await sleep(200);
+  const cr = await askOrder(room, { shop: 'food', stall: 'bakery', id: 'croissant', qty: 1 });
+  assert.ok(cr.choices.every((c) => /^I'd like /.test(c.en)), 'the phrase from the lesson');
+  assert.ok(cr.choices.some((c) => c.en === "I'd like a croissant, please."));
+  p = nextMessage(room, 'food:bought');
+  room.send('order:answer', { token: cr.token, heard: "I'd like a croissant, please." });
+  const got = await p;
+  assert.ok(got.bag.some((b) => b.id === 'croissant'));
   await room.leave();
 });

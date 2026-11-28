@@ -14,6 +14,8 @@
 // 出題：最大 5 問。時期を 過ぎた 単語を 古い 順に。先生が 出したときは 時期前の 単語も まちがいの 多い 順に 足す。
 //   形式は「🔊 を 聞いて 英単語を 4 つから えらぶ」。まちがいの 3 つは 最近 出会った 単語 → 箱の 単語 → 予備の 5 級単語。
 
+import { takeRecent } from './recent.js';
+
 export const DAY = 86400 * 1000;
 export const NEXT = { 1: 3 * DAY, 2: 7 * DAY };
 export const MAX_BOX = 60;
@@ -121,11 +123,22 @@ export function metWords(events) {
   }
   return [...out];
 }
-export function makeAllSet(state, met, now, { rand = Math.random } = {}) {
+// recent … 子どもの「さいきん 出した 問題」（game/recent.js）。にがての 箱は その まま（それ自体が 間を あけた くりかえし）、
+// 「出会っただけの ことば」は さいきんの 自習室で 出して いない ものから。
+export function makeAllSet(state, met, now, { rand = Math.random, recent = null } = {}) {
   const words = dueWords(state, now);
   const later = Object.entries(state.box).filter(([w, b]) => b.d > now && !words.includes(w)).sort((a, b) => (b[1].n || 0) - (a[1].n || 0)).map(([w]) => w);
-  const rest = (met || []).filter((w) => !state.box[w]);
+  let rest = (met || []).filter((w) => !state.box[w]);
   for (let i = rest.length - 1; i > 0; i -= 1) { const j = Math.floor(rand() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  const room = Math.max(0, PER_ALL - words.length - later.length);
+  if (recent && room > 0 && rest.length) {
+    const out = []; const used = new Set();
+    for (let k = 0; k < Math.min(room, rest.length); k += 1) {
+      const w = takeRecent(recent, 'review:all', rest, (x) => `w:${x}`, { rng: rand, avoid: used });
+      used.add(`w:${w}`); out.push(w); rest = rest.filter((x) => x !== w);
+    }
+    rest = out;
+  }
   const picked = [...words, ...later, ...rest].slice(0, PER_ALL);
   if (!picked.length) return null;
   const pool = { ...state, seen: [...new Set([...(met || []), ...state.seen])] };

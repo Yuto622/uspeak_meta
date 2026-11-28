@@ -207,3 +207,74 @@ test('部屋：マイクで 正解 ＝ えらんだ ときと 同じ XP、学習
   assert.equal(m.options[r.pick].en, 'My name is Mio.');
   await room.leave();
 });
+
+// ---- 会話の おわりの おれい（報酬の 設計書 3）----
+// 1 回の 会話を おわらせる。wrong = まちがえる ターン、peek = じぶんで いみを 見た ターン。
+async function runLesson(room, id, { wrong = [], peek = [] } = {}) {
+  const lesson = L.lessonOf(id);
+  let last = null;
+  for (let s = 0; s < lesson.steps.length; s += 1) {
+    await sleep(170);
+    const m = await askRoom(room, String(id), s);
+    const want = L.fillName(lesson.steps[s].answer.en, m.name);
+    const right = m.options.findIndex((o) => o.en === want);
+    if (wrong.includes(s)) { const r = await answer(room, { q: m.q, c: (right + 1) % m.options.length }); assert.equal(r.correct, false); }
+    last = await answer(room, { q: m.q, c: right, ...(peek.includes(s) ? { m: 1 } : {}) });
+    assert.equal(last.correct, true);
+  }
+  return last;
+}
+
+test('おれい：ぜんぶ 答えると 住民が もの（たべもの・かぐ）を くれる。1 人 1 日 1 回・記録に のこる', async () => {
+  const { THANKS } = await import('../src/game/lesson-talk.js');
+  const room = await join('Hina');
+  // Oliver（パンや）：まちがい 0 → ドーナツ
+  let r = await runLesson(room, 1);
+  assert.equal(r.thanks?.gift?.kind, 'food', JSON.stringify(r.thanks));
+  assert.equal(r.thanks.gift.id, THANKS[1][0].split(':')[1]);
+  assert.ok(r.thanks.gift.en && r.thanks.gift.ja);
+  room.send('bag:get', {});
+  const bag = await nextMessage(room, 'bag:state');
+  assert.ok(JSON.stringify(bag).includes(`"${r.thanks.gift.id}"`), 'the present is in the bag');
+  // 同じ 日に もう 1 回：おれいは なし（XP は いつもどおり）
+  r = await runLesson(room, 1);
+  assert.deepEqual(r.thanks, { none: 'today' });
+  assert.equal(r.xp, REWARDS.lesson.xp);
+  // Emma：はじめては かぐ（クッション）。ひとつ まちがえても（1 回まで）もらえる
+  r = await runLesson(room, 0, { wrong: [1] });
+  assert.equal(r.thanks?.gift?.kind, 'furniture');
+  assert.equal(r.thanks.gift.id, 'cushion');
+  assert.ok(r.thanks.gift.item?.shape, 'the page gets the shape to draw it');
+  await sleep(100);
+  const rows = server.store.data.coins.filter((row) => row[2] === 'Hina' && row[3] === 'gift');
+  assert.deepEqual(rows.map((row) => [row[4], row[6]]), [[`food:${THANKS[1][0].split(':')[1]}`, 0], ['furniture:cushion', 0]]);
+  await room.leave();
+  await sleep(200);
+  const rec = await server.store.loadPlayer('talk-1', 'Hina');
+  assert.match(rec.thanks_json, /"0":"\d{4}-\d{2}-\d{2}"/, 'the day is saved, so leaving and coming back does not give it again');
+  const back = await join('Hina');
+  const again = await runLesson(back, 0);
+  assert.deepEqual(again.thanks, { none: 'today' });
+  await back.leave();
+});
+
+test('おれい：読まずに 当てた（2 回 まちがえた・いみを 見て まちがえた）・とちゅうからの 会話には 出ない', async () => {
+  const room = await join('Yuma');
+  let r = await runLesson(room, 3, { wrong: [0, 2] });
+  assert.deepEqual(r.thanks, { none: 'slips' });
+  r = await runLesson(room, 'cafe', { wrong: [0], peek: [2] });
+  assert.deepEqual(r.thanks, { none: 'slips' }, 'peeking at the meaning counts like a slip');
+  // いみを 見ても まちがえて いなければ 1 回は よい
+  r = await runLesson(room, 'cafe', { peek: [1] });
+  assert.equal(r.thanks?.gift?.id, 'cake');
+  // とちゅうの ターンから はじめた 会話
+  await sleep(170);
+  let m = await askRoom(room, '2', 1);
+  let x = await answer(room, { q: m.q, c: m.options.findIndex((o) => /turn right\.$/.test(o.en)) });
+  await sleep(170);
+  m = await askRoom(room, '2', 2);
+  x = await answer(room, { q: m.q, c: m.options.findIndex((o) => /^At five/.test(o.en)) });
+  assert.equal(x.correct, true);
+  assert.deepEqual(x.thanks, { none: 'broken' });
+  await room.leave();
+});

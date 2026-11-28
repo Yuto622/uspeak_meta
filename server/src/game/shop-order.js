@@ -34,7 +34,8 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // 名前は 文の 中なので 小文字に（BMX のような 大文字だけの 語は そのまま）。
 export const lowerName = (en) => String(en || '').split(' ').map((w) => (/^[A-Z0-9]{2,}/.test(w) ? w : w.toLowerCase())).join(' ').trim();
 const vowel = (s) => /^[aeiou]/i.test(s) && !/^(uni|use|euro|one)/i.test(s);
-const plural = (w) => (/(s|x|z|ch|sh)$/.test(w) ? `${w}es` : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
+const IRREGULAR = { loaf: 'loaves' };
+const plural = (w) => (IRREGULAR[w] || null) ?? (/(s|x|z|ch|sh)$/.test(w) ? `${w}es` : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
 
 // 品の 名前の 形。
 //   count：数える 品（たべもの）。a / an / two / three ＋ 複数形。
@@ -53,7 +54,8 @@ export function nounPhrase(noun, qty) {
 }
 export function jaPhrase(noun, qty) {
   if (noun.form === 'one') return `${noun.ja}を`;
-  return `${noun.ja}を ${noun.unit === 'glass' ? ['', '1ぱい', '2はい', '3ばい'][qty] : NUMBER_JA[qty]}`;
+  const COUNTER = { glass: ['', '1ぱい', '2はい', '3ばい'], loaf: ['', '1きん', '2きん', '3きん'] };
+  return `${noun.ja}を ${(COUNTER[noun.unit] || NUMBER_JA)[qty]}`;
 }
 export function sentence(noun, qty, template) {
   return { en: template.en(nounPhrase(noun, qty)), ja: template.ja(jaPhrase(noun, qty)) };
@@ -63,7 +65,7 @@ export function sentence(noun, qty, template) {
 const UNITS = { milk: 'glass' };
 
 // 屋台の 品 → 名前の 形。
-export const foodNoun = (it) => ({ id: it.id, en: it.en, ja: it.ja, form: 'count', ...(UNITS[it.id] ? { unit: UNITS[it.id] } : {}) });
+export const foodNoun = (it) => ({ id: it.id, en: it.en, ja: it.ja, form: 'count', ...(it.unit || UNITS[it.id] ? { unit: it.unit || UNITS[it.id] } : {}) });
 export const oneNoun = (id, en, ja) => ({ id, en: String(en || id), ja: String(ja || en || id), form: 'one' });
 
 const shuffle = (arr, random) => { for (let i = arr.length - 1; i > 0; i -= 1) { const j = Math.floor(random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
@@ -72,10 +74,11 @@ const shuffle = (arr, random) => { for (let i = arr.length - 1; i > 0; i -= 1) {
 // 返すのは 3 つの 選択肢と 正解の 場所（部屋だけが もつ）。
 //   数える 品：1 つは ちがう 品（同じ 数）、1 つは ちがう 数（同じ 品）。
 //   1 こだけの 品：2 つとも ちがう 品。
-export function makeChallenge({ target, qty = 1, pool = [], random = Math.random }) {
+// template：言いかたを きめる とき（会話で れんしゅう した「I'd like …」）。なければ 3 つから ばらばら。
+export function makeChallenge({ target, qty = 1, pool = [], random = Math.random, template: fixed = '' }) {
   if (!target) throw new OrderError('no item');
   const q = target.form === 'one' ? 1 : Math.max(1, Math.min(QTY_MAX, Math.floor(Number(qty) || 1)));
-  const template = TEMPLATES[Math.floor(random() * TEMPLATES.length)];
+  const template = TEMPLATES.find((t) => t.id === fixed) || TEMPLATES[Math.floor(random() * TEMPLATES.length)];
   const others = shuffle(pool.filter((n) => n.id !== target.id && lowerName(n.en) !== lowerName(target.en)), random);
   const picks = [{ noun: target, qty: q }];
   const seen = new Set([lowerName(target.en)]);
@@ -150,7 +153,7 @@ export function judgeOrder({ heard, target, qty = 1, others = [] }) {
     const nums = new Set();
     words.forEach((w, i) => {
       if (DIGITS[w]) nums.add(DIGITS[w]);
-      else if (SOUNDALIKE[w] && i + 1 < words.length && (i + 1 === at || (UNITS[target.id] && words[i + 1].startsWith('glass')))) nums.add(SOUNDALIKE[w]);
+      else if (SOUNDALIKE[w] && i + 1 < words.length && (i + 1 === at || (target.unit && words[i + 1].startsWith(target.unit.slice(0, 4))))) nums.add(SOUNDALIKE[w]);
     });
     if (nums.size === 0 && words.some((w) => w === 'a' || w === 'an')) nums.add(1);
     if (nums.size > 1) return { correct: false, why: 'number' };
@@ -166,8 +169,8 @@ export function judgeOrder({ heard, target, qty = 1, others = [] }) {
 export const newToken = () => randomBytes(6).toString('hex');
 
 // 部屋に のこす 注文。ページに 送る 形（publicOrder）には 正解の 場所を 入れない。
-export function openOrder({ shop, stall = '', target, qty, pool, price, icon = '', random = Math.random, now = Date.now() }) {
-  const ch = makeChallenge({ target, qty, pool, random });
+export function openOrder({ shop, stall = '', target, qty, pool, price, icon = '', template = '', random = Math.random, now = Date.now() }) {
+  const ch = makeChallenge({ target, qty, pool, random, template });
   return {
     token: newToken(), shop, stall, id: target.id, qty: ch.qty, price, total: price * ch.qty, icon,
     target, pool, choices: ch.choices, correct: ch.correct, template: ch.template, tries: 0, exp: now + ORDER_TTL_MS,

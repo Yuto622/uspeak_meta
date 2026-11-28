@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { buildMc } from '../../../client/dist/formats-core.js';
 import { FW } from './fishworld.js';
+import { takeRecent } from './recent.js';
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 
@@ -80,23 +81,26 @@ export function pierStock(id) {
 let seq = 0;
 const ENGLISH_WORD = /^[A-Za-z][A-Za-z'-]*$/;
 // 1 問。ことばと 英検の 形を はんぶんずつ（片方しか なければ そちら）。答えは ここに のこる（fishworld の answer と 同じ 形）。
-export function preparePier(id, { rng = Math.random, now = Date.now() } = {}) {
+// recent … 子どもの「さいきん 出した 問題」（game/recent.js・つり場ごと）。
+export function preparePier(id, { rng = Math.random, now = Date.now(), recent = null } = {}) {
   const p = PIER_BY_ID.get(id);
   if (!p) throw new PierError('no such pier');
   const words = WORDS[p.grade]; const forms = formPool(p.grade);
   if (!words.length && !forms.length) throw new PierError('no questions');
   const useForm = forms.length && (!words.length || rng() < 0.5);
   const base = { id: `ep${now.toString(36)}${(seq += 1).toString(36)}`, zone: p.zone, pier: p.id, grade: p.grade, attempt: 1, askedAt: now, kind: 'mc' };
+  const rs = `pier:${p.grade}`;
+  const take = (list, key) => (recent ? takeRecent(recent, rs, list, key, { rng }) : list[Math.floor(rng() * list.length)]);
   if (useForm) {
-    const it = forms[Math.floor(rng() * forms.length)];
+    const it = take(forms, (x) => `f:${x.id}`);
     const prompt = it.passage ? `${it.passage}\n\n${it.question}` : it.question;
     const fmt = buildMc({ q: '', a: it.answer, o: it.choices, prompt }, rng);
-    return { ...base, eiken: true, qbank: it.qbank || '', word: ENGLISH_WORD.test(it.answer) ? it.answer : '', ja: '', fmt };
+    return { ...base, eiken: true, qbank: it.qbank || '', word: ENGLISH_WORD.test(it.answer) ? it.answer : '', ja: '', fmt, rs, rk: `f:${it.id}` };
   }
-  const w = words[Math.floor(rng() * words.length)];
+  const w = take(words, (x) => `w:${x.q}`);
   const others = [...new Set(w.o.filter((x) => x !== w.a))].sort(() => rng() - 0.5).slice(0, 3);
   const fmt = buildMc({ q: w.q, a: w.a, o: [w.a, ...others] }, rng);
-  return { ...base, eiken: false, word: w.q, ja: w.a, fmt };
+  return { ...base, eiken: false, word: w.q, ja: w.a, fmt, rs, rk: `w:${w.q}` };
 }
 
 // 画面の 頭（つり島の ゾーンの かわり）。

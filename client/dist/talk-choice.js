@@ -14,7 +14,7 @@ export function speechRecognitionCtor() {
 }
 
 export function mountTalk(root, item, { speak, onPick, onSaid, onDone, micAllowed = true, sfx } = {}) {
-  const state = { wrong: 0, revealed: false, done: false, busy: false, rec: null };
+  const state = { wrong: 0, revealed: false, done: false, busy: false, rec: null, peeked: false };
   const Speech = speechRecognitionCtor();
   const mic = !!(micAllowed && Speech && onSaid);
   const letters = 'ABCD';
@@ -65,7 +65,8 @@ export function mountTalk(root, item, { speak, onPick, onSaid, onDone, micAllowe
     onDone?.(o, $('.tc-next'), how);
   }
 
-  $('.tc-mean').onclick = () => reveal(!state.revealed);
+  // じぶんで いみを 見た（まちがえて 出た ときは ちがう）。部屋に しらせる：住民の おれいは 読まずに 当てた 子には 出ない。
+  $('.tc-mean').onclick = () => { if (!state.revealed && !state.done && state.wrong < REVEAL_AFTER) state.peeked = true; reveal(!state.revealed); };
   $('.tc-sp-say').onclick = () => say(item.say);
   root.querySelectorAll('[data-say]').forEach((b) => { b.onclick = () => say(item.options[+b.dataset.say]?.en || ''); });
   root.querySelectorAll('.tc-opt').forEach((b) => {
@@ -126,8 +127,48 @@ export function mountTalk(root, item, { speak, onPick, onSaid, onDone, micAllowe
   return {
     get wrong() { return state.wrong; },
     get revealed() { return state.revealed; },
+    get peeked() { return state.peeked; },
     get done() { return state.done; },
     reveal,
     stop() { try { state.rec?.abort?.(); } catch { /* */ } },
   };
+}
+
+// ---- 住民の おれい：大きな「GET!」カード（つりの つれた！と 同じ 形）------------------------------
+// gift = 部屋が きめた もの { kind: 'food'|'furniture', id, en, ja, icon, item? }。絵は 3D の もけいを 1 回 焼いた もの
+// （たべもの＝food-real の foodShots、かぐ＝furniture-real の furnitureShot）。焼けるまでは 絵文字。
+export function giftCardHtml(gift, who) {
+  if (!gift) return '';
+  const where = gift.kind === 'furniture' ? bi('Added to your room things!', 'へやの もちものに 入った！') : bi('Added to your bag!', 'かばんに 入った！');
+  return `<div class="tc-gift" translate="no" data-kind="${esc(gift.kind)}">
+    <p class="tc-gift-from">🎁 ${bi(`A present from ${esc(who)}!`, `${esc(who)} から おれいの プレゼント！`)}</p>
+    <div class="tc-get">GET!<small>ゲット！</small></div>
+    <div class="tc-gift-pic"><span class="tc-gift-icon">${esc(gift.icon || '🎁')}</span><img class="tc-gift-img" alt="" hidden></div>
+    <div class="tc-gift-name"><strong>${esc(gift.en)}</strong><button type="button" class="tc-sp tc-gift-say" aria-label="Listen">🔊</button></div>
+    <small class="tc-gift-ja">${esc(gift.ja)}</small>
+    <p class="tc-gift-where">${where}</p>
+  </div>`;
+}
+export function paintGift(root, gift, { speak } = {}) {
+  const box = root?.querySelector?.('.tc-gift');
+  if (!box || !gift) return;
+  const say = () => speak?.(gift.en, { japanese: false });
+  box.querySelector('.tc-gift-say').onclick = say;
+  say();
+  const put = (url) => {
+    if (!url || !box.isConnected) return;
+    const img = box.querySelector('.tc-gift-img');
+    img.src = url; img.hidden = false;
+    box.querySelector('.tc-gift-icon').hidden = true;
+  };
+  try {
+    if (gift.kind === 'food') import('./food-real.js').then((m) => m.foodShots()).then((s) => put(s?.[gift.id])).catch(() => {});
+    else if (gift.kind === 'furniture' && gift.item) import('./furniture-real.js').then((m) => m.furnitureShot(gift.item)).then(put).catch(() => {});
+  } catch { /* 絵文字の まま */ }
+}
+export function thanksNote(thanks, who) {
+  if (!thanks || thanks.gift) return '';
+  if (thanks.none === 'today') return `<p class="tc-thanks-note">🎁 ${bi(`You got ${esc(who)}'s present today. Come back tomorrow!`, `きょうの ${esc(who)} の おれいは もう もらったよ。 また あしたね！`)}</p>`;
+  if (thanks.none === 'slips') return `<p class="tc-thanks-note">🎁 ${bi(`Read carefully and answer with 1 mistake or less to get a present from ${esc(who)}!`, `えいごを よく よんで、まちがい 1 かい までで こたえると ${esc(who)} から プレゼントが もらえるよ！`)}</p>`;
+  return '';
 }

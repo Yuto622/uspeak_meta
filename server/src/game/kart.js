@@ -6,6 +6,7 @@
 // 級ごとに むずかしさが そろって いて、動画の Roblox 版と 同じ「たんご 3たく」に なる。
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { takeRecent, noteResult } from './recent.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const { vocabulary } = await import(pathToFileURL(path.resolve(here, '../../../client/dist/racers/vocab.js')).href);
@@ -14,15 +15,18 @@ export const KART_GRADES = Object.keys(vocabulary).map(Number).filter((g) => Arr
 export const KART_MAX = 15;
 let serial = 0;
 
-export function createKartSession(grade, count, random = Math.random) {
+// recent … 子どもの「さいきん 出した 問題」（game/recent.js）。レースを 走りなおしても 同じ ことばが ならばない。
+export function createKartSession(grade, count, random = Math.random, recent = null) {
   const g = KART_GRADES.includes(Number(grade)) ? Number(grade) : KART_GRADES.includes(5) ? 5 : KART_GRADES[0];
   const pool = vocabulary[g];
   const n = Math.max(1, Math.min(KART_MAX, Math.floor(Number(count)) || 9));
   const order = pool.map((_, i) => i);
   for (let i = order.length - 1; i > 0; i -= 1) { const j = Math.floor(random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   const questions = [];
+  const used = new Set();
   for (let k = 0; k < n; k += 1) {
-    const word = pool[order[k % order.length]];
+    const word = recent ? takeRecent(recent, `kart:g${g}`, pool, (w) => `w:${w[2]}`, { rng: random, avoid: used }) : pool[order[k % order.length]];
+    used.add(`w:${word[2]}`);
     const wrong = [];
     for (let guard = 0; wrong.length < 2 && guard < 200; guard += 1) {
       const c = pool[Math.floor(random() * pool.length)];
@@ -33,7 +37,9 @@ export function createKartSession(grade, count, random = Math.random) {
     questions.push({ emoji: word[0], ja: word[1], en: word[2], choices, answer: choices.indexOf(word[2]) });
   }
   serial += 1;
-  return { id: `k${Date.now().toString(36)}${serial}`, grade: g, questions, answered: new Set(), score: 0 };
+  const session = { id: `k${Date.now().toString(36)}${serial}`, grade: g, questions, answered: new Set(), score: 0 };
+  if (recent) Object.defineProperty(session, 'recent', { value: recent, enumerable: false });
+  return session;
 }
 
 // ブラウザーに 送る 形：正解（answer・en）は 入れない。
@@ -49,5 +55,6 @@ export function answerKart(session, index, choice) {
   session.answered.add(i);
   const correct = Number(choice) === q.answer;
   if (correct) session.score += 1;
+  if (session.recent) noteResult(session.recent, `kart:g${session.grade}`, `w:${q.en}`, correct);
   return { i, correct, answer: q.answer, en: q.en, done: session.answered.size >= session.questions.length };
 }

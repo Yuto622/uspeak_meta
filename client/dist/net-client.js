@@ -488,6 +488,8 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
   let bikeShop = null;   // じてんしゃや の 画面（bike-shop.js。下で 作る）
   // お店で 英語を つかって 買う（shop-order.js）。どの お店も「かう」で askOrder() → 部屋が 問題と 判定。
   // 位置を さきに 送る（屋台・ブロックや・かぐ屋は 部屋が 前に 立って いるか 見る）。
+  // U-Speak島の Sunny Bakery の 中の「🥐 パンを かう」（magic.js が 出す）。屋台と 同じ 画面・同じ 英語の 注文。
+  addEventListener('uspeak:bakery-shop', () => food?.openShop('bakery'));
   configureShopOrder({ send: plainSend, speak, toast, isOnline: () => state.mode === 'online', beforeSend: () => sendMove() });
   const food = createFoodUI({ send: (type, payload) => { if (type === 'food:open' || type === 'food:buy') sendMove(); plainSend(type, payload); }, toast, speak, isOnline: () => state.mode === 'online', onCoins: (w) => applyWallet(w), onBagOpen: () => bag.open('food'), onChange: () => bag?.refresh(), onGoFood: () => main?.goHome() });
   // 持ち物（🎒）：たべもの・ふく・いえ・ブロック。中身は 部屋（bag:get）。
@@ -538,7 +540,17 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
   bikeRide = createBikeRide({ player, store: fishing.store, send: plainSend, isOnline: () => state.mode === 'online', toast, canRide: canRideBike });
   bikeShop = createBikeShop({ store: fishing.store, toast, renderer, speak: (t) => speak?.(t, { japanese: false }), ride: bikeRide });
   bag = createBagUI({ send: plainSend, toast, isOnline: () => state.mode === 'online', food, renderer, hold: foodGive, bike: bikeRide });
-  const wordhouse = createWordHouseUI({ send: plainSend, toast, speak, isOnline: () => state.mode === 'online', onCoins: (w) => applyWallet(w) });
+  // 英単語ハウスの ごほうび（wh-gift.js）：単語カードは たんごちょうへ（learn）、頭の 上に かかげる（player）、
+  // 「マイルームへ」は メインの島の じぶんの いえの 戸口の 前へ（入るのは 戸口を あるいて＝ふだんと 同じ）。
+  const wordhouse = createWordHouseUI({
+    send: plainSend, toast, speak, isOnline: () => state.mode === 'online', onCoins: (w) => applyWallet(w), learn, player,
+    goRoom: () => {
+      if (rpg.state.current !== 'main') rpg.activate('main', true, true);
+      const isl = rpg.main?.data; const sp = isl?.spots?.find((q) => q.kind === 'my_home');
+      if (sp && player) player.position.set(isl.x + sp.x, 0, isl.z + sp.z + 2.5);
+      toast(tr('じぶんの いえの まえだよ。とびらに はいってね。'));
+    },
+  });
   main = createMainIsland({
     send: plainSend, toast, isOnline: () => state.mode === 'online', rpg, fishworld, wordhouse, daily, dash, food,
     shops: { library, planetarium, ...venues, wardrobe, town, land, conv, homework, weapons: createWeaponShop({ store: fishing.store, toast, renderer, speak: (t) => speak?.(t, { japanese: false }) }), bikes: bikeShop, get blockwild() { return blockwild; } },
@@ -984,6 +996,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     r.onMessage('food:bought', (m) => food.onBought(m));
     r.onMessage('food:ate', (m) => food.onAte(m));
     r.onMessage('food:error', (m) => food.onError(m));
+    r.onMessage('food:learned', (m) => food.onLearned(m));
     r.onMessage('order:ask', (m) => onOrderAsk(m));
     r.onMessage('order:retry', (m) => onOrderRetry(m));
     r.onMessage('order:done', (m) => onOrderDone(m));
@@ -1317,8 +1330,9 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     get online() { return !!room && state.mode === 'online'; },
     get name() { return state.name || ''; },
     ask: (lesson, step) => { const q = `lesson:${lesson}:${step}`; return lessonWait('ask', q, () => room.send('lesson:ask', { lesson: String(lesson), step })); },
-    pick: (q, c) => lessonWait('answer', q, () => room.send('answer', { q, c })),
-    said: (q, said) => lessonWait('answer', q, () => room.send('answer', { q, said: String(said || '').slice(0, 160) })),
+    // m: じぶんで 🇯🇵 いみを 見て から 答えた（住民の おれいの きまり）。
+    pick: (q, c, m) => lessonWait('answer', q, () => room.send('answer', { q, c, ...(m ? { m: 1 } : {}) })),
+    said: (q, said, m) => lessonWait('answer', q, () => room.send('answer', { q, said: String(said || '').slice(0, 160), ...(m ? { m: 1 } : {}) })),
   };
   // U-Speak島の つり：どの 魚が かかるかは 部屋が 決める（ページの くじは オフラインの ときだけ）。
   hooks.on('fishcast', (m) => { if (room && state.mode === 'online') room.send('fish:cast', m); });

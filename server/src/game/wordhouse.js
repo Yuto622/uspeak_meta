@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs';
 import {
   pickFormat, buildFor, buildMc, buildOrder, publicFormat, checkFormat, revealFormat, diffFormat, shuffle,
 } from '../../../client/dist/formats-core.js';
+import { pickRecent, noteAsked, noteResult } from './recent.js';
 
 export const LEVELS = {
   // SUPER EASY は 字を 読めない 1 年生から：ほとんどが「きいて えを えらぶ」、ときどき 絵つきの 文（読み上げる）。
@@ -59,55 +60,86 @@ export const BANK = loadBanks();
 // きいて えを えらぶ の ことば（ジムの 110 語：絵と 英語と 日本語）。
 const PICTURES = read('gym-words.json').words.filter((w) => w.emoji && /^[a-z][a-z ]*$/i.test(w.en));
 
-// あなうめ：小屋の問題の ____ を穴にする。カードは小屋の 4 択（ならびは buildMc と同じく まぜる）。
-function fillFor(c, rng) {
-  const [before, after] = c.q.split(/_{2,}/);
-  const cards = shuffle([...c.o], rng);
-  return { id: `f${Math.floor(rng() * 1e9).toString(36)}`, kind: 'fill', sentence: c.q.replace(/_{2,}/, c.a), ja: '', before: before.trim(), after: after.trim(), cards, answer: c.a };
+// **答えの 絵は こたえる 前に 出さない**（2026-11「英単語ハウスの絵文字が答えを教えてしまう（🥛、🛏）」）。
+// SUPER EASY の 文は「🥛 I drink ____ every morning.」の 形で、絵が そのまま 答え（milk）だった。
+// 絵は 問題から はずして fmt.pic に のこし（ページには 送らない）、こたえの あと（wh:result の pic）に 見せる。
+// 「絵 → ことば」の 形（picture：🔊 → 絵を えらぶ）だけは 絵が 問題の 中身なので そのまま。
+const PIC_RE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/gu;
+export function splitPicture(text) {
+  const s = String(text ?? '');
+  const pics = s.match(PIC_RE) || [];
+  return { text: s.replace(PIC_RE, '').replace(/[\uFE0F\u200D]/g, '').replace(/\s+/g, ' ').trim(), pic: pics.join('') };
 }
 
-function itemFor(level, kind, used, rng) {
+// あなうめ：小屋の問題の ____ を穴にする。カードは小屋の 4 択（ならびは buildMc と同じく まぜる）。
+function fillFor(c, rng) {
+  const { text, pic } = splitPicture(c.q);
+  const [before, after] = text.split(/_{2,}/);
+  const cards = shuffle([...c.o], rng);
+  return { id: `f${Math.floor(rng() * 1e9).toString(36)}`, kind: 'fill', sentence: text.replace(/_{2,}/, c.a), ja: '', before: before.trim(), after: after.trim(), cards, answer: c.a, ...(pic ? { pic } : {}) };
+}
+// 「絵 → ことば」の まちがいは 同じ なかま（どうぶつ・たべもの…）から：🐕 と 🍎 なら 絵を 見なくても わかる。
+function pictureOthers(w, rng) {
+  const same = PICTURES.filter((x) => x.group === w.group && x.emoji !== w.emoji && x.en !== w.en);
+  const rest = PICTURES.filter((x) => x.emoji !== w.emoji && x.en !== w.en);
+  return shuffle(same.length >= 2 ? same : rest, rng).slice(0, 2);
+}
+
+// recent … 子どもの「さいきん 出した 問題」（game/recent.js・部屋の priv.recent）。無ければ ランダム（試験・むかしの 形）。
+// 出どころは レベルごと（`wh:Easy` など）、問題の id は「どの 表の どの 問題か」。
+export const streamOf = (level) => `wh:${level}`;
+function itemFor(level, kind, used, rng, recent) {
   const b = BANK[level];
+  const stream = streamOf(level);
   const fresh = (list, key) => {
-    const left = list.filter((x) => !used.has(key(x)));
-    const pick = (left.length ? left : list)[Math.floor(rng() * (left.length ? left : list).length)];
+    const pick = recent ? pickRecent(recent, stream, list, key, { avoid: used, rng }) : (() => {
+      const left = list.filter((x) => !used.has(key(x)));
+      return (left.length ? left : list)[Math.floor(rng() * (left.length ? left : list).length)];
+    })();
     used.add(key(pick));
-    return pick;
+    if (recent) noteAsked(recent, stream, key(pick));
+    return { pick, rk: key(pick) };
   };
   if (kind === 'picture') {
-    const w = fresh(PICTURES, (x) => `p:${x.en}`);
-    const others = shuffle(PICTURES.filter((x) => x.emoji !== w.emoji && x.en !== w.en), rng).slice(0, 2);
+    const { pick: w, rk } = fresh(PICTURES, (x) => `p:${x.en}`);
+    const others = pictureOthers(w, rng);
     const fmt = { id: `p${Math.floor(rng() * 1e9).toString(36)}`, kind: 'picture', word: w.en, ja: w.ja, choices: shuffle([w.emoji, ...others.map((x) => x.emoji)], rng), answer: w.emoji };
-    return { kind, word: w.en, fmt };
+    return { kind, word: w.en, en: w.en, ja: w.ja, rk, fmt };
   }
   if (kind === 'fill') {
-    const c = fresh(b.blanks, (x) => `c:${x.q}`);
-    return { kind, word: c.q, fmt: fillFor(c, rng) };
+    const { pick: c, rk } = fresh(b.blanks, (x) => `c:${x.q}`);
+    return { kind, word: c.q, en: c.a, rk, fmt: fillFor(c, rng) };
   }
   if (kind === 'order') {
-    const s = fresh(b.sentences, (x) => `s:${x.en}`);
-    return { kind, word: s.en, fmt: buildOrder(s.en, s.ja, rng) };
+    const { pick: s, rk } = fresh(b.sentences, (x) => `s:${x.en}`);
+    return { kind, word: s.en, en: '', rk, fmt: buildOrder(s.en, s.ja, rng) };
   }
   if (kind === 'mc') {
-    const c = fresh(b.choice, (x) => `c:${x.q}`);
-    return { kind, word: c.q, fmt: buildMc({ q: '', a: c.a, o: c.o, prompt: c.q }, rng) };
+    const { pick: c, rk } = fresh(b.choice, (x) => `c:${x.q}`);
+    const { text, pic } = splitPicture(c.q);
+    const fmt = buildMc({ q: '', a: c.a, o: c.o, prompt: text }, rng);
+    if (pic) fmt.pic = pic;
+    return { kind, word: c.q, en: c.a, rk, fmt };
   }
-  const q = fresh(b.pool, (x) => `w:${x.q}`);
+  const { pick: q, rk } = fresh(b.pool, (x) => `w:${x.q}`);
   const k = pickFormat([kind], q, rng);           // type に向かない単語は mc に落ちる
-  return { kind: k, word: q.q, fmt: k === 'mc' ? buildMc(q, rng) : buildFor(k, q, b.pool, rng) };
+  return { kind: k, word: q.q, en: q.q, ja: q.a, rk, fmt: k === 'mc' ? buildMc(q, rng) : buildFor(k, q, b.pool, rng) };
 }
 
 let seq = 0;
-export function startSet(house, level, { rng = Math.random, now = Date.now() } = {}) {
+export function startSet(house, level, { rng = Math.random, now = Date.now(), recent = null } = {}) {
   if (!HOUSES[house]) throw new WordHouseError('no such house');
   const lv = HOUSES[house].includes(level) ? level : HOUSES[house][HOUSES[house].length - 1];
   const used = new Set();
   const items = [];
   for (let i = 0; i < SET_SIZE; i += 1) {
     const kind = LEVELS[lv].weights[Math.floor(rng() * LEVELS[lv].weights.length)];
-    items.push({ ...itemFor(lv, kind, used, rng), id: `wh${now.toString(36)}${(seq += 1).toString(36)}`, attempt: 1 });
+    items.push({ ...itemFor(lv, kind, used, rng, recent), id: `wh${now.toString(36)}${(seq += 1).toString(36)}`, attempt: 1 });
   }
-  return { house, level: lv, items, i: 0, firstTry: 0, correct: 0, coins: 0, xp: 0, askedAt: now, startedAt: now };
+  const set = { house, level: lv, items, i: 0, firstTry: 0, correct: 0, coins: 0, xp: 0, askedAt: now, startedAt: now };
+  // 子どもの 記おくは セットの 外に（保存は 部屋が する）。JSON に しても 出ない ように 見えない プロパティで。
+  if (recent) Object.defineProperty(set, 'recent', { value: recent, enumerable: false });
+  return set;
 }
 
 export const levelInfo = (level) => ({ level, en: LEVELS[level].en, ja: LEVELS[level].ja });
@@ -133,7 +165,8 @@ export function answer(set, qid, given, { rng = Math.random, now = Date.now() } 
   const it = set.items[set.i];
   if (!it || it.id !== qid) throw new WordHouseError('no question');
   const correct = checkFormat(it.fmt, given);
-  const out = { qid, kind: it.kind, word: it.word, attempt: it.attempt, correct, fast: now - set.askedAt < FAST_MS };
+  // en / ja … こたえの 英単語と 意味（ごほうび：wordhouse-gifts.js。部屋は ページに そのまま 送らない）。
+  const out = { qid, kind: it.kind, word: it.word, en: it.en || '', ja: it.ja || '', attempt: it.attempt, correct, fast: now - set.askedAt < FAST_MS, ...(it.fmt.pic ? { pic: it.fmt.pic } : {}) };
   if (!correct && it.attempt === 1) {
     it.attempt = 2;
     reshuffle(it.fmt, rng);
@@ -141,6 +174,8 @@ export function answer(set, qid, given, { rng = Math.random, now = Date.now() } 
     return { ...out, retry: true, coins: 0, xp: 0, reveal: revealFormat(it.fmt), diff: diffFormat(it.fmt, given), format: publicFormat(it.fmt, { attempt: 2 }) };
   }
   out.retry = false;
+  // 1 回で 正解 → わすれて よい。まちがえた ことば → 8 問 あとに もう いちど（recent.js）。
+  if (set.recent && it.rk) noteResult(set.recent, streamOf(set.level), it.rk, correct && it.attempt === 1);
   out.coins = correct ? (it.attempt === 1 ? COIN : COIN_RETRY) : 0;
   out.xp = correct && it.attempt === 1 ? XP : 0;
   if (!correct) { out.reveal = revealFormat(it.fmt); out.diff = diffFormat(it.fmt, given); }

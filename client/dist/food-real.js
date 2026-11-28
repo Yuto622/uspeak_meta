@@ -108,6 +108,29 @@ const BUILD = {
     berry.rotation.z = 0.12; mesh(g, new THREE.ConeGeometry(0.06, 0.03, 6), P({ color: 0x3f8f3a, roughness: 0.6 }), 0.0, 0.975, 0.52);
     g.rotation.y = 0.5;
   },
+  // パンや（U-Speak島の Sunny Bakery・2026-11）。クロワッサン＝まがった 三日月に 層の すじ。しょくパン＝山の 形の 1 きん。
+  croissant(g) {
+    const crust = tex(128, (c, S) => { const gr = c.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, '#9a5a1f'); gr.addColorStop(0.5, '#d18a3a'); gr.addColorStop(1, '#f0c27a'); c.fillStyle = gr; c.fillRect(0, 0, S, S); for (let i = 0; i < 260; i += 1) { c.fillStyle = `rgba(${rnd() > 0.5 ? '110,55,15' : '255,225,160'},${rnd() * 0.18})`; c.beginPath(); c.arc(rnd() * S, rnd() * S, 0.6 + rnd() * 2.5, 0, 7); c.fill(); } });
+    const mat = P({ map: crust, color: crust ? 0xffffff : 0xd18a3a, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.4 });
+    // 7 つの ふくらみを 三日月に ならべる（まんなかが いちばん 太い）。
+    const n = 7;
+    for (let i = 0; i < n; i += 1) {
+      const t = i / (n - 1) - 0.5, a = t * 2.3, r = 0.55;
+      const fat = 0.26 * (1 - Math.abs(t) * 1.25) + 0.07;
+      const s = mesh(g, new THREE.SphereGeometry(1, 32, 18), mat, Math.sin(a) * r, fat * 0.8, -Math.cos(a) * r + r * 0.65);
+      s.scale.set(fat * 0.95, fat * 0.82, fat * 1.25); s.rotation.y = a;
+    }
+    for (let i = 0; i < n - 1; i += 1) { const t = (i + 0.5) / (n - 1) - 0.5, a = t * 2.3, r = 0.55; const fat = 0.26 * (1 - Math.abs(t) * 1.25) + 0.07; const k = mesh(g, new THREE.TorusGeometry(fat * 0.9, 0.012, 6, 24, Math.PI), P({ color: 0x8a4a16, roughness: 0.6 }), Math.sin(a) * r, fat * 0.82, -Math.cos(a) * r + r * 0.65); k.rotation.set(0, a + Math.PI / 2, 0); }
+    g.rotation.y = 0.6;
+  },
+  bread(g) {
+    const crumb = tex(128, (c, S) => { c.fillStyle = '#f6e6c2'; c.fillRect(0, 0, S, S); for (let i = 0; i < 400; i += 1) { c.fillStyle = `rgba(200,160,100,${rnd() * 0.3})`; c.beginPath(); c.arc(rnd() * S, rnd() * S, 0.5 + rnd() * 1.8, 0, 7); c.fill(); } });
+    const crust = P({ color: 0xb8692a, roughness: 0.6, clearcoat: 0.25 });
+    // 1 きん：四角い 下と、まるい 山 2 つ。手前の 切り口は 白い。
+    mesh(g, new THREE.BoxGeometry(0.9, 0.5, 0.62), [crust, crust, crust, crust, P({ map: crumb, color: crumb ? 0xffffff : 0xf6e6c2, roughness: 0.9 }), crust], 0, 0.25, 0);
+    for (const x of [-0.22, 0.22]) { const d = mesh(g, new THREE.SphereGeometry(0.3, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), crust, x, 0.5, 0); d.scale.set(1, 0.75, 1.03); const f = mesh(g, new THREE.CircleGeometry(0.3, 32, 0, Math.PI), P({ map: crumb, color: crumb ? 0xffffff : 0xf6e6c2, roughness: 0.9, side: THREE.DoubleSide }), x, 0.5, 0.311); f.scale.y = 0.75; f.castShadow = false; }
+    g.rotation.y = -0.4;
+  },
   milk(g) { liquid(g, 0xfdfcf6, { y1: 0.72, rough: 0.5 }); cup(g); },
   juice(g) {
     liquid(g, 0xf79a1c, { y1: 0.7, foam: 0xffc45a }); cup(g);

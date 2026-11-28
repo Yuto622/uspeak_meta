@@ -97,3 +97,32 @@ export function judgeHeard(step, name, heard, level) {
   const correct = best.correct && !nearerWrong;
   return { correct, close: !correct && !nearerWrong && (best.close || false), heard: text };
 }
+
+// ---- 会話の おわりの おれい（報酬の 設計書 v1.1 の 3・5 の 2）------------------------------------
+// 住民が お礼に もの（たべもの・かぐ）を くれる。**1 人 1 日 1 回**、**ぜんぶの ターンを つづけて 答えて**、
+// まちがい ＋ じぶんで いみを 見た 回数が THANKS_MAX_SLIPS まで の とき だけ（読まずに 当てた 子には 出ない）。
+// かぐは まだ もって いなければ（1 回だけ）、あとは たべもの。配りすぎない：どれも 屋台・お店の 安い 品。
+export const THANKS = {
+  0: ['furniture:cushion', 'food:cookie'],   // Emma（ひろば）
+  1: ['food:donut'],                         // Oliver（パンや）
+  2: ['furniture:clock', 'food:juice'],      // Luna（みなと・「5 じに でる」）
+  3: ['furniture:plant', 'food:apple'],      // Finn（もり）
+  cafe: ['food:cake'],                       // Mia（カフェ）
+};
+export const THANKS_MAX_SLIPS = 1;
+// 1 回の 会話の すすみぐあい（部屋が もつ）。step 0 から 1 つずつ。
+export const newRun = (id) => ({ id: String(id), next: 0, slips: 0, broken: false });
+export function thanksVerdict(run, id, day, given = {}) {
+  const lesson = lessonOf(id);
+  if (!lesson || !THANKS[id]) return 'none';
+  if (!run || run.id !== String(id) || run.broken || run.next < lesson.steps.length) return 'broken';
+  if (run.slips > THANKS_MAX_SLIPS) return 'slips';
+  if (given[String(id)] === day) return 'today';
+  return 'earned';
+}
+export function sanitizeThanks(raw) {
+  const out = {};
+  const src = raw && typeof raw === 'object' ? raw : {};
+  for (const id of Object.keys(THANKS)) if (typeof src[id] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(src[id])) out[id] = src[id];
+  return out;
+}

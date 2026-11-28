@@ -11,7 +11,7 @@ process.env.LOG_LEVEL = 'error';
 
 const { startServer } = await import('../src/index.js');
 const { Client } = await import('colyseus.js');
-const { BANK } = await import('../src/game/wordhouse.js');
+const { BANK, splitPicture } = await import('../src/game/wordhouse.js');
 const { FW } = await import('../src/game/fishworld.js');
 
 let server; let url;
@@ -28,7 +28,7 @@ after(async () => { await server.shutdown('test'); });
 // The right answer, from the bank the room drew it from — the way a child knows the words.
 function solve(level, f) {
   const b = BANK[level];
-  if (f.kind === 'mc' && f.prompt) return b.choice.find((x) => x.q === f.prompt).a;
+  if (f.kind === 'mc' && f.prompt) return b.choice.find((x) => splitPicture(x.q).text === f.prompt).a;
   if (f.kind === 'mc') return b.pool.find((q) => q.q === f.word).a;
   if (f.kind === 'match') return f.left.map((en) => b.pool.find((q) => q.q === en).a);
   if (f.kind === 'listen') return f.word;
