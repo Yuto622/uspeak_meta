@@ -92,8 +92,9 @@ var fmt=function(n){return (Number(n)||0).toLocaleString('ja-JP')};
 var hm=function(min){min=Math.round(min||0);if(min<60)return min+'分';var h=Math.floor(min/60),m=min%60;return h+'時間'+(m?m+'分':'')};
 var WD=['日','月','火','水','木','金','土'];
 var SPACE_JA={'main':'メインの島（そと）','in:home':'じぶんの家','talk':'おはなし島','in:plaza':'広場','in:room':'部屋','other':'その他'};
-var spaceName=function(k){return SPACE_JA[k]||k};
-var DEV_JA={pc:'パソコン',tablet:'タブレット',phone:'スマホ'};
+var LABELS={};
+var spaceName=function(k){return SPACE_JA[k]||LABELS[k]||(String(k).indexOf('roblox:')===0?'Roblox・'+String(k).slice(7):k)};
+var DEV_JA={pc:'パソコン',tablet:'タブレット',phone:'スマホ',roblox:'Roblox'};
 var dt=function(ms){if(!ms)return '—';var d=new Date(ms+9*3600e3);return d.toISOString().slice(5,16).replace('T',' ').replace('-','/')};
 var dtf=function(ms){if(!ms)return '—';var d=new Date(ms+9*3600e3);return d.toISOString().slice(0,16).replace('T',' ')};
 var md=function(day){return day.slice(5).replace('-','/')};
@@ -237,10 +238,10 @@ function render(){
 
 function renderOverview(v){
   return get('/usage/overview?'+params()).then(function(d){
-    fillClasses(d.classes);
+    fillClasses(d.classes);if(d.labels)LABELS=d.labels;
     var k=d.kpi;
     var labels=d.series.map(function(s){return s.day});
-    v.innerHTML='<div class="tiles" style="margin-bottom:12px">'+
+    v.innerHTML=(d.trackingSince&&d.trackingSince>d.from?'<div class="note">Web 版の 時間・場所・端末の 記録は '+esc(d.trackingSince.replace(/-/g,'/'))+' から（この画面を入れた日）。それより前は Roblox の記録（時間・回答）だけが入っています。</div>':!d.trackingSince?'<div class="note">Web 版の 記録はまだありません（生徒が Web 版に入ると 1 秒ごとに たまります）。Roblox の記録があれば それは入っています。</div>':'')+'<div class="tiles" style="margin-bottom:12px">'+
       tile('利用した人数',fmt(k.users)+'人',d.from.replace(/-/g,'/')+'〜'+d.to.replace(/-/g,'/'))+tile('接続していた時間',hm(k.onMin),'全員の合計')+tile('学習中の時間',hm(k.actMin),'2分以内に動いたか答えた時間')+
       tile('1人1日あたりの学習中',hm(k.avgActPerUserDay),'来た日の平均')+tile('入った回数',fmt(k.logins)+'回')+tile('回答',fmt(k.answers)+'問',k.accuracy==null?'':'正答率 '+k.accuracy+'%')+'</div>'+
       '<div class="grid">'+
@@ -259,7 +260,7 @@ function renderOverview(v){
     heatmap($('#ch-heat'),d.heat,'分');
     $('#ch-dev').innerHTML=segBar(d.devices.map(function(x,i){return {label:DEV_JA[x.key]||x.key,value:x.logins,color:['var(--s1)','var(--s2)','var(--s3)'][i]}}));
     $('#ch-sp').innerHTML=barList(d.spaces.map(function(x){return {label:spaceName(x.key),value:x.min,sub:x.key}}),hm);
-    $('#ch-md').innerHTML=d.modes.length?'<table><thead><tr><th>形</th><th class="n">回答</th><th>正答率</th></tr></thead><tbody>'+d.modes.map(function(m){return '<tr><td>'+esc(m.mode)+'</td><td class="n">'+fmt(m.n)+'</td><td>'+accCell(m.r,m.n)+'</td></tr>'}).join('')+'</tbody></table>':'<div class="empty">まだ記録がありません</div>';
+    $('#ch-md').innerHTML=d.modes.length?'<table><thead><tr><th>形</th><th class="n">回答</th><th>正答率</th></tr></thead><tbody>'+d.modes.map(function(m){return '<tr><td>'+esc(spaceName(m.mode))+'</td><td class="n">'+fmt(m.n)+'</td><td>'+accCell(m.r,m.n)+'</td></tr>'}).join('')+'</tbody></table>':'<div class="empty">まだ記録がありません</div>';
   });
 }
 
@@ -283,8 +284,8 @@ function drawTable(v){
 function renderStudent(v){
   if(!S.sc||!S.sn){v.innerHTML='<div class="empty">「生徒一覧」で生徒をえらんでください。</div>';return Promise.resolve()}
   return get('/usage/student?'+new URLSearchParams({days:S.days,class:S.sc,name:S.sn}).toString()).then(function(d){
-    var p=d.profile||{},t=d.totals;
-    var note=d.tracking?(d.trackingSince?'<div class="muted">使用履歴の記録は '+esc(d.trackingSince)+' から。</div>':''):'<div class="note">この生徒の使用履歴（分・場所・端末）はまだありません。カレンダーと月ごとのグラフは、前からある記録（答えた日・月ごとのまとめ）から出しています。</div>';
+    var p=d.profile||{},t=d.totals;if(d.labels)LABELS=d.labels;
+    var note=d.tracking?(d.trackingSince?'<div class="muted">Web 版の記録は '+esc(d.trackingSince)+' から。'+(d.roblox?'Roblox の時間・回答も入っています。':'')+'</div>':''):d.roblox?'<div class="note">Web 版の使用履歴はまだありません。時間・回答は Roblox の記録から出しています。</div>':'<div class="note">この生徒の使用履歴（分・場所・端末）はまだありません。カレンダーと月ごとのグラフは、前からある記録（答えた日・月ごとのまとめ）から出しています。</div>';
     v.innerHTML='<h2 style="font-size:20px;margin-bottom:4px">'+esc(d.name)+' <span class="pill">'+esc(d['class'])+'</span> <span class="muted" style="font-weight:400">最後に来た '+dtf(p.lastSeen)+'</span></h2>'+note+
       '<div class="tiles" style="margin:10px 0 12px">'+tile('期間の接続',hm(t.onMin),d.from.replace(/-/g,'/')+'〜')+tile('期間の学習中',hm(t.actMin))+tile('利用日数',fmt(t.activeDays)+'日','期間内')+tile('回答',fmt(t.answers)+'問',t.answers?'正答率 '+Math.round(t.right/t.answers*100)+'%':'')+
       tile('レベル',p.level?fmt(p.level):'—','XP 累計 '+fmt(p.totalXp))+tile('総学習時間',hm(p.studyMin),'学習日 '+fmt(p.studyDays)+'日（累計）')+tile('連続ログイン',fmt(p.streak)+'日','はじめて '+(p.firstSeen?dtf(p.firstSeen).slice(0,10):'—'))+'</div>'+
@@ -312,7 +313,7 @@ function renderStudent(v){
     columns($('#ch-hr'),{h:160,labels:d.hours.map(function(_,i){return String(i)}),stacks:[{name:'接続',color:'var(--s1)',values:d.hours}],fmtX:function(x){return Number(x)%3===0?x+'時':''},maxTicks:24,tipX:function(x){return x+'時台'},fmtV:hm,aria:'時間帯ごとの接続時間'});
     $('#ch-dev').innerHTML=segBar(d.devices.map(function(x,i){return {label:DEV_JA[x.key]||x.key,value:x.logins,color:['var(--s1)','var(--s2)','var(--s3)'][i]}}));
     $('#ss').innerHTML=d.sessions.length?'<div class="tablewrap" style="max-height:340px"><table><thead><tr><th>はじめ</th><th>おわり</th><th class="n">長さ</th><th class="n">学習中</th><th>端末</th><th>道すじ</th></tr></thead><tbody>'+d.sessions.map(function(s){return '<tr><td>'+dtf(s.start)+'</td><td>'+dt(s.end)+'</td><td class="n">'+hm(s.onMin)+'</td><td class="n">'+hm(s.actMin)+'</td><td>'+esc(DEV_JA[s.device]||s.device)+'</td><td style="white-space:normal">'+s.path.map(function(k){return '<span class="pill">'+esc(spaceName(k))+'</span>'}).join(' → ')+(s.more?' <span class="muted">ほか '+s.more+'回移動</span>':'')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">この期間の入室の記録はありません</div>';
-    $('#md').innerHTML=d.modes.length?'<table><thead><tr><th>形</th><th class="n">回答</th><th class="n">正解</th><th>正答率</th></tr></thead><tbody>'+d.modes.map(function(m){return '<tr><td>'+esc(m.mode)+'</td><td class="n">'+fmt(m.n)+'</td><td class="n">'+fmt(m.r)+'</td><td>'+accCell(m.r,m.n)+'</td></tr>'}).join('')+'</tbody></table>':'<div class="empty">この期間の記録はありません</div>';
+    $('#md').innerHTML=d.modes.length?'<table><thead><tr><th>形</th><th class="n">回答</th><th class="n">正解</th><th>正答率</th></tr></thead><tbody>'+d.modes.map(function(m){return '<tr><td>'+esc(spaceName(m.mode))+'</td><td class="n">'+fmt(m.n)+'</td><td class="n">'+fmt(m.r)+'</td><td>'+accCell(m.r,m.n)+'</td></tr>'}).join('')+'</tbody></table>':'<div class="empty">この期間の記録はありません</div>';
     $('#qz').innerHTML=d.quiz.length?'<table><thead><tr><th>どこで</th><th>島</th><th class="n">回答</th><th>正答率</th></tr></thead><tbody>'+d.quiz.map(function(q){return '<tr><td><span class="pill">'+(q.source==='web'?'Web':'Roblox')+'</span></td><td>'+esc(q.world)+'</td><td class="n">'+fmt(q.n)+'</td><td>'+accCell(q.right,q.n)+'</td></tr>'}).join('')+'</tbody></table>':'<div class="empty">この期間の記録はありません</div>';
     var ml=d.months.map(function(m){return m.month});var mfx=function(x){return Number(x.slice(5))+'月'};
     if(ml.length){

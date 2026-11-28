@@ -25,18 +25,21 @@ export function mountUsageRoutes(api, { service, allowed = () => null, now = Dat
     if (list && q.cls && !list.includes(q.cls)) { res.status(404).json({ ok: false, error: 'class' }); return null; }
     return { ...q, allowed: list };
   };
-  api.get('/usage/overview', limiter, (req, res) => {
+  api.get('/usage/overview', limiter, async (req, res) => {
     const q = scoped(req, res); if (!q) return;
-    try { res.json({ ok: true, ...service.overview({ days: q.days, cls: q.cls, allowed: q.allowed }) }); } catch (err) { log.warn?.('[usage] overview failed:', err.message); res.status(500).json({ ok: false, error: 'failed' }); }
+    try { res.json({ ok: true, ...(await service.overview({ days: q.days, cls: q.cls, allowed: q.allowed })) }); } catch (err) { log.warn?.('[usage] overview failed:', err.message); res.status(500).json({ ok: false, error: 'failed' }); }
   });
-  api.get('/usage/class', limiter, (req, res) => {
+  api.get('/usage/class', limiter, async (req, res) => {
     const q = scoped(req, res); if (!q) return;
-    try { res.json({ ok: true, days: q.days, class: q.cls, rows: service.rows(q), classes: q.allowed || service.classes() }); } catch (err) { log.warn?.('[usage] class failed:', err.message); res.status(500).json({ ok: false, error: 'failed' }); }
+    try { res.json({ ok: true, days: q.days, class: q.cls, rows: await service.rows(q), classes: q.allowed || await service.classes() }); } catch (err) { log.warn?.('[usage] class failed:', err.message); res.status(500).json({ ok: false, error: 'failed' }); }
   });
-  api.get('/usage/class.csv', limiter, (req, res) => {
+  api.get('/usage/class.csv', limiter, async (req, res) => {
     const q = scoped(req, res); if (!q) return;
-    res.type('text/csv; charset=utf-8').set('Content-Disposition', `attachment; filename="${safeFile(`uspeak-usage-${q.cls || 'all'}-${q.days}d-${fileDay(now())}`)}.csv"`);
-    res.send(service.rowsCsv(q));
+    try {
+      const csv = await service.rowsCsv(q);
+      res.type('text/csv; charset=utf-8').set('Content-Disposition', `attachment; filename="${safeFile(`uspeak-usage-${q.cls || 'all'}-${q.days}d-${fileDay(now())}`)}.csv"`);
+      res.send(csv);
+    } catch (err) { log.warn?.('[usage] csv failed:', err.message); res.status(500).json({ ok: false, error: 'failed' }); }
   });
   const student = async (req, res, csv) => {
     const q = scoped(req, res, { needName: true }); if (!q) return;

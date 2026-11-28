@@ -705,7 +705,12 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     return rpg.state.current || 'willow';
   }
   function joinOptions() {
-    return { classCode: state.classCode, name: state.name, teacherKey: state.teacherKey || undefined, pin: state.pin || undefined, avatar: avatars.config };
+    return { classCode: state.classCode, name: state.name, teacherKey: state.teacherKey || undefined, pin: state.pin || undefined, avatar: avatars.config, device: deviceHint() };
+  }
+  // 使用履歴の 端末（/admin/usage）。iPadOS の Safari は「Macintosh」と 名のるので、さわれる Mac は タブレットと 教える。
+  // ほかは サーバーが User-Agent から きめる（undefined は 送られない）。
+  function deviceHint() {
+    try { return /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? 'tablet' : undefined; } catch { return undefined; }
   }
   // プレミアムの 島（英会話島・みんなで はなす しま・英検の 3 島・英会話の お店）。名簿の「プレミアム」を 知って いるのは
   // サーバーだけ なので、**オフラインでは いつも しめる**（前は オフラインだと 錠が からっぽで、英検の 島に 飛べた）。
@@ -1465,6 +1470,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     get mode() { return state.mode; },
     get sessionId() { return state.sessionId; },
     get room() { return room; },
+    get shops() { return { planetarium, library, ...venues }; },   // 検査・実機の しらべもの用（プラネタリウム・すいぞくかん など 中の 画面）
     get wallet() { return state.wallet; },
     get remotes() { return remotes; },
     get gp() { return gp; },

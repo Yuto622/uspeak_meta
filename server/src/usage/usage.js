@@ -118,6 +118,62 @@ export function sanitizeSession(raw) {
     p: (Array.isArray(raw.p) ? raw.p : []).map((s) => spaceKey(s)).slice(0, PATH_CAP), more: n(raw.more) };
 }
 
+// 2 つの 箱を 足した 新しい 箱（Web の 使用履歴 ＋ Roblox の 記録）。もとの 箱は かえない。
+export function addDay(a, b) {
+  const d = blankDay();
+  for (const x of [a, b]) {
+    if (!x) continue;
+    for (const k of ['on', 'act', 'lg', 'r', 'w', 'ai', 'ch', 'buy', 'xp', 'coin']) d[k] += Number(x[k]) || 0;
+    for (const m of ['sp', 'h', 'dv']) for (const [k, v] of Object.entries(x[m] || {})) d[m][k] = (d[m][k] || 0) + (Number(v) || 0);
+    for (const [k, v] of Object.entries(x.md || {})) { const c = (d.md[k] ||= [0, 0]); c[0] += Number(v?.[0]) || 0; c[1] += Number(v?.[1]) || 0; }
+    if (x.f && (!d.f || x.f < d.f)) d.f = x.f;
+    if (x.l > d.l) d.l = x.l;
+  }
+  return d;
+}
+
+// Roblox の 記録（roblox_events の source=roblox の 行）を 1 人 1 日の 箱に。**保存は しない**（行は store に もう ある）。
+// Web の 使用履歴は 部屋の tick から 数えるので、ここでは Roblox の 行だけ（Web の 行を 足すと 二重に なる）。
+//   session … seconds を 接続＝学習中の 秒に、場所は 'roblox:<world>'、入った 回数 +1、coinsEarned
+//   quiz    … はじめての 回答（retry でない）を 正解・不正解に、形は 'roblox:<world>'
+//   ほか    … 来た 時刻だけ
+// childOf(e) は { key, c, n }（どの 子か わからない 行は null → 数えない）。
+export const robloxWorld = (w) => String(w || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24) || 'other';
+export function robloxDays(events, { childOf, now = Date.now() } = {}) {
+  const out = new Map();
+  const n = (v) => { const x = Math.floor(Number(v)); return Number.isFinite(x) && x > 0 ? x : 0; };
+  const yes = (v) => v === true || v === 1 || v === 'true' || v === '1';
+  for (const e of events || []) {
+    if (!e || e.source !== 'roblox') continue;
+    const ts = Number(e.ts) || 0;
+    if (!(ts > 0) || ts > now + 10 * 60000) continue;
+    const who = childOf(e); if (!who) continue;
+    let st = out.get(who.key);
+    if (!st) { st = { key: who.key, c: who.c, n: who.n, d: Object.create(null), s: [] }; out.set(who.key, st); }
+    const day = (st.d[dayKey(ts)] ||= blankDay());
+    const where = `roblox:${robloxWorld(e.world)}`;
+    const data = e.data || {};
+    if (e.type === 'session') {
+      const sec = Math.min(6 * 3600, n(data.seconds));
+      if (sec) {
+        sampleDay(day, { sec, active: true, space: where, now: ts });
+        day.lg += 1; day.coin += n(data.coinsEarned);
+        st.s.push({ a: ts - sec * 1000, b: ts, on: sec, act: sec, dv: 'roblox', p: [where], more: 0 });
+      }
+    } else if (e.type === 'quiz' && !yes(data.retry)) {
+      countDay(day, { mode: where, correct: yes(data.correct) }, ts);
+    } else {
+      if (!day.f || ts < day.f) day.f = ts;
+      if (ts > day.l) day.l = ts;
+    }
+  }
+  for (const st of out.values()) { st.s.sort((a, b) => a.b - b.b); if (st.s.length > SESSION_CAP) st.s.splice(0, st.s.length - SESSION_CAP); }
+  return [...out.values()];
+}
+
+// その 日に 来たか（Web の 秒・入った 回数・Roblox の 回答の どれか）。
+const cameOn = (d) => d.on > 0 || d.lg > 0 || d.r + d.w > 0;
+
 // ---- 集計（画面の JSON）-------------------------------------------------------------------
 const sum = (list, f) => list.reduce((s, x) => s + (f(x) || 0), 0);
 const min = (sec) => Math.round((sec || 0) / 60);
@@ -137,7 +193,7 @@ export function overview(students, { days = 90, now = Date.now() } = {}) {
   for (const st of students) {
     for (const [k, d] of daysIn(st, from, to)) {
       const p = perDay[k]; if (!p) continue;
-      if (d.on > 0 || d.lg > 0) { p.users += 1; users.add(st.key); }
+      if (cameOn(d)) { p.users += 1; users.add(st.key); }
       p.on += d.on; p.act += d.act; p.logins += d.lg;
       const wd = jstWeekday(k);
       for (const [h, s] of Object.entries(d.h)) heat[wd][Number(h)] += s;
@@ -176,7 +232,7 @@ export function studentRow(st, record, { days = 30, now = Date.now() } = {}) {
     if (k >= mo && k <= to) { monthOn += d.on; monthAct += d.act; }
     if (k < from || k > to) continue;
     on += d.on; act += d.act; r += d.r; w += d.w;
-    if (d.on > 0 || d.lg > 0) activeDays += 1;
+    if (cameOn(d)) activeDays += 1;
   }
   const recLast = Date.parse(record?.last_seen || '') || 0;
   // 使用履歴が まだ ない 子（この 機能より 前の 記録だけ）は、月ごとの 記録（months_json）から 回答の 数を 出す（≈）。
@@ -234,7 +290,7 @@ export function studentDetail(st, record, { days = 90, now = Date.now() } = {}) 
     .map(([k, m]) => ({ month: k, min: min(m.seconds), answers: m.answers || 0, correct: m.correct || 0, xp: m.xp || 0, coins: m.coins || 0, days: (m.days || []).length }));
   return {
     from, to, days,
-    totals: { onMin: sum(daily, (d) => d.onMin), actMin: sum(daily, (d) => d.actMin), activeDays: daily.filter((d) => d.onMin > 0 || d.logins > 0).length,
+    totals: { onMin: sum(daily, (d) => d.onMin), actMin: sum(daily, (d) => d.actMin), activeDays: daily.filter((d) => d.onMin > 0 || d.logins > 0 || d.r + d.w > 0).length,
       answers: sum(daily, (d) => d.r + d.w), right: sum(daily, (d) => d.r), logins: sum(daily, (d) => d.logins), ai: sum(daily, (d) => d.ai), chats: sum(daily, (d) => d.ch), buys: sum(daily, (d) => d.buy) },
     calendar, daily,
     spaces: Object.entries(sp).map(([key, s]) => ({ key, min: min(s) })).sort((a, b) => b.min - a.min),
