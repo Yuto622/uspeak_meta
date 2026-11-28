@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { CYCLE_SEC } from '../../../client/dist/world-clock.js';
 import { weekIndex } from './daily.js';
+import { fillName } from '../../../client/dist/lesson-data.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const FARM_PATH = path.resolve(here, '../../../client/dist/farm.json');
@@ -118,7 +119,9 @@ function loadBank() {
   for (const f of bank.water) need(f.pic && f.q && f.q.includes('___') && f.a && f.d?.length === 3 && !f.d.includes(f.a), `water "${f.q}"`);
   for (const r of bank.talk) need(r.says && r.a && r.d?.length === 3 && !r.d.includes(r.a), `talk "${r.says}"`);
   for (const id of ['chicken', 'sheep', 'cow']) need(bank.sounds?.[id] && bank.soundsAll.includes(bank.sounds[id]), `sound for ${id}`);
-  const reply = (r, what) => need(r && r.says && r.a && r.d?.length === 3 && !r.d.includes(r.a), what);
+  // 会話の こたえ：まちがいは 答えと ちがい、ぜんぶに いみ（replyJa）が ある（ページは さいしょ かくす）。
+  const reply = (r, what) => need(r && r.says && r.ja && r.a && r.d?.length === 3 && !r.d.includes(r.a) && [r.a, ...r.d].every((c) => typeof bank.replyJa?.[c] === 'string' && bank.replyJa[c]), what);
+  for (const r of bank.talk) reply(r, `talk "${r.says}"`);
   for (const [id, lines] of Object.entries(bank.festival || {})) { need(Array.isArray(lines) && lines.length >= 2, `festival ${id}`); for (const r of lines) reply(r, `festival ${id} "${r?.says}"`); }
   reply(bank.birthday, 'birthday line');
   return bank;
@@ -403,6 +406,15 @@ function orderQ(act, en, ja, pic, extra = {}) {
 function choiceQ(act, kind, pic, prompt, answer, distractors, extra = {}) {
   return { id: qid(), act, kind, pic, prompt, choices: shuffle([answer, ...distractors]), answer, ...extra };
 }
+// 村の 人との 会話（talk・おまつり・たんじょうび）：{name} は 子どもの なまえ、えらぶ ものには いみを つける
+// （ページは あいての ことばの いみと いっしょに さいしょ かくして、🇯🇵 で 出す）。
+function replyQ(act, pic, who, line, name, extra = {}) {
+  const fill = (t) => fillName(t, name);
+  const q = choiceQ(act, 'reply', pic, { en: `${who}: "${fill(line.says)}"`, ja: `${who}「${fill(line.ja)}」` }, fill(line.a), line.d.map(fill), extra);
+  const jaOf = new Map([line.a, ...line.d].map((c) => [fill(c), fill(BANK.replyJa?.[c] || '')]));
+  q.choicesJa = q.choices.map((c) => jaOf.get(c) || '');
+  return q;
+}
 // Short words are spelt with letter tiles; long ones are picked from three spellings,
 // because ten tiles is a puzzle and not a word to a first-grader.
 function misspell(word) {
@@ -474,7 +486,7 @@ export const spotForAct = (act, spot) => {
   return where;
 };
 
-export function prepare(farm, act, params = {}, { now = Date.now(), coins = 0, spot = '' } = {}) {
+export function prepare(farm, act, params = {}, { now = Date.now(), coins = 0, spot = '', name = '' } = {}) {
   settle(farm, now);
   const day = farmDay(now);
   const season = seasonId(now);
@@ -656,7 +668,7 @@ export function prepare(farm, act, params = {}, { now = Date.now(), coins = 0, s
       const line = bday ? BANK.birthday : pick(BANK.talk.filter((x) => x.spot === spot || x.spot === 'any'));
       const who = FARM.spotById.get(spot).character;
       const gain = bday ? 2 : 1;
-      return choiceQ('talk', 'reply', bday ? '🎂' : '💬', { en: `${who}: "${line.says}"`, ja: `${who}「${line.ja}」` }, line.a, line.d, {
+      return replyQ('talk', bday ? '🎂' : '💬', who, line, name, {
         spot,
         effect: (f) => { f.talked[spot] = day; f.hearts[spot] = Math.min(10, (f.hearts[spot] || 0) + gain); return { en: `${who} smiles. ${'❤'.repeat(gain)} ${f.hearts[spot]}`, ja: `${who}が にっこり。${'❤'.repeat(gain)} ${f.hearts[spot]}` }; },
       });
@@ -671,7 +683,7 @@ export function prepare(farm, act, params = {}, { now = Date.now(), coins = 0, s
       if (farm.events[ev.id] === year) throw new FarmError('already joined');
       const line = pick(BANK.festival[ev.id]);
       const who = FARM.spotById.get(spot).character;
-      return choiceQ('event', 'reply', ev.emoji, { en: `${who}: "${line.says}"`, ja: `${who}「${line.ja}」` }, line.a, line.d, {
+      return replyQ('event', ev.emoji, who, line, name, {
         spot,
         effect: (f) => {
           f.events[ev.id] = year;

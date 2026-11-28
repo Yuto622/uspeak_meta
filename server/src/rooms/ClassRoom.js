@@ -1979,7 +1979,7 @@ export class ClassRoom extends Room {
     if (!where || !FARM.placeById.has(where)) { client.send('farm:error', { reason: 'unknown action' }); return; }
     if (!this.atFarmSpot(client.sessionId, where)) { client.send('farm:error', { reason: 'too far', spot: where }); return; }
     try {
-      const q = prepareFarm(priv.farm, act, msg?.params || {}, { now: Date.now(), coins: priv.wallet.coins, spot: where });
+      const q = prepareFarm(priv.farm, act, msg?.params || {}, { now: Date.now(), coins: priv.wallet.coins, spot: where, name: priv.name });
       priv.farm.q = q;
       client.send('farm:ask', farmAsk(q));
     } catch (err) {

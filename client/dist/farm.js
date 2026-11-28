@@ -404,6 +404,16 @@ export function createFarmUI({ send, toast, isOnline, onFarm, speak }) {
         <div class="farm-row"><button type="button" id="farm-order-clear" ${sent || !state.picked.length ? 'disabled' : ''}>↺ ${esc(isJa() ? 'やりなおす' : 'Undo')}</button></div>`;
       return;
     }
+    if (q.kind === 'reply') {
+      // 村の 人との 会話：さいしょは 英語だけ。🇯🇵 いみ で あいての ことばと えらぶ ものの いみが 出る（talk-choice.css）。
+      const ja = q.choicesJa || [];
+      box.innerHTML = `<div class="farm-pic">${esc(q.pic || '')}</div>
+        <div class="tc farm-reply" data-revealed="${state.meaning ? 1 : 0}">
+        <p class="farm-prompt">${esc(en)} <button type="button" class="farm-say" data-say="${esc(en)}" aria-label="きく">🔊</button><small class="tc-ja">${esc(q.prompt.ja || '')}</small></p>
+        <div class="tc-tools"><button type="button" class="tc-mean" id="farm-meaning" aria-pressed="${state.meaning ? 'true' : 'false'}">🇯🇵 <b class="en">Meaning</b><i class="ja">いみ</i></button></div>
+        <div class="farm-choices">${q.choices.map((c, i) => `<span class="farm-choice-row"><button type="button" data-choice="${esc(c)}" ${sent}>${esc(c)}${ja[i] ? `<small class="tc-ja">${esc(ja[i])}</small>` : ''}</button><button type="button" class="farm-say" data-say="${esc(c)}" aria-label="きく">🔊</button></span>`).join('')}</div></div>`;
+      return;
+    }
     box.innerHTML = `${head}<div class="farm-choices">${q.choices.map((c) => `<button type="button" data-choice="${esc(c)}" ${sent}>${esc(c)}</button>`).join('')}</div>`;
   }
 
@@ -413,6 +423,7 @@ export function createFarmUI({ send, toast, isOnline, onFarm, speak }) {
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.say !== undefined) { say(d.say); return; }
+    if (b.id === 'farm-meaning') { state.meaning = !state.meaning; renderQuestion(); return; }
     if (d.buy !== undefined) { const name = $(`input[data-name="${d.buy}"]`, dialog)?.value || ''; act('buy', { item: d.buy, qty: Number(d.qty) || 1, name }); return; }
     if (d.tool !== undefined) { act('tool', { item: d.tool }); return; }
     if (b.id === 'farm-water') { act('water'); return; }
@@ -459,7 +470,7 @@ export function createFarmUI({ send, toast, isOnline, onFarm, speak }) {
     if (dialog.open) render();
   }
   function onAsk(q) {
-    state.q = q; state.picked = []; state.result = null;
+    state.q = q; state.picked = []; state.result = null; state.meaning = false;
     renderQuestion();
     if (q.prompt?.en) say(q.prompt.en);
   }

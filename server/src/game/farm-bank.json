@@ -41,30 +41,32 @@
     { "pic": "🐦", "q": "Birds can ___.", "ja": "とりは とべる。", "a": "fly", "d": ["swim", "read", "cook"] },
     { "pic": "🍓", "q": "Strawberries are ___.", "ja": "いちごは あかい。", "a": "red", "d": ["blue", "black", "white"] }
   ],
+  "_replyJa": "talk / festival / birthday の こたえ（a と d）の いみ。ぜんぶ ある こと（ページは さいしょ かくして、🇯🇵 で 出す）。",
+  "replyJa": {"A pancake, please.": "パンケーキを ください。", "An omelet, please.": "オムレツを ください。", "Black.": "くろ。", "Blue.": "あお。", "Brown.": "ちゃいろ。", "Five.": "5こ。", "Good morning!": "おはよう！", "Good night!": "おやすみ！", "Good night.": "おやすみ。", "Goodbye!": "さようなら！", "Green.": "みどり。", "Happy Harvest Festival!": "しゅうかくさい おめでとう！", "Happy birthday!": "おたんじょうび おめでとう！", "Hello!": "こんにちは！", "Here you are.": "はい、どうぞ。", "I have two dogs.": "いぬを 2ひき かって います。", "I like dogs.": "いぬが すき です。", "I'm at home.": "いえに います。", "I'm fine, thank you.": "げんき です、ありがとう。", "I'm from Japan.": "にほんから きました。", "I'm seven years old.": "7さい です。", "I'm sorry.": "ごめんなさい。", "It's Monday today.": "きょうは げつようび です。", "It's a cow.": "うし です。", "It's a horse.": "うま です。", "It's a pig.": "ぶた です。", "It's a tomato.": "トマト です。", "It's a watermelon.": "すいか です。", "It's black and white.": "しろと くろ です。", "It's blue.": "あお です。", "It's hot today.": "きょうは あつい です。", "It's in the barn.": "こやに います。", "It's in the kitchen.": "だいどころに あります。", "It's orange.": "オレンジいろ です。", "It's red.": "あか です。", "It's spring.": "はる です。", "It's summer.": "なつ です。", "It's white.": "しろ です。", "My name is {name}.": "わたしの なまえは {name} です。", "Nice to meet you.": "はじめまして。", "No, I don't.": "いいえ、しません。", "No, I'm fine.": "ううん、だいじょうぶ。", "One.": "1こ。", "Pink.": "ピンク。", "Red.": "あか。", "See you!": "またね！", "See you.": "またね。", "Seeds, please.": "たねを ください。", "Ten.": "10こ。", "Thank you!": "ありがとう！", "They're brown.": "ちゃいろ です。", "They're green.": "みどり です。", "They're in the barn!": "こやに いるよ！", "They're in the box.": "はこに はいって います。", "Three.": "3こ。", "Two.": "2こ。", "White.": "しろ。", "Yellow.": "きいろ。", "Yes, I am!": "うん、わたしは そう！", "Yes, I am.": "はい、わたしは そうです。", "Yes, I do!": "うん、すき！", "Yes, I do.": "はい、すき です。", "Yes, I have a dog.": "うん、いぬを かって いるよ。", "Yes, it is!": "うん、そうだね！", "Yes, it is.": "はい、そう です。", "Yes, let's!": "うん、そうしよう！", "Yes, please.": "はい、おねがいします。", "You're welcome!": "どういたしまして！", "You're welcome.": "どういたしまして。"},
   "talk": [
-    { "spot": "any", "says": "Hello!", "ja": "こんにちは！", "a": "Hello!", "d": ["Goodbye!", "Thank you!", "Sorry!"] },
-    { "spot": "any", "says": "How are you?", "ja": "げんき？", "a": "I'm fine, thank you.", "d": ["I'm ten.", "It's red.", "Yes, it is."] },
-    { "spot": "any", "says": "What's your name?", "ja": "おなまえは？", "a": "My name is Ken.", "d": ["I'm fine.", "It's a cat.", "Good night."] },
-    { "spot": "any", "says": "How old are you?", "ja": "なんさい？", "a": "I'm seven.", "d": ["I'm happy.", "It's blue.", "Yes, I do."] },
-    { "spot": "any", "says": "Thank you!", "ja": "ありがとう！", "a": "You're welcome.", "d": ["Hello.", "I'm sorry.", "Good morning."] },
-    { "spot": "any", "says": "Goodbye!", "ja": "さようなら！", "a": "See you!", "d": ["Hello!", "Nice to meet you.", "Thank you."] },
-    { "spot": "any", "says": "Do you like carrots?", "ja": "にんじん すき？", "a": "Yes, I do.", "d": ["Yes, it is.", "I'm fine.", "It's two."] },
-    { "spot": "any", "says": "Good morning!", "ja": "おはよう！", "a": "Good morning!", "d": ["Good night!", "Goodbye!", "Thank you!"] },
-    { "spot": "seeds", "says": "What color is this? 🍅", "ja": "これは なにいろ？ 🍅", "a": "It's red.", "d": ["It's a cat.", "I'm fine.", "Yes, I do."] },
-    { "spot": "seeds", "says": "Can I help you?", "ja": "なにに しますか？", "a": "Seeds, please.", "d": ["I'm seven.", "Good night.", "It's blue."] },
-    { "spot": "seeds", "says": "Here you are.", "ja": "はい、どうぞ。", "a": "Thank you!", "d": ["Hello!", "I'm sorry.", "Good night!"] },
-    { "spot": "house", "says": "Is it sunny today?", "ja": "きょうは はれ？", "a": "Yes, it is.", "d": ["Yes, I do.", "I'm fine.", "It's a dog."] },
-    { "spot": "house", "says": "How many seeds? 🌱🌱", "ja": "たねは いくつ？ 🌱🌱", "a": "Two.", "d": ["Red.", "Yes.", "Ten years old."] },
-    { "spot": "house", "says": "Do you like vegetables?", "ja": "やさい すき？", "a": "Yes, I do.", "d": ["Yes, it is.", "It's green.", "I'm seven."] },
-    { "spot": "barn", "says": "What animal is this? 🐄", "ja": "これは なんの どうぶつ？ 🐄", "a": "It's a cow.", "d": ["It's a cat.", "It's red.", "I'm fine."] },
-    { "spot": "barn", "says": "Do you have a pet?", "ja": "ペットは いる？", "a": "Yes, I have a dog.", "d": ["Yes, it is red.", "I'm seven.", "Good morning."] },
-    { "spot": "barn", "says": "Do you like animals?", "ja": "どうぶつ すき？", "a": "Yes, I do!", "d": ["Yes, it is!", "It's blue.", "Goodbye!"] },
-    { "spot": "ship", "says": "How many boxes? 📦📦📦", "ja": "はこは いくつ？ 📦📦📦", "a": "Three.", "d": ["Blue.", "Yes.", "Seven years old."] },
-    { "spot": "ship", "says": "Good job!", "ja": "よく できたね！", "a": "Thank you!", "d": ["Goodbye!", "I'm sorry.", "It's a box."] },
-    { "spot": "ship", "says": "Are you tired?", "ja": "つかれた？", "a": "No, I'm fine.", "d": ["No, it's a box.", "Yes, it's red.", "I'm seven."] },
-    { "spot": "kitchen", "says": "Are you hungry?", "ja": "おなか すいた？", "a": "Yes, I am.", "d": ["Yes, I do.", "It's an egg.", "Goodbye."] },
-    { "spot": "kitchen", "says": "What do you want? 🍳", "ja": "なにが ほしい？ 🍳", "a": "An omelet, please.", "d": ["A cow, please.", "I'm fine.", "It's Monday."] },
-    { "spot": "kitchen", "says": "It's yummy!", "ja": "おいしいね！", "a": "Yes, it is!", "d": ["Yes, I do!", "No, I'm ten.", "Goodbye!"] }
+    { "spot": "any", "says": "Hello!", "ja": "こんにちは！", "a": "Hello!", "d": ["Goodbye!", "Good night!", "You're welcome!"] },
+    { "spot": "any", "says": "How are you?", "ja": "げんき？", "a": "I'm fine, thank you.", "d": ["I'm seven years old.", "I'm from Japan.", "I'm at home."] },
+    { "spot": "any", "says": "What's your name?", "ja": "おなまえは？", "a": "My name is {name}.", "d": ["I'm seven years old.", "I'm fine, thank you.", "I like dogs."] },
+    { "spot": "any", "says": "How old are you?", "ja": "なんさい？", "a": "I'm seven years old.", "d": ["I'm fine, thank you.", "I'm from Japan.", "I have two dogs."] },
+    { "spot": "any", "says": "Thank you!", "ja": "ありがとう！", "a": "You're welcome.", "d": ["I'm sorry.", "Good night.", "Nice to meet you."] },
+    { "spot": "any", "says": "Goodbye!", "ja": "さようなら！", "a": "See you!", "d": ["Hello!", "Nice to meet you.", "Good morning!"] },
+    { "spot": "any", "says": "Do you like carrots?", "ja": "にんじん すき？", "a": "Yes, I do.", "d": ["Yes, it is.", "Yes, I am.", "They're in the box."] },
+    { "spot": "any", "says": "Good morning!", "ja": "おはよう！", "a": "Good morning!", "d": ["Good night!", "Goodbye!", "You're welcome!"] },
+    { "spot": "seeds", "says": "What color is this? 🍅", "ja": "これは なにいろ？ 🍅", "a": "It's red.", "d": ["It's a tomato.", "It's blue.", "Yes, it is."] },
+    { "spot": "seeds", "says": "Can I help you?", "ja": "なにに しますか？", "a": "Seeds, please.", "d": ["Yes, it is.", "I'm seven years old.", "Here you are."] },
+    { "spot": "seeds", "says": "Here you are.", "ja": "はい、どうぞ。", "a": "Thank you!", "d": ["Hello!", "I'm sorry.", "You're welcome!"] },
+    { "spot": "house", "says": "Is it sunny today?", "ja": "きょうは はれ？", "a": "Yes, it is.", "d": ["Yes, I do.", "Yes, I am.", "It's Monday today."] },
+    { "spot": "house", "says": "How many seeds? 🌱🌱", "ja": "たねは いくつ？ 🌱🌱", "a": "Two.", "d": ["Three.", "Ten.", "They're green."] },
+    { "spot": "house", "says": "Do you like vegetables?", "ja": "やさい すき？", "a": "Yes, I do.", "d": ["Yes, it is.", "Yes, I am.", "They're green."] },
+    { "spot": "barn", "says": "What animal is this? 🐄", "ja": "これは なんの どうぶつ？ 🐄", "a": "It's a cow.", "d": ["It's a horse.", "It's a pig.", "It's black and white."] },
+    { "spot": "barn", "says": "Do you have a pet?", "ja": "ペットは いる？", "a": "Yes, I have a dog.", "d": ["Yes, I am.", "I'm seven years old.", "It's in the barn."] },
+    { "spot": "barn", "says": "Do you like animals?", "ja": "どうぶつ すき？", "a": "Yes, I do!", "d": ["Yes, it is!", "Yes, I am!", "They're in the barn!"] },
+    { "spot": "ship", "says": "How many boxes? 📦📦📦", "ja": "はこは いくつ？ 📦📦📦", "a": "Three.", "d": ["Two.", "Five.", "They're brown."] },
+    { "spot": "ship", "says": "Good job!", "ja": "よく できたね！", "a": "Thank you!", "d": ["Goodbye!", "I'm sorry.", "You're welcome!"] },
+    { "spot": "ship", "says": "Are you tired?", "ja": "つかれた？", "a": "No, I'm fine.", "d": ["No, I don't.", "Yes, it is.", "I'm seven years old."] },
+    { "spot": "kitchen", "says": "Are you hungry?", "ja": "おなか すいた？", "a": "Yes, I am.", "d": ["Yes, I do.", "Yes, it is.", "It's in the kitchen."] },
+    { "spot": "kitchen", "says": "What do you want? 🍳", "ja": "なにが ほしい？ 🍳", "a": "An omelet, please.", "d": ["A pancake, please.", "Yes, please.", "I'm fine, thank you."] },
+    { "spot": "kitchen", "says": "It's yummy!", "ja": "おいしいね！", "a": "Yes, it is!", "d": ["Yes, I do!", "Yes, I am!", "Goodbye!"] }
   ],
   "sounds": { "chicken": "Cluck", "sheep": "Baa", "cow": "Moo" },
   "soundsAll": ["Cluck", "Baa", "Moo", "Woof", "Meow", "Oink"],
@@ -72,25 +74,25 @@
   "seasonPic": { "spring": "🌸", "summer": "🌻", "autumn": "🍁", "winter": "⛄" },
   "festival": {
     "hanami": [
-      { "says": "Happy spring! Do you like flowers?", "ja": "はるだね！ おはな すき？", "a": "Yes, I do.", "d": ["I'm ten.", "It's a dog.", "Good night."] },
+      { "says": "Happy spring! Do you like flowers?", "ja": "はるだね！ おはな すき？", "a": "Yes, I do.", "d": ["Yes, it is.", "Yes, I am.", "It's spring."] },
       { "says": "What color are the flowers? 🌸", "ja": "おはなは なにいろ？", "a": "Pink.", "d": ["Blue.", "Black.", "Green."] },
-      { "says": "Let's see the flowers!", "ja": "おはなを 見に いこう！", "a": "Yes, let's!", "d": ["I'm sorry.", "It's mine.", "No, it isn't."] }
+      { "says": "Let's see the flowers!", "ja": "おはなを 見に いこう！", "a": "Yes, let's!", "d": ["Yes, I do.", "Yes, it is.", "You're welcome."] }
     ],
     "suika": [
-      { "says": "Happy summer! Do you like watermelon?", "ja": "なつだね！ すいか すき？", "a": "Yes, I do.", "d": ["I'm fine.", "It's big.", "Good morning."] },
-      { "says": "It's hot today!", "ja": "きょうは あついね！", "a": "Yes, it is.", "d": ["I'm eight.", "It's a cat.", "See you."] },
-      { "says": "Let's eat watermelon! 🍉", "ja": "すいかを たべよう！", "a": "Yes, let's!", "d": ["I'm sorry.", "No, I'm not.", "It's red."] }
+      { "says": "Happy summer! Do you like watermelon?", "ja": "なつだね！ すいか すき？", "a": "Yes, I do.", "d": ["Yes, it is.", "Yes, I am.", "It's summer."] },
+      { "says": "It's hot today!", "ja": "きょうは あついね！", "a": "Yes, it is.", "d": ["Yes, I do.", "It's a watermelon.", "See you."] },
+      { "says": "Let's eat watermelon! 🍉", "ja": "すいかを たべよう！", "a": "Yes, let's!", "d": ["Yes, I do.", "Yes, it is.", "You're welcome."] }
     ],
     "harvest": [
-      { "says": "Happy Harvest Festival!", "ja": "しゅうかくさい おめでとう！", "a": "Happy Harvest Festival!", "d": ["Good night!", "I'm sorry.", "See you."] },
+      { "says": "Happy Harvest Festival!", "ja": "しゅうかくさい おめでとう！", "a": "Happy Harvest Festival!", "d": ["Happy birthday!", "Good night!", "You're welcome!"] },
       { "says": "How many pumpkins? 🎃🎃🎃", "ja": "かぼちゃは いくつ？", "a": "Three.", "d": ["One.", "Five.", "Ten."] },
-      { "says": "Do you like pumpkin pie?", "ja": "パンプキンパイ すき？", "a": "Yes, I do.", "d": ["I'm nine.", "It's small.", "Goodbye."] }
+      { "says": "Do you like pumpkin pie?", "ja": "パンプキンパイ すき？", "a": "Yes, I do.", "d": ["Yes, it is.", "Yes, I am.", "It's orange."] }
     ],
     "yuki": [
-      { "says": "Let's make a snowman! ⛄", "ja": "ゆきだるまを つくろう！", "a": "Yes, let's!", "d": ["I'm sorry.", "It's hot.", "No, thank you."] },
-      { "says": "Are you cold?", "ja": "さむい？", "a": "Yes, I am.", "d": ["Yes, it is.", "I'm ten.", "It's blue."] },
+      { "says": "Let's make a snowman! ⛄", "ja": "ゆきだるまを つくろう！", "a": "Yes, let's!", "d": ["Yes, I do.", "Yes, it is.", "It's hot today."] },
+      { "says": "Are you cold?", "ja": "さむい？", "a": "Yes, I am.", "d": ["Yes, it is.", "Yes, I do.", "It's white."] },
       { "says": "What color is snow?", "ja": "ゆきは なにいろ？", "a": "White.", "d": ["Red.", "Yellow.", "Brown."] }
     ]
   },
-  "birthday": { "says": "Today is my birthday!", "ja": "きょうは わたしの たんじょうび！", "a": "Happy birthday!", "d": ["Good morning!", "Thank you!", "Goodbye!"] }
+  "birthday": { "says": "Today is my birthday!", "ja": "きょうは わたしの たんじょうび！", "a": "Happy birthday!", "d": ["Good morning!", "You're welcome!", "Goodbye!"] }
 }

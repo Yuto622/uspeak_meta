@@ -50,3 +50,9 @@
   .tc-sp{min-width:36px;min-height:36px;font-size:15px}
   .tc-mean,.tc-mic{min-height:36px;font-size:13px;padding:4px 12px}
 }
+/* ぼくじょう島の 村の 人との 会話（farm.js の kind 'reply'）：同じ「いみ」の きまり。 */
+.farm-reply .farm-choices{display:grid;gap:6px}
+.farm-reply .farm-choice-row{display:flex;gap:6px;align-items:stretch}
+.farm-reply .farm-choice-row>button[data-choice]{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.farm-reply .farm-choice-row .tc-ja{font-size:12px;margin:2px 0 0}
+.farm-reply .farm-prompt .tc-ja{font-size:13px}
