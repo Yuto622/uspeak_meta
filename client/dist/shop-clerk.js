@@ -38,6 +38,15 @@ export const GATE_TALK = {
 };
 export const isGateSpot = (island, spot) => island === 'main' && spot?.kind === 'gate';
 
+// 英単語ハウスの 前の 先生：あいさつ → 「クイズ する？」［はじめる］→ いつもの 英単語ハウスの 画面（上に 先生の 顔）。
+export const HOUSE_TALK = {
+  hut_easy: { greet: ["Hi! Let's learn some easy words together!", 'やあ！ いっしょに かんたんな ことばを おぼえよう！'], nice: ['You can do it!', 'きみなら できるよ！'] },
+  hut_medium: { greet: ['Welcome! Ready for a little challenge?', 'ようこそ！ ちょっと むずかしいのに ちょうせん する？'], nice: ['Good luck!', 'がんばって！'] },
+  hut_hard: { greet: ['Welcome, word master! Hard words are waiting.', 'ようこそ、ことばの たつじん！ むずかしい ことばが まってるよ。'], nice: ['Show me your best!', 'ほんきを みせて！'] },
+};
+// 話しかけられる 人（お店・ゲート・英単語ハウス）：島の「はなす」ボタンは 出さず、下の 1 つの ボタンから 会話（main-island.js の walkIn）。
+export const isTalkSpot = (island, spot) => island === 'main' && (!!CLERK_SHOPS[spot?.id] || spot?.kind === 'gate' || !!HOUSE_TALK[spot?.id]);
+
 const line = ([en, ja], mood = 'smile') => ({ en, ja, mood });
 
 export function createShopClerk({ send, social, isOnline = () => false, toast = () => {}, onFood = null, onWallet = null }) {
@@ -155,8 +164,20 @@ export function createShopClerk({ send, social, isOnline = () => false, toast = 
     });
   }
 
+  // 英単語ハウスの 先生と 話す。open：英単語ハウスの 画面（main-island.js の wordhouse.open）。
+  function house(spot, open) {
+    const h = HOUSE_TALK[spot?.id];
+    if (!h || !social?.talk) return false;
+    const info = social.residentInfo('main', spot);
+    return social.talk.open({
+      ...info, mode: 'gate',
+      lines: [line(h.greet, 'happy'), line(['Shall we do a word quiz?', 'ことばの クイズ、やって みる？'], 'smile')],
+      gate: { label: ['📖 Start!', '📖 はじめる'], go: () => { open(); setTimeout(() => embed(info, { nice: h.nice }), 60); } },
+    });
+  }
+
   return {
-    start, visiting, gate, isClerk: (at) => isClerkSpot(at?.island, at?.spot),
+    start, visiting, gate, house, isClerk: (at) => isClerkSpot(at?.island, at?.spot), isTalk: (at) => isTalkSpot(at?.island, at?.spot),
     onAsk: (m) => settle('ask', m),
     onResult: (m) => { if (m?.wallet) onWallet?.(m.wallet); if (m?.bag) onFood?.(m); settle('result', m); },
     onError: (m) => { if (m?.keep) return; if (m?.reason === 'too far') toast(L('Go to the shop first.', 'おみせの まえで はなしてね。')); settle('ask', { error: true, reason: m?.reason }); settle('result', { error: true, reason: m?.reason }); },

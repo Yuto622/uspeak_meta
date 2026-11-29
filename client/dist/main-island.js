@@ -14,7 +14,7 @@ import { lookOf } from './world-picker.js';
 import { isShop, shopsOpen, opensIn } from './shop-hours.js';
 import { HOUSE_INFO, LEVEL_LABEL, easyLevel, toggleEasyLevel } from './wordhouse.js';
 import { LAYOUT, MAIN_FILE } from './main-layout.js';   // 配置の きりかえ（v1／v2）
-import { isClerkSpot } from './shop-clerk.js';
+import { isClerkSpot, isTalkSpot } from './shop-clerk.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -403,7 +403,8 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
     }
     // たてる ばしょ → BLOCKWILD（ブロックの 世界。オフラインでも 開く）。
     if (spot.kind === 'blockwild') { shops.blockwild?.open(); return true; }
-    if (spot.kind === 'word_house') { wordhouse.open(spot.house || spot.id); return true; }
+    // 英単語ハウス：前に いる 先生と 話して、そのまま クイズへ（shop-clerk.js の house）。話せない ときは そのまま 画面。
+    if (spot.kind === 'word_house') { const go = () => wordhouse.open(spot.house || spot.id); if (!(shops.clerk?.house?.(spot, go))) go(); return true; }
     // しゅくだいの いえ（しゅくだい島の いえと 同じ 画面。オフラインなら その 画面が ことわる）。
     if (spot.kind === 'homework') { shops.homework?.open(); return true; }
     // としょかん（ひろばの 北）：中は 別の シーン（library.js）。お店では ない＝よるも 入れる。
@@ -443,7 +444,7 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
     return true;
   }
   const LABEL = {
-    word_house: (sp) => `📖 ${tr('はいる')}（${LEVEL_LABEL[sp.id === 'hut_easy' ? easyLevel() : HOUSE_INFO[sp.id]?.levels?.[0] || 'Easy']?.[0] || ''}）`,
+    word_house: (sp) => (shops.clerk && isTalkSpot('main', sp) ? (isJa() ? `💬 ${sp.character} と はなす` : `💬 Talk to ${sp.character}`) : `📖 ${tr('はいる')}（${LEVEL_LABEL[sp.id === 'hut_easy' ? easyLevel() : HOUSE_INFO[sp.id]?.levels?.[0] || 'Easy']?.[0] || ''}）`),
     level_sign: () => tr('🔁 レベルを かえる'),
     fishing: () => tr('🎣 英語で釣りをする'),
     eiken_pier: () => tr('🎣 英検の 問題で つる'),

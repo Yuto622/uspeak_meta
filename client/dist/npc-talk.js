@@ -250,6 +250,9 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
             const b = document.createElement('button'); b.type = 'button'; b.className = 'ntk-next'; b.innerHTML = `${L('Next', 'つぎへ')} <i>▼</i>`;
             b.onclick = (e) => { e.stopPropagation(); afterReply(who, state.result); };
             slot.appendChild(b);
+            // 正解したら じぶんで つぎへ（2026-11：「正解したら 自動で 次の 画面に」）。正解の 文を 読む 間だけ まつ。
+            const mineLine = state.lines[state.at];
+            setTimeout(() => { if (state.open && state.who === who && state.lines[state.at] === mineLine && !state.answered) afterReply(who, state.result); }, 1600);
           },
         });
       }
@@ -265,7 +268,7 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
     }
     const clerkNow = info0(state).clerk;
     const gateNow = info0(state).gate;
-    if (last && gateNow) acts += `<button type="button" class="ntk-go ntk-warp" data-do="warp">🌀 ${L('Yes, let’s go!', 'いく！')}</button><button type="button" class="ntk-later" data-do="close">${L('Not now', 'やめておく')}</button>`;
+    if (last && gateNow) acts += `<button type="button" class="ntk-go ntk-warp" data-do="warp">${gateNow.label ? L(...gateNow.label) : `🌀 ${L('Yes, let’s go!', 'いく！')}`}</button><button type="button" class="ntk-later" data-do="close">${L('Not now', 'やめておく')}</button>`;
     if (last && clerkNow && state.answered) acts += `<button type="button" class="ntk-go ntk-shop" data-do="shop">${L(...clerkNow.shopLabel)}</button>`;
     if (last && info0(state).practice) acts += `<button type="button" class="ntk-go" data-do="practice">📘 ${L('Practice again', 'もう いちど れんしゅう')}</button>`;
     if (state.choice && last) {

@@ -2347,4 +2347,8 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 - ゲームでは `wardrobe-vroid.js`（`preloadVroid`・`vroidModel`）。お店の カードは 読んでから 焼く（`wardrobe.js` の bakeVisible）。品を 足したら `wardrobe-vroid.js` の `VERSION` を 上げる。
 
 ## 島を 歩く 体も VRoid（2026-11）
-- `avatar-vrm-game.js`：島の なかま 56 人の すがたは、じぶん と 近くの 人（え：きれい＝＋5・え：かるい＝＋2）だけ VRoid の 体（`faces/vrm-game/<id>.vrm`・1 人 約 1.2MB・`scripts/vrm/game.mjs`）。ほかは まるい 体。手足の 角度は まるい 体から うつす。`game.js` が 毎フレーム `tickFolkBodies`。
+- `avatar-vrm-game.js`：島の なかま 56 人（プレイヤーの すがた・ひろばの 住民・お店や ゲートの 前の 人）は みんな VRoid の 体。近い 順に じぶん＋7 人（え：かるい は ＋3）だけ こまかい 体（`faces/vrm-game/<id>.vrm`・約 1.2MB・`scripts/vrm/game.mjs`）、ほかは 遠く用の 粗い 体（`faces/vrm-far/<id>.vrm`・約 200KB・三角 約 3,000・材質 1 つ＝1 人 1 回で 描ける・`scripts/vrm/far.mjs`）。
+  まるい 体だった ころより 描く 回数は 少ない（屋台の 前で 1,690 → 950 回）。遠くの 人の うごきは 間引く。手足の 角度は まるい 体から うつす。`game.js` が 毎フレーム `tickFolkBodies`。NPC は `villager.js` の buildVillager が 登録（会話の 顔は まるい まま）。
+
+- **英単語ハウスの 先生**（shop-clerk.js の `house`）：Ms. Easy・Mr. Medium・Dr. Hard に 話しかける → あいさつ →「ことばの クイズ、やって みる？」［📖 はじめる］→ いつもの 英単語ハウスの 画面（上に 先生の 顔）。お店・ゲート・英単語ハウスの 人は 島の「はなす」ボタンを 出さず、下の 1 つの ボタンだけ（`isTalkSpot`）。
+- **会話の へんじは 正解で じぶんで つぎへ**（npc-talk.js・1.6 秒 まって。「つぎへ」も のこして ある）。

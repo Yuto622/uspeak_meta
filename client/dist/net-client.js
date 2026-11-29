@@ -540,7 +540,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
   }
   const foodGive = createFoodGive({
     player, food, send: plainSend, toast, speak, isOnline: () => state.mode === 'online', onChange: () => bag?.refresh(),
-    onTalk: (at) => (clerk?.isClerk(at) ? (sendMove(), clerk.start(at.spot, () => main?.openShop?.(at.spot))) : social.talkTo(at)), onGaveTalk: (m, target) => social.onGave(m, target),
+    onTalk: (at) => (clerk?.isTalk(at) ? (sendMove(), main?.walkIn?.(at.spot)) : social.talkTo(at)), onGaveTalk: (m, target) => social.onGave(m, target),
     near: () => {
       if (social.home.active) return social.nearInHome();
       const id = rpg.state.current; const isl = rpg[id];
