@@ -2329,3 +2329,18 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
   **ゲームの 中の 体は 町の まるい 体**（`avatar-folk.js`）。VRoid の 色を かえられないので、なかまを えらんで いる あいだは はだと ふくの 色の 行を かくす。
   **`faces/vrm-lite/*.vrm`（178MB）は Git LFS**（`.gitattributes`）。クローンした あとに `git lfs pull` が ないと 中身が ポインタの 文字だけ に なり、3D の 台は まるい 体の まま（こわれない）。
   本番（Fly）は 手元の フォルダを そのまま 送るので、LFS の 実物が ある 状態で デプロイする こと。フルの VRM（`faces/vrm/`・約 760MB）は `.dockerignore` で 送らない。
+
+## お店の 前の 店員さん と ゲートの 人（2026-11）
+- **お店は 1 つの 会話**（`shop-clerk.js`・画面は `npc-talk.js` の mode `clerk`）：話しかける → あいさつ（口ぐせ）→ クイズ 1 問（「What's this? 🍎」・英語 3 つから）→「🛒 おみせを みる」で いつもの お店の 画面（上に 顔と のこり 時間の `.clerk-strip`）。
+  対象は メインの島の 9 けん（屋台 3・かいとりや・ふくや・ブロックや・いえの おみせ・ぶきや・じてんしゃや）。釣り場と 英会話の お店 5 けんは そのまま。
+- **きめるのは 部屋**（`server/src/game/clerk.js`・`ClassRoom` の `clerk:start` / `clerk:answer`）。1 回目で 正解＝10 分 2 わりびき（買った あとに もどす `clerkRefund`・かいとりやは 2 わり 高く `clerkSellBonus`）＋ おまけ（たべもの 1 こ・お店ごとに 1 日 1 回・部屋が ひらいて いる 間だけ 覚える）。まちがえて 正解・スキップ＝定価。
+  来店中は 品ごとの 英語の 注文（`shop-order.js`）を とばす（`takeShopPass` が 来店を 見る・ページは `askOrder` が そのまま 買う）。値段の 表示は 定価の まま。検査：`server/test/clerk.test.mjs`。
+- **ゲートの 人**（`shop-clerk.js` の `gate`）：「この ゲートは ○○ に つながって いるよ」→ ひとこと → 「ワープ する？」［いく！］［やめておく］。
+
+## VRoid で 作った きせかえの 品 75（2026-11）
+- ぼうし・かお・せなか 各 25（`wardrobe.json` の kind `vroid`・id `vr-hat-01`…）。むねは VRoid に 種類が ないので ない。
+- 作りかた：VRoid の 小物（帽子 5 種・メガネ 2 種・しっぽ 3 種。1 モデルに 同じ 種類は 5 こまで）を 色ちがいで 書き出し → `node scripts/vrm/items.mjs cut <vrm> <hat|face|back> <id,…>`（材質 `Accessory_…` だけ 切り出す）→ `node scripts/vrm/items.mjs pack` → `wear-vroid/<slot>.glb`。体への 合わせ（大きさ・位置）は items.mjs の `FIT`。
+- ゲームでは `wardrobe-vroid.js`（`preloadVroid`・`vroidModel`）。お店の カードは 読んでから 焼く（`wardrobe.js` の bakeVisible）。品を 足したら `wardrobe-vroid.js` の `VERSION` を 上げる。
+
+## 島を 歩く 体も VRoid（2026-11）
+- `avatar-vrm-game.js`：島の なかま 56 人の すがたは、じぶん と 近くの 人（え：きれい＝＋5・え：かるい＝＋2）だけ VRoid の 体（`faces/vrm-game/<id>.vrm`・1 人 約 1.2MB・`scripts/vrm/game.mjs`）。ほかは まるい 体。手足の 角度は まるい 体から うつす。`game.js` が 毎フレーム `tickFolkBodies`。

@@ -25,10 +25,13 @@
 // きせかえの 品を 体に きせて 1 まいずつ 絵に する（見た目の たしかめ用）。右上は お店の カードと 同じ 向きの 品だけの 絵。
 import * as THREE from './three.module.js';
 import { buildChibiAvatar } from './avatar-chibi.js';
-import { dressAvatar } from './avatars.js';
+import { dressAvatar, buildAvatar } from './avatars.js';
 import { itemModel } from './wardrobe-models.js';
+import { preloadVroid, vroidLoaded } from './wardrobe-vroid.js';
 const q = new URLSearchParams(location.search);
 const data = await (await fetch('./wardrobe.json')).json();
+// ?vroid=1：VRoid で 作った 品（wear-vroid/*.glb）だけ
+if (q.get('vroid')) { await preloadVroid(`.${Date.now()}`); data.items = vroidLoaded().filter((i) => !q.get('ids') || q.get('ids').split(',').includes(i.id)).map((i) => ({ ...i, kind: i.id })); }
 const bodies = (q.get('body') || 'kai,k-rabbit').split(',');
 const slots = (q.get('slot') || 'hat,face,back,chest').split(',');
 const only = q.get('only')?.split(',');
@@ -46,7 +49,7 @@ const VIEW = { hat: [[1.2, 2.7, 6.6], [0, 2.2, 0], 26], face: [[0.7, 1.9, 4.2], 
 const ALT = { front: [[0.9, 1.9, 7.2], [0, 1.35, 0], 26], back: [[-2.6, 2.0, -6.2], [0.1, 1.3, 0], 30], side: [[6.5, 1.8, 0.6], [0, 1.4, 0], 26] };
 function shot(item, bodyId) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd3c7); lights(scene);
-  const model = buildChibiAvatar(bodyId); dressAvatar(model, [item], itemModel); scene.add(model);
+  const model = buildAvatar({ id: bodyId }); dressAvatar(model, [q.get('vroid') ? { ...item, kind: 'vroid' } : item], itemModel); scene.add(model);
   const [pos, look, fov] = ALT[q.get('view')] || VIEW[item.slot];
   const cam = new THREE.PerspectiveCamera(fov, W / H, 0.1, 50); cam.position.set(...pos); cam.lookAt(...look);
   renderer.render(scene, cam); return renderer.domElement.toDataURL('image/jpeg', 0.9);
@@ -54,7 +57,7 @@ function shot(item, bodyId) {
 function icon(item) {           // お店の bake と 同じ 向き・同じ 光
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x6b7d88, 2.5)); const key = new THREE.DirectionalLight(0xfff3dc, 2.7); key.position.set(-2.4, 3.2, 4); scene.add(key);
-  const model = itemModel(item); if (!model) return '';
+  const model = itemModel(q.get('vroid') ? { ...item, kind: 'vroid' } : item); if (!model) return '';
   model.rotation.set(0.1, -0.52, 0); model.updateMatrixWorld(true); scene.add(model);
   const b = new THREE.Box3().setFromObject(model), size = b.getSize(new THREE.Vector3()), mid = b.getCenter(new THREE.Vector3()), away = Math.max(size.x, size.y, size.z, 0.2) * 2.5;
   const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 24); cam.position.set(mid.x + away * 0.5, mid.y + away * 0.42, mid.z + away * 0.88); cam.lookAt(mid);

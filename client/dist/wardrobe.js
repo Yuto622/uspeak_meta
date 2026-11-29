@@ -15,6 +15,7 @@
 import * as THREE from './three.module.js';
 import { buildAvatar, dressAvatar, bodyConfig } from './avatars.js';
 import { FOLK } from './avatar-folk-list.js';
+import { preloadVroid } from './wardrobe-vroid.js';
 import { folkVrm } from './avatar-vrm-preview.js';
 // すがたの タブの さいしょに 島の なかま 56 人（ただ・2026-11）。VRoid で 作った そのままの 体を ステージに 出し、
 // 「きる」で すがた えらびと 同じ ように 体が かわる（買った すがたを きて いれば それを ぬいで から）。
@@ -236,9 +237,12 @@ export function createWardrobe({ send, isOnline, toast, avatars }) {
   // Bake the slot the child is looking at, a few at a time, so opening the shop does not
   // stall on a tablet drawing forty models before it shows anything.
   let baking = 0;
+  let vroidReady = false;
   function bakeVisible() {
     const run = ++baking;
     const todo = [...dialog.querySelectorAll('[data-shot]')].filter((el) => !shots.has(el.dataset.shot));
+    // VRoid で 作った 品（wardrobe-vroid.js）は 形を 読んでから 焼く（読む 前に 焼くと からの 絵に なる）
+    if (!vroidReady && todo.some((el) => table?.byId.get(el.dataset.shot)?.kind === 'vroid')) { preloadVroid().then(() => { vroidReady = true; if (run === baking) bakeVisible(); }); return; }
     const step = () => {
       if (run !== baking || !dialog.open) return;
       for (let i = 0; i < 3 && todo.length; i += 1) {

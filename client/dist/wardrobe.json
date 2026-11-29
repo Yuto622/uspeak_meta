@@ -2208,6 +2208,756 @@
       "level": 8,
       "colour": "f0b93c",
       "kind": "medal"
+    },
+    {
+      "id": "vr-hat-01",
+      "slot": "hat",
+      "ja": "あかい キャップ",
+      "en": "Red cap",
+      "price": 60,
+      "level": 1,
+      "colour": "d13a43",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-02",
+      "slot": "hat",
+      "ja": "くろい シルクハット",
+      "en": "Black silk hat",
+      "price": 150,
+      "level": 3,
+      "colour": "2b2b2b",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-03",
+      "slot": "hat",
+      "ja": "ベージュの ハット",
+      "en": "Beige hat",
+      "price": 90,
+      "level": 2,
+      "colour": "d9c49a",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-04",
+      "slot": "hat",
+      "ja": "むらさきの まじょの ぼうし",
+      "en": "Violet witch hat",
+      "price": 180,
+      "level": 3,
+      "colour": "5b3f8c",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-05",
+      "slot": "hat",
+      "ja": "オレンジの ワークキャップ",
+      "en": "Orange work cap",
+      "price": 70,
+      "level": 1,
+      "colour": "e27a2d",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-06",
+      "slot": "hat",
+      "ja": "きいろい キャップ",
+      "en": "Yellow cap",
+      "price": 60,
+      "level": 1,
+      "colour": "f2b544",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-07",
+      "slot": "hat",
+      "ja": "しろい シルクハット",
+      "en": "White silk hat",
+      "price": 150,
+      "level": 3,
+      "colour": "f4efe2",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-08",
+      "slot": "hat",
+      "ja": "あおい ハット",
+      "en": "Blue hat",
+      "price": 90,
+      "level": 2,
+      "colour": "3d6fb0",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-09",
+      "slot": "hat",
+      "ja": "まっくろな まじょの ぼうし",
+      "en": "Jet black witch hat",
+      "price": 180,
+      "level": 3,
+      "colour": "222222",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-10",
+      "slot": "hat",
+      "ja": "グレーの ワークキャップ",
+      "en": "Gray work cap",
+      "price": 70,
+      "level": 1,
+      "colour": "7d8790",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-11",
+      "slot": "hat",
+      "ja": "みどりの キャップ",
+      "en": "Green cap",
+      "price": 60,
+      "level": 1,
+      "colour": "3f8f5a",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-12",
+      "slot": "hat",
+      "ja": "むらさきの シルクハット",
+      "en": "Purple silk hat",
+      "price": 150,
+      "level": 3,
+      "colour": "6b4ea0",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-13",
+      "slot": "hat",
+      "ja": "ももいろの ハット",
+      "en": "Peach hat",
+      "price": 90,
+      "level": 2,
+      "colour": "e8a0b8",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-14",
+      "slot": "hat",
+      "ja": "オレンジの まじょの ぼうし",
+      "en": "Orange witch hat",
+      "price": 180,
+      "level": 3,
+      "colour": "e27a2d",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-15",
+      "slot": "hat",
+      "ja": "わかばいろの ワークキャップ",
+      "en": "Leaf green work cap",
+      "price": 70,
+      "level": 1,
+      "colour": "4fae6b",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-16",
+      "slot": "hat",
+      "ja": "ピンクの キャップ",
+      "en": "Pink cap",
+      "price": 60,
+      "level": 1,
+      "colour": "e86fa0",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-17",
+      "slot": "hat",
+      "ja": "ワインいろの シルクハット",
+      "en": "Wine silk hat",
+      "price": 150,
+      "level": 3,
+      "colour": "a33a3a",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-18",
+      "slot": "hat",
+      "ja": "オリーブいろの ハット",
+      "en": "Olive hat",
+      "price": 90,
+      "level": 2,
+      "colour": "6a8f4e",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-19",
+      "slot": "hat",
+      "ja": "エメラルドの まじょの ぼうし",
+      "en": "Emerald witch hat",
+      "price": 180,
+      "level": 3,
+      "colour": "2f9e8f",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-20",
+      "slot": "hat",
+      "ja": "あかい ワークキャップ",
+      "en": "Red work cap",
+      "price": 70,
+      "level": 1,
+      "colour": "c0453f",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-21",
+      "slot": "hat",
+      "ja": "こんいろの キャップ",
+      "en": "Navy cap",
+      "price": 60,
+      "level": 1,
+      "colour": "2e4a7d",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-22",
+      "slot": "hat",
+      "ja": "ちゃいろの シルクハット",
+      "en": "Brown silk hat",
+      "price": 150,
+      "level": 3,
+      "colour": "7a5236",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-23",
+      "slot": "hat",
+      "ja": "むぎわらいろの ハット",
+      "en": "Straw hat",
+      "price": 90,
+      "level": 2,
+      "colour": "e6c97a",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-24",
+      "slot": "hat",
+      "ja": "マゼンタの まじょの ぼうし",
+      "en": "Magenta witch hat",
+      "price": 180,
+      "level": 3,
+      "colour": "c2549a",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-hat-25",
+      "slot": "hat",
+      "ja": "あおい ワークキャップ",
+      "en": "Blue work cap",
+      "price": 70,
+      "level": 1,
+      "colour": "2d5f9e",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-01",
+      "slot": "face",
+      "ja": "くろい ふとぶちの めがね",
+      "en": "Black bold glasses",
+      "price": 60,
+      "level": 1,
+      "colour": "2b2b2b",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-02",
+      "slot": "face",
+      "ja": "あかい ほそぶちの めがね",
+      "en": "Red thin glasses",
+      "price": 50,
+      "level": 1,
+      "colour": "d13a43",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-03",
+      "slot": "face",
+      "ja": "あおい おしゃれ めがね",
+      "en": "Blue stylish glasses",
+      "price": 90,
+      "level": 2,
+      "colour": "3d6fb0",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-04",
+      "slot": "face",
+      "ja": "ももいろの かるい めがね",
+      "en": "Peach light glasses",
+      "price": 80,
+      "level": 2,
+      "colour": "e8a0b8",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-05",
+      "slot": "face",
+      "ja": "きいろい はかせの めがね",
+      "en": "Yellow scholar glasses",
+      "price": 120,
+      "level": 3,
+      "colour": "f2b544",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-06",
+      "slot": "face",
+      "ja": "ちゃいろの ふとぶちの めがね",
+      "en": "Brown bold glasses",
+      "price": 60,
+      "level": 1,
+      "colour": "7a5236",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-07",
+      "slot": "face",
+      "ja": "みどりの ほそぶちの めがね",
+      "en": "Green thin glasses",
+      "price": 50,
+      "level": 1,
+      "colour": "3f8f5a",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-08",
+      "slot": "face",
+      "ja": "むらさきの おしゃれ めがね",
+      "en": "Purple stylish glasses",
+      "price": 90,
+      "level": 2,
+      "colour": "6b4ea0",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-09",
+      "slot": "face",
+      "ja": "オレンジの かるい めがね",
+      "en": "Orange light glasses",
+      "price": 80,
+      "level": 2,
+      "colour": "e27a2d",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-10",
+      "slot": "face",
+      "ja": "ぎんいろの はかせの めがね",
+      "en": "Silver scholar glasses",
+      "price": 120,
+      "level": 3,
+      "colour": "8a8f98",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-11",
+      "slot": "face",
+      "ja": "きんいろの ふとぶちの めがね",
+      "en": "Gold bold glasses",
+      "price": 60,
+      "level": 1,
+      "colour": "c9a227",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-12",
+      "slot": "face",
+      "ja": "エメラルドの ほそぶちの めがね",
+      "en": "Emerald thin glasses",
+      "price": 50,
+      "level": 1,
+      "colour": "2f9e8f",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-13",
+      "slot": "face",
+      "ja": "マゼンタの おしゃれ めがね",
+      "en": "Magenta stylish glasses",
+      "price": 90,
+      "level": 2,
+      "colour": "c2549a",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-14",
+      "slot": "face",
+      "ja": "こんいろの かるい めがね",
+      "en": "Navy light glasses",
+      "price": 80,
+      "level": 2,
+      "colour": "2e4a7d",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-15",
+      "slot": "face",
+      "ja": "しろい はかせの めがね",
+      "en": "White scholar glasses",
+      "price": 120,
+      "level": 3,
+      "colour": "f4efe2",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-16",
+      "slot": "face",
+      "ja": "ワインいろの ふとぶちの めがね",
+      "en": "Wine bold glasses",
+      "price": 60,
+      "level": 1,
+      "colour": "a33a3a",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-17",
+      "slot": "face",
+      "ja": "わかばいろの ほそぶちの めがね",
+      "en": "Leaf green thin glasses",
+      "price": 50,
+      "level": 1,
+      "colour": "4fae6b",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-18",
+      "slot": "face",
+      "ja": "ピンクの おしゃれ めがね",
+      "en": "Pink stylish glasses",
+      "price": 90,
+      "level": 2,
+      "colour": "e86fa0",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-19",
+      "slot": "face",
+      "ja": "むらさきの かるい めがね",
+      "en": "Violet light glasses",
+      "price": 80,
+      "level": 2,
+      "colour": "5b3f8c",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-20",
+      "slot": "face",
+      "ja": "グレーの はかせの めがね",
+      "en": "Gray scholar glasses",
+      "price": 120,
+      "level": 3,
+      "colour": "7d8790",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-21",
+      "slot": "face",
+      "ja": "まっくろな ふとぶちの めがね",
+      "en": "Jet black bold glasses",
+      "price": 60,
+      "level": 1,
+      "colour": "222222",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-22",
+      "slot": "face",
+      "ja": "ベージュの ほそぶちの めがね",
+      "en": "Beige thin glasses",
+      "price": 50,
+      "level": 1,
+      "colour": "d9c49a",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-23",
+      "slot": "face",
+      "ja": "あおい おしゃれ めがね ２",
+      "en": "Blue stylish glasses 2",
+      "price": 90,
+      "level": 2,
+      "colour": "2d5f9e",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-24",
+      "slot": "face",
+      "ja": "あかい かるい めがね",
+      "en": "Red light glasses",
+      "price": 80,
+      "level": 2,
+      "colour": "c0453f",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-face-25",
+      "slot": "face",
+      "ja": "オリーブいろの はかせの めがね",
+      "en": "Olive scholar glasses",
+      "price": 120,
+      "level": 3,
+      "colour": "6a8f4e",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-01",
+      "slot": "back",
+      "ja": "くろい ねこの しっぽ",
+      "en": "Black cat tail",
+      "price": 120,
+      "level": 2,
+      "colour": "2b2b2b",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-02",
+      "slot": "back",
+      "ja": "オレンジの きつねの しっぽ",
+      "en": "Orange fox tail",
+      "price": 160,
+      "level": 3,
+      "colour": "e27a2d",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-03",
+      "slot": "back",
+      "ja": "しろい うさぎの しっぽ",
+      "en": "White bunny tail",
+      "price": 110,
+      "level": 2,
+      "colour": "f4efe2",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-04",
+      "slot": "back",
+      "ja": "きいろい ねこの しっぽ",
+      "en": "Yellow cat tail",
+      "price": 120,
+      "level": 2,
+      "colour": "f2b544",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-05",
+      "slot": "back",
+      "ja": "きんいろの きつねの しっぽ",
+      "en": "Gold fox tail",
+      "price": 160,
+      "level": 3,
+      "colour": "c9a227",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-06",
+      "slot": "back",
+      "ja": "グレーの ねこの しっぽ",
+      "en": "Gray cat tail",
+      "price": 120,
+      "level": 2,
+      "colour": "7d8790",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-07",
+      "slot": "back",
+      "ja": "あかい きつねの しっぽ",
+      "en": "Red fox tail",
+      "price": 160,
+      "level": 3,
+      "colour": "d13a43",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-08",
+      "slot": "back",
+      "ja": "ももいろの うさぎの しっぽ",
+      "en": "Peach bunny tail",
+      "price": 110,
+      "level": 2,
+      "colour": "e8a0b8",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-09",
+      "slot": "back",
+      "ja": "しろい ねこの しっぽ",
+      "en": "White cat tail",
+      "price": 120,
+      "level": 2,
+      "colour": "f4efe2",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-10",
+      "slot": "back",
+      "ja": "ちゃいろの きつねの しっぽ",
+      "en": "Brown fox tail",
+      "price": 160,
+      "level": 3,
+      "colour": "7a5236",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-11",
+      "slot": "back",
+      "ja": "オレンジの ねこの しっぽ",
+      "en": "Orange cat tail",
+      "price": 120,
+      "level": 2,
+      "colour": "e27a2d",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-12",
+      "slot": "back",
+      "ja": "しろい きつねの しっぽ",
+      "en": "White fox tail",
+      "price": 160,
+      "level": 3,
+      "colour": "f4efe2",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-13",
+      "slot": "back",
+      "ja": "ちゃいろの うさぎの しっぽ",
+      "en": "Brown bunny tail",
+      "price": 110,
+      "level": 2,
+      "colour": "7a5236",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-14",
+      "slot": "back",
+      "ja": "むらさきの ねこの しっぽ",
+      "en": "Purple cat tail",
+      "price": 120,
+      "level": 2,
+      "colour": "6b4ea0",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-15",
+      "slot": "back",
+      "ja": "あおい きつねの しっぽ",
+      "en": "Blue fox tail",
+      "price": 160,
+      "level": 3,
+      "colour": "3d6fb0",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-16",
+      "slot": "back",
+      "ja": "ピンクの ねこの しっぽ",
+      "en": "Pink cat tail",
+      "price": 120,
+      "level": 2,
+      "colour": "e86fa0",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-17",
+      "slot": "back",
+      "ja": "くろい きつねの しっぽ",
+      "en": "Black fox tail",
+      "price": 160,
+      "level": 3,
+      "colour": "2b2b2b",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-18",
+      "slot": "back",
+      "ja": "ぎんいろの うさぎの しっぽ",
+      "en": "Silver bunny tail",
+      "price": 110,
+      "level": 2,
+      "colour": "8a8f98",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-19",
+      "slot": "back",
+      "ja": "みどりの ねこの しっぽ",
+      "en": "Green cat tail",
+      "price": 120,
+      "level": 2,
+      "colour": "3f8f5a",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-20",
+      "slot": "back",
+      "ja": "エメラルドの きつねの しっぽ",
+      "en": "Emerald fox tail",
+      "price": 160,
+      "level": 3,
+      "colour": "2f9e8f",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-21",
+      "slot": "back",
+      "ja": "ベージュの ねこの しっぽ",
+      "en": "Beige cat tail",
+      "price": 120,
+      "level": 2,
+      "colour": "d9c49a",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-22",
+      "slot": "back",
+      "ja": "むらさきの きつねの しっぽ",
+      "en": "Violet fox tail",
+      "price": 160,
+      "level": 3,
+      "colour": "5b3f8c",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-23",
+      "slot": "back",
+      "ja": "きいろい うさぎの しっぽ",
+      "en": "Yellow bunny tail",
+      "price": 110,
+      "level": 2,
+      "colour": "f2b544",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-24",
+      "slot": "back",
+      "ja": "こんいろの ねこの しっぽ",
+      "en": "Navy cat tail",
+      "price": 120,
+      "level": 2,
+      "colour": "2e4a7d",
+      "kind": "vroid"
+    },
+    {
+      "id": "vr-back-25",
+      "slot": "back",
+      "ja": "マゼンタの きつねの しっぽ",
+      "en": "Magenta fox tail",
+      "price": 160,
+      "level": 3,
+      "colour": "c2549a",
+      "kind": "vroid"
     }
   ]
 }

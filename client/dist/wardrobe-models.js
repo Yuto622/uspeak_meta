@@ -16,6 +16,7 @@ import * as THREE from './three.module.js';
 import { PREMIUM_AVATARS, buildPremiumAvatar } from './avatar-bodies.js';
 import { buildChibiAvatar } from './avatar-chibi.js';
 import { realModel } from './wardrobe-real.js';
+import { vroidModel } from './wardrobe-vroid.js';
 
 const geometry = new THREE.BoxGeometry();
 const mats = new Map();
@@ -591,6 +592,8 @@ const KINDS = {
 for (const id of PREMIUM_AVATARS) KINDS[id] = (g) => { const body = buildChibiAvatar(id) || buildPremiumAvatar(id); if (body) g.add(body); };
 
 export function itemModel(item) {
+  // VRoid で 作った 品（wardrobe-vroid.js・wear-vroid/<slot>.glb）
+  if (item?.kind === 'vroid') return vroidModel(item);
   const make = KINDS[item?.kind];
   if (!make) return null;
   const colour = Number.parseInt(item.colour, 16) || 0xcccccc;
