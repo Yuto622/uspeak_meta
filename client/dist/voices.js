@@ -14,16 +14,16 @@ export const NARRATOR_VOICE = 'coral';
 // サーバーの &style=（service.js の PERSONA と 同じ 名前）。
 export const STYLES = ['cheerful', 'relaxed', 'shy', 'bookish', 'foodie', 'stylish', 'earnest', 'playful', 'tutor', 'gentle', 'clerk'];
 
-// せいかくごとの 声の こうほ（f＝女の人・m＝男の人）。げんき＝あかるい・のんびり＝おちついた・ものしり＝はっきり…
+// せいかくごとの 声の こうほ（f＝女の人・m＝男の人）。女の人には はっきり 女性の 声だけ（alloy は 中性的なので 使わない）。げんき＝あかるい・のんびり＝おちついた・ものしり＝はっきり…
 export const POOLS = {
   cheerful: { f: ['nova', 'shimmer'], m: ['verse', 'ash'] },
   relaxed: { f: ['sage', 'marin'], m: ['cedar', 'ballad'] },
   shy: { f: ['shimmer', 'sage'], m: ['echo', 'ballad'] },
-  bookish: { f: ['marin', 'alloy'], m: ['fable', 'echo'] },
-  foodie: { f: ['nova', 'alloy'], m: ['onyx', 'ash'] },
+  bookish: { f: ['marin', 'sage'], m: ['fable', 'echo'] },
+  foodie: { f: ['nova', 'shimmer'], m: ['onyx', 'ash'] },
   stylish: { f: ['shimmer', 'marin'], m: ['verse', 'fable'] },
-  earnest: { f: ['alloy', 'marin'], m: ['cedar', 'onyx'] },
-  playful: { f: ['nova', 'alloy'], m: ['ash', 'verse'] },
+  earnest: { f: ['sage', 'marin'], m: ['cedar', 'onyx'] },
+  playful: { f: ['nova', 'marin'], m: ['ash', 'verse'] },
 };
 // 端末の 声の 高さ・速さの ずれ（英語の 既定は 速さ 0.84・高さ 1）。
 const TUNE = {
@@ -54,8 +54,16 @@ export function lookOf(seed) { const h = hash(seed); return { style: LOOK_STYLES
 // 名前で わかる 人（広場・島の データの 名前）。わからない 名前は 見た目で。
 const FEMALE_NAMES = new Set(['emma', 'luna', 'mia', 'hana', 'mika', 'mari', 'riko', 'sakura', 'tae', 'yui', 'nana', 'momo', 'mimi', 'rin', 'rina', 'nami', 'stella', 'rose', 'easy', 'marin', 'shiori', 'yupi']);
 const MALE_NAMES = new Set(['oliver', 'finn', 'ken', 'gen', 'sota', 'daichi', 'leo', 'nobu', 'tom', 'taro', 'taku', 'zack', 'garo', 'ginji', 'gordo', 'gramps', 'jiji', 'medium', 'page', 'royal', 'hard', 'gull', 'mo', 'upee', 'owl']);
+// VRoid で 作った 56 人（住民 18・町の 人 38）は 体の 男女が きまって いる（scripts/vrm/townsfolk.json の vroid.base・residents）。
+// 名前や 見た目の あて推量より 先に これを 見る（「Captain Nami」が 男の 声・「Sweets」が 半々 に ならない ように）。
+// かぎは 会話の 画面の key（'main:shop_food2'）の さいごの ':' より うしろ、または 住民の id。
+export const CAST_FEMALE = new Set(['hut_easy', 'level_sign', 'pier_g5', 'pier_g3', 'pier_gp2', 'gate_park', 'gate_rpg', 'shop_food0', 'shop_food2', 'clothes', 'phones', 'pizza', 'bike_shop', 'planetarium', 'land_boat', 'mall', 'boutique', 'mika', 'hana', 'yui', 'riko', 'tae', 'sakura', 'mari', 'emma', 'luna']);
+export const CAST_MALE = new Set(['hut_medium', 'hut_hard', 'fish_buy', 'fishing_pier', 'pier_g4', 'pier_g2', 'pier_gp1', 'gate_fishing', 'gate_race', 'gate_build', 'shop_food3', 'blocks', 'mansion', 'weapons', 'electronics', 'books', 'burger', 'build_gate', 'library', 'aquarium', 'furniture', 'sota', 'ken', 'gen', 'daichi', 'nobu', 'leo', 'tom', 'oliver', 'finn']);
 export function genderOf({ gender = '', name = '', seed = '', id = '' } = {}) {
   if (gender === 'f' || gender === 'm') return gender;
+  const tail = String(id || '').toLowerCase().split(':').pop();
+  if (CAST_FEMALE.has(tail)) return 'f';
+  if (CAST_MALE.has(tail)) return 'm';
   const n = String(name || '').trim();
   if (/^(ms|mrs|miss|madam|lady|grandma|aunt)\b/i.test(n)) return 'f';
   if (/^(mr|sir|grandpa|uncle|captain|king)\b/i.test(n)) return 'm';
