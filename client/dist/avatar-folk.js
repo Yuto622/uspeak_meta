@@ -5,6 +5,7 @@ import * as THREE from './three.module.js';
 import { chibiMaker, chibiBody, CHIBI_ARM as ARM } from './island-cast.js';
 import { RESIDENT_LOOKS, TOWNSFOLK_LOOKS, dressResident } from './resident-looks.js';
 import { isFolkAvatar } from './avatar-folk-list.js';
+import { registerFolkBody } from './avatar-vrm-game.js';
 
 export { isFolkAvatar };
 
@@ -29,5 +30,6 @@ export function buildFolkAvatar(id, { skin, shirt } = {}) {
   }
   anchors.hand = new THREE.Group(); anchors.hand.position.set(0.63 - ARM.x, 0.74 - ARM.y, 0.04); limbs[3].add(anchors.hand);
   group.userData.limbs = limbs; group.userData.anchors = anchors; group.userData.worn = new Map();
+  registerFolkBody(group, String(id).replace(/^f-/, ''));   // 島で 近くに いると VRoid の 体に なる（avatar-vrm-game.js）
   return group;
 }

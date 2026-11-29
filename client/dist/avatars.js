@@ -134,6 +134,6 @@ onLangChange(()=>{$('#avatar-button').textContent='◉ '+label(AVATARS.find(a=>a
   // not have to know what an item looks like.
   setOutfit(items,dresser){const was=bodyConfig(committed,outfit).id;outfit=items||[];if(dresser)dressWith=dresser;if(bodyConfig(committed,outfit).id!==was){apply();return}if(model&&dressWith)dressWith(model,outfit)},
   // いま 見えて いる 体（買った すがたを きて いれば それ）。部屋へ 送るのは config（はじめに えらんだ 体）の まま。
-  get body(){return bodyConfig(committed,outfit)},
+  get model(){return model},get body(){return bodyConfig(committed,outfit)},
   get outfit(){return [...outfit]}};
 }

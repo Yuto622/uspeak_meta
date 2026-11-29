@@ -8,6 +8,8 @@ import { addAccessories } from './resident-accessories.js';
 const cache = new Map();   // id → Promise<THREE.Group>
 let libs = null;
 
+export function vrmLoader() { return load(); }
+
 function load() {
   libs ||= Promise.all([import('./vendor/vrm/GLTFLoader.js'), import('./vendor/vrm/three-vrm.module.min.js')])
     .then(([{ GLTFLoader }, { VRMLoaderPlugin, VRMUtils }]) => {
