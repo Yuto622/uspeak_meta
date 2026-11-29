@@ -200,3 +200,8 @@
 
 /* タブの リアルな 絵（wear-real.js）。 */
 .wear-slots button span.wear-tab-pic img { width: 52px; height: 52px; display: block; margin: -8px auto -6px; -webkit-user-drag: none; }
+
+/* すがたの タブ：島の なかま 56 人（ただ・VRoid の 顔）と おみせの すがた の 見出し（2026-11） */
+#wear-dialog .wear-group { grid-column: 1 / -1; margin: 6px 4px 0; font-size: 15px; color: #7a4fb0; }
+#wear-dialog .wear-card.folk .wear-swatch img { object-fit: cover; object-position: 50% 12%; }
+#wear-dialog .wear-card.folk .wear-price.owned { font-size: 14px; }

@@ -127,7 +127,9 @@ export function setupAvatars({player,toast,renderer:worldRenderer}){
 onLangChange(()=>{$('#avatar-button').textContent='◉ '+label(AVATARS.find(a=>a.id===committed.id));if(modal.open){renderChoices();cancelLabel();$('#avatar-confirm').textContent=tr(first?'この すがたで はじめる →':'この すがたに かえる →')}});
  addEventListener('resize',resize);apply();
  function update(t,moving){if(model){const limbs=model.userData.limbs;limbs.forEach((g,i)=>g.rotation.x=moving?Math.sin(t*10+(i%2)*Math.PI)*(i<2?.4:.3):0)}if(modal.open&&previewRenderer&&previewModel){previewModel.rotation.y=Math.sin(t*.4)*.4;previewRenderer.render(previewScene,previewCamera)}}
- return {open,update,get config(){return {...committed}},get isOpen(){return modal.open},get first(){return first},
+ return {open,update,get config(){return {...committed}},
+  // きせかえの すがたの タブから 島の なかま（ただ）を えらぶ（2026-11）。すがた えらびの『この すがたに かえる』と 同じ。
+  choose(id){const a=AVATARS.find(x=>x.id===id);if(!a)return false;committed={id};apply();try{localStorage.setItem('uspeak-avatar-v1',JSON.stringify(committed))}catch{}first=false;return true},get isOpen(){return modal.open},get first(){return first},
   // The wardrobe hands in both the list and the way to build it, so avatars.js does
   // not have to know what an item looks like.
   setOutfit(items,dresser){const was=bodyConfig(committed,outfit).id;outfit=items||[];if(dresser)dressWith=dresser;if(bodyConfig(committed,outfit).id!==was){apply();return}if(model&&dressWith)dressWith(model,outfit)},

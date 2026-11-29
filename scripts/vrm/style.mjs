@@ -6,19 +6,19 @@
 // 色だけ 置きかえる（黒い ズボンでも 塗れる）。柄は テクスチャの 上で 描く（stripe/dot/check/camo/border）。
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PNG } from 'pngjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // 18 人（residents.json）＋ メインの島の お店・ゲートの 人（townsfolk.json）
-const residents = { ...JSON.parse(readFileSync(join(here, 'residents.json'), 'utf8')), ...JSON.parse(readFileSync(join(here, 'townsfolk.json'), 'utf8')) };
+export const residents = { ...JSON.parse(readFileSync(join(here, 'residents.json'), 'utf8')), ...JSON.parse(readFileSync(join(here, 'townsfolk.json'), 'utf8')) };
 const outDir = join(here, '..', '..', 'client', 'dist', 'faces', 'vrm');
 
 const hex = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 // 柄: u,v は 0..1（テクスチャの 上）。base と accent を どれだけ まぜるかを 返す（0..1）。
-function patternAmount(kind, u, v, scale) {
+export function patternAmount(kind, u, v, scale) {
   const s = scale || 1;
   switch (kind) {
     case 'stripe': { // よこじま
@@ -55,7 +55,7 @@ function patternAmount(kind, u, v, scale) {
   }
 }
 
-function paintPng(buf, spec) {
+export function paintPng(buf, spec) {
   const png = PNG.sync.read(buf);
   const { width: w, height: h, data } = png;
   // 元の 明るさの 基準（不透明な 画素の 95% 点）
@@ -86,7 +86,7 @@ function paintPng(buf, spec) {
   return PNG.sync.write(png);
 }
 
-const SLOTS = [
+export const SLOTS = [
   ['tops', /_Tops_\d+_CLOTH/],
   ['bottoms', /_Bottoms_\d+_CLOTH/],
   ['shoes', /_Shoes_\d+_CLOTH/],
@@ -152,8 +152,10 @@ function styleVrm(id, input, output) {
   console.log(`wrote ${output}`);
 }
 
-const args = process.argv.slice(2);
-if (args[0] === '--all') {
+// layers.mjs から 部品として 読む ときは 何も しない（そのまま 走らせた ときだけ）
+const direct = !!process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const args = direct ? process.argv.slice(2) : [];
+if (!direct) { /* 部品として 読まれた */ } else if (args[0] === '--all') {
   const dir = args[1];
   for (const id of Object.keys(residents).filter((k) => !k.startsWith('_'))) {
     const src = join(dir, `${id}.vrm`);
