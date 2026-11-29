@@ -1,0 +1,163 @@
+<!doctype html>
+<!-- 住民の かおの 絵を 作る ページ（faces.mjs が ひらく・開発用）。
+     VRM を 読み、ひょうじょうを つけ、小物（resident-accessories.js）を つけて、胸から 上を 800×960・背景 透明で 撮る。
+     「足す もの」（キラキラ・！・ほお・あせ・zzz・ハート）は 2D で 上に かく（住民VRoid作成指示書 v1.0 の 3 章）。 -->
+<html><head><meta charset="utf-8"><title>faces</title>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/","@pixiv/three-vrm":"/three-vrm/lib/three-vrm.module.js"}}</script>
+</head><body style="margin:0;background:#888">
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import { addAccessories } from '/acc.js';
+
+const W = 800, H = 960;
+// 指示書の 表（U-Speak の mood → VRM の 表情）
+const MOODS = {
+  smile: { relaxed: 0.5 },
+  happy: { happy: 1.0 },
+  surprised: { surprised: 1.0 },
+  shy: { relaxed: 0.3 },
+  sleepy: { blink: 0.7, relaxed: 0.4 },
+  love: { happy: 1.0 },
+};
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const loader = new GLTFLoader();
+loader.register((p) => new VRMLoaderPlugin(p));
+const cache = new Map();
+
+async function load(id) {
+  if (cache.has(id)) return cache.get(id);
+  const gltf = await loader.loadAsync(`/vrm/${id}.vrm`);
+  const vrm = gltf.userData.vrm;
+  VRMUtils.rotateVRM0(vrm);
+  const scene = new THREE.Scene();
+  // やわらかい 光：空と 地面の 光＋ななめ前の 光＋うしろの ふちの 光
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9cfc2, 1.25));
+  const key = new THREE.DirectionalLight(0xffffff, 1.35); key.position.set(0.6, 1.4, 2.2); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xfff2dc, 0.5); rim.position.set(-1, 1.2, -1.5); scene.add(rim);
+  scene.add(vrm.scene);
+  for (const [n, s] of [['leftUpperArm', -1], ['rightUpperArm', 1]]) {
+    const b = vrm.humanoid.getNormalizedBoneNode(n); if (b) b.rotation.z = s * 1.2;
+  }
+  vrm.update(0);
+  addAccessories(THREE, vrm, id);
+  const target = new THREE.Object3D(); scene.add(target);
+  const entry = { vrm, scene, target };
+  cache.set(id, entry);
+  return entry;
+}
+
+function frame(vrm) {
+  vrm.scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(vrm.scene);
+  const head = new THREE.Vector3(); vrm.humanoid.getNormalizedBoneNode('head').getWorldPosition(head);
+  const R = (box.max.y - head.y) * 0.5;
+  const C = new THREE.Vector3(0, head.y + R * 0.95, 0);
+  const chest = new THREE.Vector3(); (vrm.humanoid.getNormalizedBoneNode('upperChest') || vrm.humanoid.getNormalizedBoneNode('chest')).getWorldPosition(chest);
+  const eye = (n) => { const b = vrm.humanoid.getNormalizedBoneNode(n); if (!b) return null; const v = new THREE.Vector3(); b.getWorldPosition(v); return v; };
+  const le = eye('leftEye'), re = eye('rightEye');
+  const d = le && re ? le.distanceTo(re) : R * 0.6;
+  const E = le && re ? le.clone().add(re).multiplyScalar(0.5) : C.clone().add(new THREE.Vector3(0, -0.12 * R, 0.75 * R));
+  return { box, head, R, C, chest, E, d };
+}
+
+function render(entry, mood) {
+  const { vrm, scene, target } = entry;
+  const em = vrm.expressionManager;
+  for (const name of ['happy', 'surprised', 'relaxed', 'blink', 'sad', 'angry', 'neutral']) em?.setValue(name, 0);
+  for (const [k, v] of Object.entries(MOODS[mood] || {})) em?.setValue(k, v);
+  const f = frame(vrm);
+  // 胸から 上。上は 頭（ぼうしまで）、下は 胸の 少し 下。
+  const top = f.box.max.y + f.R * 0.12;
+  const bottom = f.chest.y - f.R * 0.55;
+  const h = top - bottom;
+  const cam = new THREE.PerspectiveCamera(22, W / H, 0.05, 30);
+  const cy = (top + bottom) / 2;
+  const dist = (h / 2) / Math.tan(THREE.MathUtils.degToRad(11)) * 1.04;
+  cam.position.set(0, cy + h * 0.12, dist);   // 正面 少し 上から
+  cam.lookAt(0, cy, 0);
+  // 目線：てれる ときは 下へ、ほかは カメラ
+  target.position.copy(cam.position);
+  if (mood === 'shy') target.position.set(0.4, f.C.y - f.R * 3, dist * 0.6);
+  if (vrm.lookAt) { vrm.lookAt.target = target; vrm.lookAt.autoUpdate = true; }
+  vrm.update(1 / 30);
+  renderer.render(scene, cam);
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const g = out.getContext('2d');
+  g.drawImage(renderer.domElement, 0, 0);
+  const P = (x, y, z) => {
+    const v = f.C.clone().add(new THREE.Vector3(x * f.R, y * f.R, z * f.R)).project(cam);
+    return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H };
+  };
+  const F = (x, y, z) => {
+    const v = f.E.clone().add(new THREE.Vector3(x * f.d, y * f.d, z * f.d)).project(cam);
+    return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H };
+  };
+  P.face = F;
+  window.__last = { E: F(0, 0, 0), L: F(-0.5, 0, 0), D1: F(0, -1, 0), Z: F(0, 0, 1), C: P(0, 0, 0), top: P(0, 1, 0), r: Math.abs(P(1,0,0).x - P(0,0,0).x) };
+  const c0 = P(0, 0, 0), c1 = P(1, 0, 0);
+  const r = Math.abs(c1.x - c0.x);   // 頭の 半径（画素）
+  extras(g, mood, P, r);
+  return out.toDataURL('image/png');
+}
+
+// ---- 足す もの（2D）----
+function star4(g, x, y, s, color) {
+  g.save(); g.translate(x, y); g.fillStyle = color; g.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? s * 0.28 : s; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  g.closePath(); g.fill(); g.restore();
+}
+function heart(g, x, y, s, color) {
+  g.save(); g.translate(x, y); g.scale(s / 16, s / 16); g.fillStyle = color; g.strokeStyle = '#ffffff'; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(0, 6); g.bezierCurveTo(-16, -6, -8, -18, 0, -9); g.bezierCurveTo(8, -18, 16, -6, 0, 6); g.closePath();
+  g.fill(); g.stroke(); g.restore();
+}
+const keep = (p, m) => ({ x: Math.min(W - m, Math.max(m, p.x)), y: Math.min(H - m, Math.max(m, p.y)) });
+function extras(g, mood, P, r) {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  if (mood === 'happy') {
+    const a = keep(P(1.2, 0.7, 0.4), r * 0.25), b = keep(P(-1.25, 0.4, 0.4), r * 0.2), c = keep(P(1.0, 1.1, 0.2), r * 0.15);
+    star4(g, a.x, a.y, r * 0.22, '#ffd34d'); star4(g, b.x, b.y, r * 0.17, '#ffe58a'); star4(g, c.x, c.y, r * 0.12, '#ffffff');
+    star4(g, a.x, a.y, r * 0.08, '#ffffff');
+  } else if (mood === 'surprised') {
+    const p = keep(P(1.1, 0.72, 0.3), r * 0.75);
+    g.strokeStyle = '#e8503a'; g.lineWidth = r * 0.07;
+    for (const [dx, dy] of [[-0.35, -0.55], [0, -0.7], [0.35, -0.5]]) {
+      g.beginPath(); g.moveTo(p.x + dx * r * 0.45, p.y + dy * r * 0.45); g.lineTo(p.x + dx * r, p.y + dy * r); g.stroke();
+    }
+    g.fillStyle = '#e8503a'; g.font = `900 ${Math.round(r * 0.7)}px sans-serif`; g.textAlign = 'center';
+    g.strokeStyle = '#ffffff'; g.lineWidth = r * 0.08; g.strokeText('!', p.x + r * 0.05, p.y + r * 0.35); g.fillText('!', p.x + r * 0.05, p.y + r * 0.35);
+  } else if (mood === 'shy') {
+    for (const s of [-1, 1]) {
+      const c = P.face(s * 1.6, -1.1, 0);
+      g.fillStyle = 'rgba(245,120,140,0.42)'; g.beginPath(); g.ellipse(c.x, c.y, r * 0.2, r * 0.11, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(220,80,100,0.7)'; g.lineWidth = r * 0.025;
+      for (const k of [-1, 0, 1]) { g.beginPath(); g.moveTo(c.x + k * r * 0.08 - r * 0.03, c.y + r * 0.04); g.lineTo(c.x + k * r * 0.08 + r * 0.03, c.y - r * 0.04); g.stroke(); }
+    }
+    const d = P(1.15, 0.55, 0.4);   // あせ
+    g.fillStyle = '#8fd0ff'; g.strokeStyle = '#ffffff'; g.lineWidth = r * 0.03;
+    g.beginPath(); g.moveTo(d.x, d.y - r * 0.2); g.quadraticCurveTo(d.x + r * 0.13, d.y, d.x, d.y + r * 0.08); g.quadraticCurveTo(d.x - r * 0.13, d.y, d.x, d.y - r * 0.2); g.fill(); g.stroke();
+  } else if (mood === 'sleepy') {
+    const p = keep(P(0.95, 0.85, 0.3), r * 0.7);
+    g.textAlign = 'center'; g.fillStyle = '#7b8cf0'; g.strokeStyle = '#ffffff'; g.lineWidth = r * 0.05;
+    [[0, 0, 0.32], [0.3, -0.35, 0.42], [0.62, -0.78, 0.54]].forEach(([dx, dy, s]) => {
+      g.font = `900 ${Math.round(r * s)}px sans-serif`;
+      g.strokeText('z', p.x + dx * r, p.y + dy * r); g.fillText('z', p.x + dx * r, p.y + dy * r);
+    });
+  } else if (mood === 'love') {
+    const a = keep(P(1.15, 0.75, 0.4), r * 0.3), b = keep(P(-1.2, 0.5, 0.4), r * 0.25), c = keep(P(0.95, 1.12, 0.2), r * 0.2);
+    heart(g, a.x, a.y, r * 0.32, '#ff5d8f'); heart(g, b.x, b.y, r * 0.24, '#ff86a8'); heart(g, c.x, c.y, r * 0.18, '#ffb3c7');
+  }
+}
+
+window.renderFace = async (id, mood) => render(await load(id), mood);
+window.probe = async (id) => { const e = await load(id); render(e, 'smile'); return window.__last; };
+window.dropFace = (id) => { const e = cache.get(id); if (e) { VRMUtils.deepDispose(e.vrm.scene); cache.delete(id); } };
+window.ready = true;
+</script></body></html>

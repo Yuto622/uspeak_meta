@@ -2310,3 +2310,10 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 - **スイッチ**：`PORTRAITS_ON = false`（`npc-portrait.js`）。持ち主が 見て OK したら true に する。ためしは `?portraits=1`（localStorage `uspeak-portraits-v1`・`?portraits=0` で けす）。npc-talk.js の つなぎは `【2D の 立ち絵】` の 5 行。
 - **授業中は 夜も お店が あく**：`shop-hours.js` の `setClassOpen()`（先生が つながって いる あいだ・net-client が 入る／role／人の 出入りで 見なおす）。
 - **ひらきなおすと いつも メインの島の ★**：はじめの welcome で サーバーの 位置に とばない・`restoreProgress()` は `main` へ・`main.atStart()`。つなぎなおし（とちゅうで 切れた）は その場の まま。上の「はじめて クラスに 入った ときだけ メインの島」は もう ちがう。
+
+## 住民の VRoid の かお（会話画面の PNG／2026-11）
+- 指示書は「住民VRoid作成指示書 v1.0」。18 人を VRoid Studio で 作り（作業データ `Documents/VRoid/uspeak/<id>.vroid`）、VRM 1.0 で 書き出した。
+- **服の 色と 柄**：`scripts/vrm/style.mjs` が 書き出した VRM の トップス・ボトムス・くつの テクスチャを 描きなおす（しま・水玉・チェック・まだら・ライン）。色は `scripts/vrm/residents.json`。出力は `client/dist/faces/vrm/<id>.vrm`（**git に 入れない**・1 人 15MB）。
+- **小物**：`resident-accessories.js` の `addAccessories(THREE, vrm, id)`（星の ピン・めがね・ぼうし・マフラー…）。顔の 小物は 目の ほね＋顔の 表面への 光線で 置く（VRoid の 目の ほねは 絵の 目より 内がわ・上）。
+- **かおの 絵**：`node scripts/vrm/faces.mjs [id…]`（この PC の Chrome を playwright-core で 動かす）が `client/dist/faces/png@2x/<id>_<mood>.png`（800×960・透明・6 ひょうじょう：smile happy surprised shy sleepy love）と `faces/characters.json` を 書く。足す もの（キラキラ・！・ほお・あせ・zzz・ハート）は 2D で 上に かく。はじめは `cd scripts/vrm && npm i`。
+- **会話画面**：`npc-talk.js` の `portraitShots` が さきに `faces/characters.json` を 見る。会話の key の さいご（ひろばの 人は `plaza_` を 外す）が 住民の id。絵が ない・読めない 住民は いままでの 3D の かお。教室の タブレットは VRM を 読まない。

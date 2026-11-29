@@ -1,0 +1,211 @@
+{
+  "_note": "住民の かおの 絵（scripts/vrm/faces.mjs が 書く）。key は 住民の id（ひろばの 人は plaza_ を 外した 名前）。",
+  "moods": [
+    "smile",
+    "happy",
+    "surprised",
+    "shy",
+    "sleepy",
+    "love"
+  ],
+  "residents": {
+    "mika": {
+      "style": "anime",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "sota": {
+      "style": "anime",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "hana": {
+      "style": "seiso",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "ken": {
+      "style": "seiso",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "yui": {
+      "style": "seiso",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "gen": {
+      "style": "anime",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "daichi": {
+      "style": "anime",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "riko": {
+      "style": "seiso",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "tae": {
+      "style": "seiso",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "nobu": {
+      "style": "anime",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "sakura": {
+      "style": "anime",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "leo": {
+      "style": "seiso",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "mari": {
+      "style": "seiso",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "tom": {
+      "style": "anime",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "emma": {
+      "style": "anime",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "oliver": {
+      "style": "seiso",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "luna": {
+      "style": "seiso",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "finn": {
+      "style": "anime",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    }
+  }
+}

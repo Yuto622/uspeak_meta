@@ -87,8 +87,31 @@ export function portraitModel({ color, seed }, kind = 'smile') {
   return outer;
 }
 
+// 【VRoid の 住民】faces/characters.json に のって いる 住民は、VRoid で 作った かおの 絵（PNG）を 出す。
+// 絵は scripts/vrm/faces.mjs が 開発の ときに 1 回だけ 書き出す（教室の タブレットで VRM は 読まない）。
+// 住民の id は 会話の key の さいごの ことば（ひろばの 人は plaza_ を 外した 名前）。絵が ない・読めない 住民は いまの かお。
+let characters = null;
+export function residentIdOf(who) {
+  return String(who?.key || '').split(':').pop().replace(/^plaza_/, '');
+}
+function residentFaces(who) {
+  characters ||= fetch('./faces/characters.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  return characters.then((c) => {
+    const id = residentIdOf(who);
+    const r = c?.residents?.[id];
+    if (!r || !Array.isArray(r.moods) || !r.moods.length) return null;
+    const pics = { vrm: true };
+    for (const m of r.moods) pics[m] = `./faces/png@2x/${encodeURIComponent(id)}_${encodeURIComponent(m)}.png`;
+    // 1 まい 読めるか たしかめてから（ファイルが 消えて いたら いまの かおに もどす）
+    return new Promise((ok) => { const img = new Image(); img.onload = () => ok(pics); img.onerror = () => ok(null); img.src = pics.smile || pics[r.moods[0]]; });
+  }).catch(() => null);
+}
+
 const shots = new Map();      // seed|color → Promise<{ smile: url, … } | null>
 export function portraitShots(who) {
+  return residentFaces(who).then((pics) => pics || builtShots(who));
+}
+function builtShots(who) {
   if (portraitsEnabled()) return Promise.resolve(portraitSet(who));   // 【2D の 立ち絵】ひょうじょう 8 まい（SVG）
   // 島の キャラクター（spot.cast。いまは ゆぴちゃん だけ）は その 子の 絵（yupi.js）。
   if (who?.cast === 'yupi') return import('./yupi.js').then((m) => m.yupiPortraits()).catch(() => null);
@@ -169,6 +192,7 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
     const face = FACE_OF[mood] || 'smile';
     const url = state.pics?.[mood] || state.pics?.[face] || state.pics?.smile || '';   // 【2D の 立ち絵】love・sad・angry にも 絵が ある
     ui.emoji.textContent = EMOJI[mood] || EMOJI.smile;
+    ui.frame.classList.toggle('ntk-vrm', !!state.pics?.vrm);
     if (url) { if (ui.img.getAttribute('src') !== url) ui.img.src = url; ui.img.hidden = false; ui.emoji.hidden = true; }
     else { ui.img.hidden = true; ui.emoji.hidden = false; }
     const small = state.pics?.smile || '';
