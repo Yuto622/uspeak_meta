@@ -2310,3 +2310,7 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 - **スイッチ**：`PORTRAITS_ON = false`（`npc-portrait.js`）。持ち主が 見て OK したら true に する。ためしは `?portraits=1`（localStorage `uspeak-portraits-v1`・`?portraits=0` で けす）。npc-talk.js の つなぎは `【2D の 立ち絵】` の 5 行。
 - **授業中は 夜も お店が あく**：`shop-hours.js` の `setClassOpen()`（先生が つながって いる あいだ・net-client が 入る／role／人の 出入りで 見なおす）。
 - **ひらきなおすと いつも メインの島の ★**：はじめの welcome で サーバーの 位置に とばない・`restoreProgress()` は `main` へ・`main.atStart()`。つなぎなおし（とちゅうで 切れた）は その場の まま。上の「はじめて クラスに 入った ときだけ メインの島」は もう ちがう。
+
+## キャラクターごとの 声・食べ物の ハート（2026-11-29）
+- **声**（`voices.js`）：話す キャラクター ごとに きまった 声（OpenAI の voice）と 話しかた（`&style=`：8 つの 性格＋tutor・gentle・clerk）。ウーピー＝ash/tutor・ゆぴちゃん＝shimmer/gentle・Emma＝nova・Oliver＝cedar・Luna＝sage・Finn＝verse・Mia＝marin・だいく ケン＝onyx・司書＝sage。ほかは 性格と 男女（名前・Ms./Mr.・髪型・たね）で えらぶ。こども の お手本と 単語の 読み上げは ナレーター（coral・voice なし）。キャッシュの 鍵に voice と style。端末の 声は 人ごとに 高さ 0.8〜1.4・速さ 0.74〜0.94。`playVoice(…, {speaker})`。`TTS_DAILY_NEW` は 4000。
+- **ハート**（`hearts.js`）：1 こ＝3 ポイントは そのまま。あげる たびに「+1/3 ❤」と 1/3・2/3 の うまり、すきな 物は +3（1 こ ぶん・`FAVOURITE_POINTS`）、1 日 3 こで「また あした」。はじめの りんごは きらいに ならない（`STARTER_FOOD`）。

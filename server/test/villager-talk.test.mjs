@@ -135,6 +135,23 @@ test('すきな ものは 英語の ヒントで、反応も 英語。にがて�
   assert.notEqual(V.askTalk(st, fr, KEY, 'Aoi', bday + 1000).ask.kind, 'birthday');
 });
 
+test('はじめの りんご（STARTER_FOOD）は だれの にがてでも ない＝さいしょの プレゼントで ❤ が へらない', async () => {
+  const { STARTER_FOOD, blankFood, give } = await import('../src/game/food.js');
+  assert.ok(blankFood().bag[STARTER_FOOD] >= 1);
+  const keys = [...Array.from({ length: 300 }, (_, i) => `main:v${i}`), 'main:fish_buy', 'main:plaza_mika', 'willow:emma', 'farm:mia'];
+  for (const key of keys) assert.notEqual(V.dislikeOf(key), STARTER_FOOD, key);
+  // 2 こ あげると 2 点（❤ の 2/3）。adjustGift を とおっても へらない
+  const f = blankFood(); const st = V.blankVillagers();
+  let t = plainNow('main:fish_buy');
+  for (let i = 0; i < 2; i += 1) {
+    const out = give(f, 'main', 'fish_buy', STARTER_FOOD, t);
+    const adj = V.adjustGift(st, f.friends, out.key, STARTER_FOOD, out, t);
+    assert.ok((adj.gained ?? out.gained) > 0, 'every gift moves the meter');
+    t += 2000;
+  }
+  assert.ok(f.friends['main:fish_buy'].p >= 2);
+});
+
 test('ハートイベント：❤ 2・4・6・8 で 1 回だけの おはなし（4 行）と さいごに えらぶ', () => {
   const st = V.blankVillagers(); const fr = { [KEY]: { p: 2 * POINTS_PER_HEART, d: 'x', n: 0 } };
   const t = plainNow(KEY);

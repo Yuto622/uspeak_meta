@@ -225,3 +225,10 @@ body[data-arcade] .top-dock, body[data-race] .top-dock, body[data-gp] .top-dock,
 body[data-arcade] #give, body[data-race] #give, body[data-gp] #give, body[data-main] #give, body[data-warp] #give, body.on-journey #give, body[data-class-pause] #give,
 body[data-arcade] #give-card, body[data-race] #give-card, body[data-gp] #give-card { display: none; }
 @media (prefers-reduced-motion: reduce) { #give-card.pop { animation: none; } .gv-bar i { transition: none; } }
+
+/* ❤ の 1/3 ずつ（hearts.js の heartRowHtml・形は npc-talk.css）。カードの 中は 明るい 地 */
+#give-card .gv-hearts .hr-part { color: #d9c9c9; }
+#give-card .gv-hearts .hr-frac { color: #e0406a; font-size: 13px; }
+.gv-plus.down { color: #6b7a88; }
+#give-card .gv-say { margin: 6px 0 0; font-weight: 800; font-size: 15px; color: #3b2a2a; }
+#give-card .gv-next { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: #8a6a6a; }

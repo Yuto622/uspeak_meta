@@ -13,6 +13,9 @@ export function createMissionUI({ send, speak, toast, isOnline, travel, here, se
   let data = { missions: [], spots: new Map(), island: null };
   let view = 'board';        // board | request | talk | result
   let tracked = '';          // chosen on the board, not yet taken from the plaza
+  // 声（voices.js）：たのむ 人（from）と お店の 人（character）。
+  const giver = () => ({ id: `errand:${active?.from?.en || active?.from?.ja || 'mia'}`, name: active?.from?.en || 'Mia' });
+  const keeper = () => ({ id: `errand:${active?.character || 'shop'}`, name: active?.character || '' });
   let active = null;         // { id, stage, character, place, item, spot, from, goals, turnLimit }
   let goalsMet = new Set();
   let turn = 0;
@@ -151,7 +154,7 @@ export function createMissionUI({ send, speak, toast, isOnline, travel, here, se
         <ol class="mission-goals">${active.goals.map((g) => `<li><span>○</span>${esc(g.ja)}</li>`).join('')}</ol>
         <div class="mission-actions"><button type="button" class="primary" id="mission-accept">わかった！ ${esc(active.spot.ja)} へ</button></div>
       </section>`;
-    $('#mission-listen', dialog).onclick = () => speak(m.request);
+    $('#mission-listen', dialog).onclick = () => speak(m.request, { speaker: giver() });
     $('#mission-accept', dialog).onclick = () => { dialog.close(); renderHud(); toast(`${active.spot.ja} のところへ歩いて行こう。`); };
   }
 
@@ -179,7 +182,7 @@ export function createMissionUI({ send, speak, toast, isOnline, travel, here, se
           <div class="mission-actions"><button type="button" id="mission-leave">はなれる</button><button type="button" id="mission-quit">やめる</button></div>
         </div>
       </section>`;
-    $('#mission-listen', dialog).onclick = () => speak(line);
+    $('#mission-listen', dialog).onclick = () => speak(line, { speaker: keeper() });
     const input = $('#mission-say', dialog);
     const submit = () => {
       const text = input.value.trim();
@@ -283,7 +286,7 @@ export function createMissionUI({ send, speak, toast, isOnline, travel, here, se
     renderHud();
     open();
     renderRequest(m);
-    speak(m.request);
+    speak(m.request, { speaker: giver() });
   }
 
   function onArrived(m) {
@@ -291,7 +294,7 @@ export function createMissionUI({ send, speak, toast, isOnline, travel, here, se
     renderHud();
     open();
     renderTalk({ line: m.opening });
-    speak(m.opening);
+    speak(m.opening, { speaker: keeper() });
   }
 
   function onTurn(m) {
@@ -302,7 +305,7 @@ export function createMissionUI({ send, speak, toast, isOnline, travel, here, se
     active.stage = m.stage || active.stage;
     if (m.item) active.item = m.item;
     if (m.from) active.from = m.from;
-    speak(m.reply);
+    speak(m.reply, { speaker: keeper() });
     if (m.gained?.length) toast('お題がひとつ進んだ！');
     if (active.stage === 'deliver') {
       view = 'result';
@@ -322,6 +325,7 @@ export function createMissionUI({ send, speak, toast, isOnline, travel, here, se
 
   function onDelivered(m) {
     const character = active?.from?.ja || '広場のミア';
+    const voice = giver();
     const goals = active?.goals || [];
     done = new Set(m.missionsDone || [...done]);
     active = null;
@@ -337,9 +341,9 @@ export function createMissionUI({ send, speak, toast, isOnline, travel, here, se
         <div class="mission-done"><strong>おつかい完了！</strong><span>◈ ${m.reward} コインと スタンプを もらいました</span>
           <div class="mission-actions"><button type="button" class="primary" id="mission-again">つぎのおつかいへ</button></div></div>
       </section>`;
-    $('#mission-listen', dialog).onclick = () => speak(m.thanks);
+    $('#mission-listen', dialog).onclick = () => speak(m.thanks, { speaker: voice });
     $('#mission-again', dialog).onclick = renderBoard;
-    speak(m.thanks);
+    speak(m.thanks, { speaker: voice });
     toast(`おつかい完了！ ◈ ${m.reward}`);
   }
 

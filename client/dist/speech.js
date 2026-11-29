@@ -11,6 +11,7 @@
 
 // ひらがな・カタカナ・漢字が1文字でもあれば日本語として読む。
 const JA = /[぀-ゟ゠-ヿ㐀-鿿]/;
+import { voiceOf, voiceQuery, deviceVoiceFrom } from './voices.js';
 
 // 声に出てしまう記号。**読点（、。）は残す** — あそこで息を継ぐので、むしろ自然になる。
 const NOISY = /[？?！!「」『』（）()［］\[\]｛｝{}〈〉《》…‥・♪♫◈✦→←↑↓~〜\-–—_*#＊＃]/g;
@@ -43,6 +44,13 @@ function pick(japanese) {
   }
   // 端末の既定（default: true）があればそれ。無ければ最初のもの。
   return same.find((v) => v.default) || same[0];
+}
+// キャラクターの 声（voices.js）：その 言語の 声の 中から、その 人に きまった 1 つ。
+export function pickFor(japanese, v) {
+  if (!v) return pick(japanese);
+  const want = japanese ? 'ja' : 'en';
+  const same = voices().filter((x) => (x.lang || '').toLowerCase().startsWith(want));
+  return deviceVoiceFrom(same, v) || pick(japanese);
 }
 
 // 声に渡す文を作る。読み上げ用なので、見た目の文はそのままにしておくこと。
@@ -92,7 +100,8 @@ export function stopVoice() {
 // サーバーの 声で 読む。読めなければ fallback()。onend は 読みおわり（とちゅうで 止めたときは よばない）。
 // slow：ゆっくり もう一度（0.75 倍。声の 高さは かえない）。
 // onstart(audio)：鳴りはじめた とき（えほんの「読んで いる ことばを 光らせる」が 再生の 時間を 見る）。
-export function playVoice(text, { japanese = isJapanese(text), onend, fallback, slow = false, onstart } = {}) {
+// speaker：話す キャラクター（voices.js の voiceOf）。その 人の 声（&voice=・&style=）で 読む。ない ＝ いつもの ナレーター。
+export function playVoice(text, { japanese = isJapanese(text), onend, fallback, slow = false, onstart, speaker = null } = {}) {
   const said = forSpeech(text, japanese);
   if (!said) return;
   if (!canServe()) { fallback?.(); return; }
@@ -101,8 +110,10 @@ export function playVoice(text, { japanese = isJapanese(text), onend, fallback, 
   let gave = false;
   const giveUp = () => { if (gave || me !== token) return; gave = true; try { audio.pause(); } catch { /* */ } fallback?.(); };
   const timer = setTimeout(giveUp, 4000);
-  const key = `${japanese ? 'ja' : 'en'}|${said}`;
-  const ready = blobs.has(key) ? Promise.resolve(blobs.get(key)) : fetch(`/api/tts?lang=${japanese ? 'ja' : 'en'}&t=${encodeURIComponent(said)}`).then(async (res) => {
+  const v = voiceOf(speaker);
+  const q = voiceQuery(v);
+  const key = `${japanese ? 'ja' : 'en'}|${q}|${said}`;
+  const ready = blobs.has(key) ? Promise.resolve(blobs.get(key)) : fetch(`/api/tts?lang=${japanese ? 'ja' : 'en'}${q}&t=${encodeURIComponent(said)}`).then(async (res) => {
     // 503 ＝ この サーバーには 声が ない。この あとは 聞きに いかない。
     if (res.status === 503 || res.status === 404) { off = true; throw new Error('no tts'); }
     if (!res.ok) throw new Error(`tts ${res.status}`);
@@ -116,7 +127,7 @@ export function playVoice(text, { japanese = isJapanese(text), onend, fallback, 
     audio.onended = () => { if (me === token) onend?.(); };
     audio.onerror = () => giveUp();
     audio.src = url;
-    try { audio.preservesPitch = true; audio.playbackRate = slow ? 0.75 : 1; } catch { /* 古い ブラウザ */ }
+    try { audio.preservesPitch = true; audio.playbackRate = (slow ? 0.75 : 1) * (v?.playback || 1); } catch { /* 古い ブラウザ */ }
     const p = audio.play();
     (p?.then ? p : Promise.resolve()).then(() => { clearTimeout(timer); fails = 0; if (me === token) onstart?.(audio); }, () => giveUp());
   }).catch(() => { clearTimeout(timer); if ((fails += 1) >= 3) off = true; giveUp(); });
@@ -131,7 +142,8 @@ export function createSpeech({ isMuted, onUnavailable }) {
     const said = forSpeech(text, japanese);
     if (!said) return;
     try { synth?.cancel(); } catch { /* */ }
-    playVoice(text, { japanese, slow: !!options.slow, fallback: () => device(said, japanese, options.slow ? { ...options, rate: japanese ? 0.85 : 0.65 } : options) });
+    const speaker = options.speaker || null;
+    playVoice(text, { japanese, slow: !!options.slow, speaker, fallback: () => device(said, japanese, options.slow ? { ...options, rate: japanese ? 0.85 : 0.65 } : options) });
   };
   function device(said, japanese, options) {
     const synth = globalThis.speechSynthesis;
@@ -140,12 +152,15 @@ export function createSpeech({ isMuted, onUnavailable }) {
       synth.cancel();
       const utter = new SpeechSynthesisUtterance(said);
       utter.lang = japanese ? 'ja-JP' : 'en-US';
-      const voice = pick(japanese);
+      // キャラクター（options.speaker）は その 人の 声・高さ・速さ（voices.js）。端末に 声が 1 つ しか なくても 高さと 速さで ちがって 聞こえる。
+      const v = voiceOf(options.speaker);
+      const voice = pickFor(japanese, v);
       if (voice) utter.voice = voice;
       // **英語はゆっくり、日本語はふつうの速さ。** 英語は聞き取って真似るための音なので
       // 遅くする意味があるが、日本語はただの説明なので、遅いと間延びして機械っぽく聞こえる。
-      utter.rate = options.rate ?? (japanese ? 1 : 0.84);
-      utter.pitch = options.pitch ?? 1;
+      const base = options.rate ?? (japanese ? 1 : 0.84);
+      utter.rate = v ? Math.round(base * (v.rate / 0.84) * 100) / 100 : base;
+      utter.pitch = options.pitch ?? v?.pitch ?? 1;
       synth.speak(utter);
     } catch { onUnavailable?.(); }
   }

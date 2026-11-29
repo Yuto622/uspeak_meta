@@ -8,7 +8,7 @@ process.env.REPORT_SECRET = 'test-report-secret-0123456789';
 process.env.ANSWER_MIN_INTERVAL_MS = '0';
 process.env.LOG_LEVEL = 'error';
 
-const { ITEMS, HEARTS_MAX, POINTS_PER_HEART, FRIEND_CAP, GIFTS_PER_DAY, GIFT_GAP_MS, blankFood, sanitizeFood, forSave, give, favouriteOf, friendKey, foodPayload, FoodError } = await import('../src/game/food.js');
+const { ITEMS, HEARTS_MAX, POINTS_PER_HEART, FAVOURITE_POINTS, FRIEND_CAP, GIFTS_PER_DAY, GIFT_GAP_MS, blankFood, sanitizeFood, forSave, give, favouriteOf, friendKey, foodPayload, FoodError } = await import('../src/game/food.js');
 const { startServer } = await import('../src/index.js');
 const { Client } = await import('colyseus.js');
 
@@ -18,17 +18,18 @@ const KEY = friendKey('farm', 'mia');
 const FAV = favouriteOf(KEY);
 const OTHER = [...ITEMS.keys()].find((id) => id !== FAV);
 
-test('あげると 1 こ へって 1 点、すきな たべものは 2 点。❤ は 3 点で 1 こ', () => {
+test('あげると 1 こ へって 1 点（❤ の 1/3）、すきな たべものは ❤ まるごと 1 こ（3 点）。❤ は 3 点で 1 こ', () => {
   const f = sanitizeFood({ bag: { [FAV]: 2, [OTHER]: 3 } });
   const a = give(f, 'farm', 'mia', OTHER, T);
   assert.equal(a.key, 'farm:mia');
   assert.deepEqual([a.points, a.gained, a.hearts, a.favourite, a.left], [1, 1, 0, false, GIFTS_PER_DAY - 1]);
   assert.equal(f.bag[OTHER], 2, 'one is taken from the bag');
   const b = give(f, 'farm', 'mia', FAV, T + GIFT_GAP_MS);
-  assert.deepEqual([b.points, b.gained, b.hearts, b.favourite, b.heartUp], [3, 2, 1, true, true], 'the favourite is worth one more');
+  assert.deepEqual([b.points, b.gained, b.hearts, b.favourite, b.heartUp], [4, 3, 1, true, true], 'the favourite is a whole heart');
+  assert.equal(FAVOURITE_POINTS, POINTS_PER_HEART);
   assert.equal(POINTS_PER_HEART, 3);
   const pay = foodPayload(f, T + GIFT_GAP_MS);
-  assert.deepEqual(pay.friends['farm:mia'], { points: 3, hearts: 1, left: 1, favourite: FAV }, 'the favourite is told once it has been found');
+  assert.deepEqual(pay.friends['farm:mia'], { points: 4, hearts: 1, left: 1, favourite: FAV }, 'the favourite is told once it has been found');
   assert.equal(pay.friendRules.max, HEARTS_MAX);
   assert.equal(favouriteOf(KEY), FAV, 'the favourite never changes');
   assert.ok(ITEMS.has(favouriteOf('school:library')));
@@ -78,7 +79,7 @@ test('古い 保存（friends なし）も 読める。こわれた 中身は �
   const f = sanitizeFood({ bag: { [FAV]: 1 } });
   give(f, 'farm', 'mia', FAV, T);
   const back = sanitizeFood(JSON.parse(JSON.stringify(forSave(f, T))));
-  assert.deepEqual(back.friends, { 'farm:mia': { p: 2, d: '2026-11-26', n: 1, f: 1 } });
+  assert.deepEqual(back.friends, { 'farm:mia': { p: 3, d: '2026-11-26', n: 1, f: 1 } });
   assert.equal(back.gaveAt, undefined, 'the one-second gap is not saved');
 });
 
@@ -101,8 +102,10 @@ test('部屋: food:give → food:gave（かばんが へる・コインは う�
   assert.equal((await nextMessage(room, 'food:give:error')).reason, 'no such villager');
   room.send('food:give', { island: 'farm', spot: 'mia', id: 'apple' });
   const gave = await nextMessage(room, 'food:gave');
-  const want = favouriteOf('farm:mia') === 'apple' ? 2 : 1;
-  assert.deepEqual([gave.ok, gave.key, gave.id, gave.points, gave.hearts, gave.max], [true, 'farm:mia', 'apple', want, 0, HEARTS_MAX]);
+  const want = favouriteOf('farm:mia') === 'apple' ? POINTS_PER_HEART : 1;
+  assert.deepEqual([gave.ok, gave.key, gave.id, gave.points, gave.hearts, gave.max], [true, 'farm:mia', 'apple', want, want >= POINTS_PER_HEART ? 1 : 0, HEARTS_MAX]);
+  assert.equal(gave.gained, want, 'every gift moves the meter');
+  assert.notEqual(gave.reaction?.kind, 'dislike', 'the starter apple is never disliked');
   assert.deepEqual(gave.bag.map((b) => [b.id, b.n]), [['apple', 1]], 'two to start with, one given');
   assert.equal(gave.friends['farm:mia'].points, want);
   assert.equal(gave.wallet, undefined, 'no coins move');

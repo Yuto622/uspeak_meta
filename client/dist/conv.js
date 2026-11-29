@@ -117,10 +117,12 @@ export function createConvUI({ send, toast, isOnline }) {
   const upee = createCharacter({ stage, idle, talk, line: $('#conv-line', dialog) });
   const loadVideo = () => upee.load();
   // ウーピーが 話しおわったら「だまって いる」を 数えはじめる（9 秒 なにも しなければ こたえの れいを 出す）。
-  const say = (text, { slow = false, keep = false } = {}) => {
+  const persona = () => (state.persona === 'yupi' ? 'yupi' : 'woopie');
+  const say = (text, { slow = false, keep = false, voice } = {}) => {
     if (!keep) state.last = text;
     clearTimeout(quietTimer);
-    upee.say(text, { slow, keepLine: keep, onend: () => { if (!keep) waitForChild(); } });
+    // 声：ウーピー か ゆぴちゃん（voices.js）。お手本（keep）は 子どもが まねる 文なので ナレーターの 声。
+    upee.say(text, { slow, keepLine: keep, speaker: voice !== undefined ? voice : keep ? false : persona(), onend: () => { if (!keep) waitForChild(); } });
   };
   const SPEECH = window.SpeechRecognition || window.webkitSpeechRecognition;
   function waitForChild() {
@@ -328,7 +330,7 @@ export function createConvUI({ send, toast, isOnline }) {
   };
   $('#conv-log', dialog).onclick = (e) => {
     const b = e.target.closest('[data-line]'); if (!b) return;
-    const line = state.log[+b.dataset.line]; if (line) say(line.text, { keep: true });
+    const line = state.log[+b.dataset.line]; if (line) say(line.text, { keep: true, voice: line.who === 'upee' ? persona() : false });
   };
   $('#conv-recap', dialog).onclick = (e) => {
     const tip = e.target.closest('[data-tip]');

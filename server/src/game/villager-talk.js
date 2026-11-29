@@ -14,7 +14,7 @@ import { fillName, cleanName, shuffleOrder } from '../../../client/dist/lesson-d
 import { judgeSpoken } from './eiken.js';
 import { spokenForm } from './lesson-talk.js';
 import { calendarOf, SEASON_DAYS } from './farm.js';
-import { ITEMS as FOOD_ITEMS, POINTS_PER_HEART, FRIEND_CAP, favouriteOf } from './food.js';
+import { ITEMS as FOOD_ITEMS, POINTS_PER_HEART, FRIEND_CAP, favouriteOf, STARTER_FOOD } from './food.js';
 
 export class VillagerTalkError extends Error {}
 
@@ -97,9 +97,10 @@ export const FOOD_WORDS = {
   bread: { a: 'some bread', many: 'bread', hint: null },
 };
 // にがてな もの：すきな もの いがいで、名前の ハッシュで きまる（いつも 同じ）。
+// はじめから もって いる りんご（STARTER_FOOD）は にがてに しない：さいしょの プレゼントで ❤ が へると「ふえない」に 見える。
 export function dislikeOf(key) {
   const fav = favouriteOf(key);
-  const ids = Object.keys(FOOD_WORDS).filter((id) => FOOD_WORDS[id].hint && id !== fav);
+  const ids = Object.keys(FOOD_WORDS).filter((id) => FOOD_WORDS[id].hint && id !== fav && id !== STARTER_FOOD);
   return ids[hash(`dislike:${key}`) % ids.length];
 }
 export function reactionFor(key, id, { birthday = false } = {}) {

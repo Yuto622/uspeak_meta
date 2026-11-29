@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 
 process.env.STORE_BACKEND = 'memory';
 process.env.LOG_LEVEL = 'error';
-const { createTts, MAX_CHARS } = await import('../src/tts/service.js');
+const { createTts, MAX_CHARS, VOICES, PERSONA, ttsKey } = await import('../src/tts/service.js');
 const quiet = { warn() {} };
 
 test('鍵も 作る 口も なければ 503（ブラウザは 端末の 声に もどる）', async () => {
@@ -56,6 +56,54 @@ test('声（一覧の ものだけ）と ナレーションの 話しかたを �
   assert.equal(calls[1][0], 'onyx'); assert.match(calls[1][1], /ナレーター/);
   assert.equal(calls.length, 3);
   assert.equal(calls[2][0], 'coral', '一覧に ない 声は いつもの 声');
+});
+
+test('キャラクターの 声：ゲームの &voice= は 一覧だけ・&style=<せいかく> は 英語に 話しかたを 足す・どちらも キャッシュの かぎを かえる', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'tts-voice-'));
+  const calls = [];
+  const tts = createTts({ dir, generate: async (text, o) => { calls.push([o.voice, o.instructions]); return Buffer.from(`${o.voice}:${text}`); }, log: quiet });
+  const plain = await tts.get('Hello!', 'en');
+  const nova = await tts.get('Hello!', 'en', { voice: 'nova', style: 'cheerful' });
+  const onyx = await tts.get('Hello!', 'en', { voice: 'onyx', style: 'earnest' });
+  assert.deepEqual([String(plain.audio), String(nova.audio), String(onyx.audio)], ['coral:Hello!', 'nova:Hello!', 'onyx:Hello!']);
+  assert.equal(calls.length, 3, 'ちがう 声は べつに 作る');
+  assert.match(calls[1][1], /slowly/, 'こどもむけの ゆっくりは そのまま'); assert.match(calls[1][1], new RegExp(PERSONA.cheerful.slice(0, 20)));
+  assert.doesNotMatch(calls[0][1], /villager/, 'ナレーターには 話しかたを 足さない');
+  // 同じ 声・同じ 話しかたは 2 回目から ファイル
+  assert.equal((await tts.get('Hello!', 'en', { voice: 'nova', style: 'cheerful' })).cached, true);
+  assert.equal(calls.length, 3);
+  // 一覧に ない 声・話しかたは いつもの 声（＝ナレーターの キャッシュ）
+  const bad = await tts.get('Hello!', 'en', { voice: 'NOVA', style: 'evil' });
+  assert.equal(String(bad.audio), 'coral:Hello!'); assert.equal(bad.cached, true);
+  const bad2 = await tts.get('Hello!', 'en', { voice: '../../etc/passwd', style: '__proto__' });
+  assert.equal(String(bad2.audio), 'coral:Hello!'); assert.equal(calls.length, 3);
+  // かぎ：声と 話しかたで かわる（ナレーターの かぎは 前と 同じ 形）
+  const k = (voice, lang) => ttsKey({ model: 'gpt-4o-mini-tts', voice, lang, text: 'Hello!' });
+  assert.notEqual(k('nova', 'en'), k('coral', 'en'));
+  assert.notEqual(k('nova', 'en:cheerful'), k('nova', 'en'));
+  const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.mp3')).sort();
+  assert.deepEqual(files, [k('coral', 'en'), k('nova', 'en:cheerful'), k('onyx', 'en:earnest')].map((x) => `${x}.mp3`).sort());
+  // 日本語には 話しかたを 足さない（声だけ）
+  await tts.get('こんにちは', 'ja', { voice: 'nova', style: 'cheerful' });
+  assert.equal(calls[3][0], 'nova'); assert.doesNotMatch(calls[3][1], /villager/);
+  // ページの 一覧（client/dist/voices.js）は サーバーの 一覧の 中だけ
+  const { SERVER_VOICES, STYLES, POOLS, NAMED } = await import('../../client/dist/voices.js');
+  assert.deepEqual(SERVER_VOICES, VOICES);
+  for (const st of STYLES) assert.ok(PERSONA[st], `style ${st} is known to the server`);
+  for (const v of [...Object.values(POOLS).flatMap((p) => [...p.f, ...p.m]), ...Object.values(NAMED).map((n) => n.voice)]) assert.ok(VOICES.includes(v), v);
+});
+
+test('ゲームの /api/tts も &voice= と &style= を うけとる（ちがう 音・一覧の 外は いつもの 声）', async () => {
+  const { startServer } = await import('../src/index.js');
+  const server = await startServer({ port: 0, ttsGenerate: async (t, o) => Buffer.from(`${o.voice}|${/villager/.test(o.instructions) ? 'persona' : 'plain'}:${t}`) });
+  try {
+    const base = `http://127.0.0.1:${server.server.address().port}`;
+    const get = async (q) => (await fetch(`${base}/api/tts?lang=en${q}&t=Hi`)).text();
+    assert.equal(await get(''), 'coral|plain:Hi');
+    assert.equal(await get('&voice=nova&style=cheerful'), 'nova|persona:Hi');
+    assert.equal(await get('&voice=sage'), 'sage|plain:Hi');
+    assert.equal(await get('&voice=robot&style=hack'), 'coral|plain:Hi');
+  } finally { await server.shutdown('test'); }
 });
 
 test('作るのに しっぱいしたら 502（のこさない）', async () => {
