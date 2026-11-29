@@ -5,7 +5,8 @@
 // ・箱だけ（`box(x,y,z,w,h,d,color,parent)` を もらう）＝島・家の 中・U-Speak島の どの 作りでも 使える。光も 影も 足さない。
 import { chibiMaker, chibiBody } from './island-cast.js';
 import { FEAT } from './avatar-chibi.js';
-import { residentLookOf, dressResident } from './resident-looks.js';
+import { residentLookOf, residentKeyOf, dressResident } from './resident-looks.js';
+import { registerFolkBody } from './avatar-vrm-game.js';
 
 const SKIN = [0xf1c9a2, 0xe8c39a, 0xdba57e, 0xc68d65, 0xa9714d, 0x865738];
 const HAIR = [0x2b2622, 0x4a3426, 0x73604b, 0xa9744a, 0xd9b36a, 0xc3c9cb, 0x8a3b2a, 0x39445e];
@@ -38,6 +39,8 @@ export function buildVillager(box, g, { color, seed, face = null }) {
     g.userData.limbs = chibiBody(add, c, g);
     dressResident(add, c, R);
     if (R.tall) g.scale.setScalar(R.tall);   // 町の 大人は 少し 大きく
+    // 島の 上で 近くに いると VRoid で 作った そのままの 体に なる（avatar-vrm-game.js・近くの 何人か だけ）。会話の 顔（face）は まるい まま。
+    if (!face) { const key = residentKeyOf(seed); if (key) registerFolkBody(g, key); }
     return g;
   }
   const L = villagerLook(seed);

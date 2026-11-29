@@ -1,6 +1,6 @@
 // 島を 歩く 体も VRoid で 作った そのままに（2026-11）。でも 重く しない ための きまり：
 //  ・読むのは ゲーム用の 軽い VRM（faces/vrm-game/<id>.vrm・1 人 約 1.2MB・三角は 半分・256px・りんかく線 なし。作りかたは scripts/vrm/game.mjs）
-//  ・VRoid の 体に なるのは じぶん と 近くの 何人か だけ（え：きれい＝じぶん＋5 人・え：かるい＝じぶん＋2 人）。ほかは いつもの まるい 体
+//  ・VRoid の 体に なるのは じぶん と 近くの 何人か だけ（プレイヤーも NPC の 住民・お店の 人も いっしょに 近い 順。え：きれい＝じぶん＋7 人・え：かるい＝じぶん＋3 人）。ほかは いつもの まるい 体
 //  ・かみの ゆれ（spring bone）は じぶん と いちばん 近い 2 人（え：かるい は じぶん だけ）
 //  ・読みこみは 1 人ずつ。読みこむ まで・読めない とき・WebGL の 力が たりない ときは まるい 体の まま
 // まるい 体（avatar-folk.js）の Group の 中に VRoid の 体を 入れて、まるい 体の メッシュを かくす。
@@ -106,7 +106,8 @@ function rootOf(o) { while (o.parent) o = o.parent; return o; }
 // game.js が 毎フレーム 呼ぶ。scene＝島の シーン、center＝じぶんの 位置、own＝じぶんの 体の Group、light＝え：かるい
 export function tickFolkBodies(dt, { scene, center, own, light }) {
   if (!live.size) return;
-  const max = light ? 3 : 6, springs = light ? 1 : 3;
+  // プレイヤーも NPC（島の 住民・お店の 人）も 同じ わく：近い 順に（じぶんは いつも 1 ばん）。
+  const max = light ? 4 : 8, springs = light ? 1 : 3;
   const here = [], world = new THREE.Vector3();
   for (const g of live) {
     const r = rootOf(g);

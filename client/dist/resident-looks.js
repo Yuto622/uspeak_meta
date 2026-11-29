@@ -79,6 +79,15 @@ export const TOWNSFOLK_LOOKS = {
 // たね（villagerSeed＝character:id:name）→ 見た目。なければ null。
 // ・住民 18 人：さいごの 区切り（ひろばの 人は plaza_ を 外す）が 住民の id。
 // ・町の 人 38 人：character と id の 両方が 合う ときだけ（ほかの 島に 同じ id の spot が ある：town.json の furniture など）。
+// VRoid の ファイルの 名前（faces/vrm-game/<key>.vrm）：住民は id、町の 人は spot の id。見た目の きまって いない 人は ''。
+export function residentKeyOf(seed) {
+  const parts = String(seed || '').split(':');
+  const id = parts[parts.length - 1].replace(/^plaza_/, '');
+  if (RESIDENT_LOOKS[id]) return id;
+  const t = TOWNSFOLK_LOOKS[parts[1]];
+  return t && t.who === parts[0] ? parts[1] : '';
+}
+
 export function residentLookOf(seed) {
   const parts = String(seed || '').split(':');
   const id = parts[parts.length - 1].replace(/^plaza_/, '');
