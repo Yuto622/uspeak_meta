@@ -95,6 +95,8 @@ export const SLOTS = [
 function styleVrm(id, input, output) {
   const r = residents[id];
   if (!r) throw new Error(`unknown resident: ${id}`);
+  // VRoid の 中で 服を 作った 人（vroidMade.clothes）は もう 色と 柄が 入って いる＝ぬらずに そのまま うつす
+  if (r.vroidMade?.clothes) { mkdirSync(dirname(output), { recursive: true }); writeFileSync(output, readFileSync(input)); console.log(`copied ${output} (VRoid で 作った 服)`); return; }
   const glb = readFileSync(input);
   if (glb.readUInt32LE(0) !== 0x46546c67) throw new Error('not a GLB/VRM file');
   const jsonLen = glb.readUInt32LE(12);

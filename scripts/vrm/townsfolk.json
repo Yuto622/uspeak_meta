@@ -1,5 +1,5 @@
 {
-  "_note": "メインの島の お店・ゲート・さんばしの 前に 立つ 38 人（id は main_island.json の spot の id）。VRoid で 作る ときの 作り（vroid）と、書き出し後に style.mjs が 描く 服（tops/bottoms/shoes）、小物（resident-accessories.js の id と 同じ）。Yupi（専用の 絵）と Upee（マスコットの ウーピー）は 作らない。vroid.face/hair は VRoid の プリセットの 場所の 目じるし（scripts/vrm/VROID_NOTES.md）。age: kid＝身長 -1・頭 0.6／adult＝身長 -0.35・頭 0.35。",
+  "_note": "メインの島の お店・ゲート・さんばしの 前に 立つ 38 人（id は main_island.json の spot の id）。VRoid で 作る ときの 作り（vroid）と、書き出し後に style.mjs が 描く 服（tops/bottoms/shoes）、小物（resident-accessories.js の id と 同じ）。Yupi（専用の 絵）と Upee（マスコットの ウーピー）は 作らない。vroid.face/hair は VRoid の プリセットの 場所の 目じるし（scripts/vrm/VROID_NOTES.md）。age: kid＝身長 -1・頭 0.6／adult＝身長 -0.35・頭 0.35。 vroidMade：服（トップス・ボトムス・くつの 色と 柄）と 小物を VRoid の 中で 作った 人（style.mjs は 色を ぬらずに そのまま うつす・resident-accessories.js は VRoid に ない 小物だけ）。",
   "hut_easy": {
     "name": "Ms. Easy",
     "style": "seiso",
@@ -954,6 +954,12 @@
     },
     "shoes": {
       "color": "2b2622"
+    },
+    "vroidMade": {
+      "clothes": true,
+      "accessories": [
+        "シルクハット #3a3a44"
+      ]
     }
   }
 }
