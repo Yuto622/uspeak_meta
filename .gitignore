@@ -27,3 +27,6 @@ docs/tour*/.chapters.txt
 
 # Roblox を 歩いた 生の 録画（切りだした ものだけ docs/clips/ に 入れる）
 docs/.rbwalk-raw/
+
+# 住民の VRM（1 人 約15MB・開発のときだけ使う。ゲームは faces/png@2x の PNG を出す）
+client/dist/faces/vrm/

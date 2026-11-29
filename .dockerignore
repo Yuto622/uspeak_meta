@@ -24,3 +24,5 @@ server/loadtest
 **/*.key
 **/*service-account*.json
 **/*credentials*.json
+# 住民の フルの VRM（1 人 約15MB・開発のときだけ。ゲームは faces/png@2x と faces/vrm-lite を 使う）
+client/dist/faces/vrm

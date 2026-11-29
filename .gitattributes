@@ -1,0 +1,1 @@
+client/dist/faces/vrm-lite/*.vrm filter=lfs diff=lfs merge=lfs -text

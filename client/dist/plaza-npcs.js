@@ -56,24 +56,35 @@ export const PERSONALITIES = {
 
 const S = Math.PI;       // 南（+z）を 向く ＝ 0、北を 向く ＝ π
 export const PLAZA_NPCS = [
-  // ---- 歩く 人（8 人）----
-  { id: 'plaza_mika', name: { ja: 'みか', en: 'Mika' }, personality: 'cheerful', color: 0xf2994a, speed: 2.1,
-    route: [{ x: 61, z: 11 }, { x: 76.5, z: 11 }, { x: 76.5, z: 21.8 }, { x: 61, z: 21.8 }] },
-  { id: 'plaza_sota', name: { ja: 'そうた', en: 'Sota' }, personality: 'playful', color: 0x4fae6b, speed: 2.4,
-    route: [{ x: 66.5, z: 13 }, { x: 66.5, z: 19.3 }, { x: 75, z: 19.3 }, { x: 75, z: 13 }] },
+  // ---- 歩く 人（12 人）----
+  // 2026-11：「広場に 18 人は 多すぎる」ので、メインの島 じゅうの 道（main_island.json の roads）に ちらした。
+  // 道の 上だけを 歩く（建物・入り江・さんばし・丘を さける）。loop: false は 行って もどる。広場に のこるのは Hana と Luna と お店の 6 人。
+  // 大通り（z 16・はば 5）は 北がわ z 15.2・南がわ z 17.2 の 2 本に わけて すれちがう。
+  { id: 'plaza_mika', name: { ja: 'みか', en: 'Mika' }, personality: 'cheerful', color: 0xf2994a, speed: 2.1, loop: false,
+    route: [{ x: -19.2, z: 18 }, { x: -19.2, z: 35.2 }, { x: -30, z: 35.2 }, { x: -41, z: 35.2 }, { x: -55, z: 35.2 }] },   // 南西の 英会話の お店の 通り
+  { id: 'plaza_sota', name: { ja: 'そうた', en: 'Sota' }, personality: 'playful', color: 0x4fae6b, speed: 2.4, loop: false,
+    route: [{ x: 1.5, z: 17.4 }, { x: 8, z: 17.4 }, { x: 14, z: 17.4 }] },   // スタートと つりの さんばしの 入口
   { id: 'plaza_hana', name: { ja: 'はな', en: 'Hana' }, personality: 'stylish', color: 0xe86fa0, speed: 1.6, loop: false,
-    route: [{ x: 59.8, z: 23.2, face: 0 }, { x: 64.3, z: 23.2, face: 0 }, { x: 68.8, z: 23.2, face: 0 }, { x: 73.2, z: 23.2, face: 0 }, { x: 77.7, z: 23.2, face: 0 }, { x: 82.2, z: 23.2, face: 0 }] },
-  { id: 'plaza_ken', name: { ja: 'けん', en: 'Ken' }, personality: 'bookish', color: 0x3d6fb0, speed: 1.7,
-    route: [{ x: 71, z: 10.4, face: S }, { x: 64.6, z: 9.2 }, { x: 60.2, z: 13.4 }, { x: 65.5, z: 11.8 }] },
-  { id: 'plaza_yui', name: { ja: 'ゆい', en: 'Yui' }, personality: 'shy', color: 0xb48cff, speed: 1.4,
-    route: [{ x: 59.7, z: 8.2 }, { x: 59.7, z: 20.2 }, { x: 63, z: 17.6 }, { x: 63, z: 9.6 }] },
-  { id: 'plaza_gen', name: { ja: 'げん', en: 'Gen' }, personality: 'relaxed', color: 0x7a9a5a, speed: 1.2,
-    route: [{ x: 77.8, z: 10.4 }, { x: 77.8, z: 21.4 }, { x: 74.8, z: 12.2 }] },
-  // この 2 人も ひろばの 中（2026-11：「住民は 広場の 中で 歩く」。前は 大通りを 歩いて いた）。
-  { id: 'plaza_daichi', name: { ja: 'だいち', en: 'Daichi' }, personality: 'foodie', color: 0xd9483b, speed: 1.9,
-    route: [{ x: 76.5, z: 21.8 }, { x: 76.5, z: 11 }, { x: 61, z: 11 }, { x: 61, z: 21.8 }] },   // ひろばの 中を ぎゃくまわり（前は 大通りを 歩いて いた）
-  { id: 'plaza_riko', name: { ja: 'りこ', en: 'Riko' }, personality: 'earnest', color: 0x2f9e8f, speed: 2.0,
-    route: [{ x: 59.7, z: 15.6 }, { x: 67.4, z: 16 }, { x: 60, z: 16.9 }, { x: 63, z: 17.6 }, { x: 63, z: 9.6 }, { x: 59.7, z: 8.2 }] },   // ひろばの 西がわ
+    route: [{ x: 59.8, z: 23.2, face: 0 }, { x: 64.3, z: 23.2, face: 0 }, { x: 68.8, z: 23.2, face: 0 }, { x: 73.2, z: 23.2, face: 0 }, { x: 77.7, z: 23.2, face: 0 }, { x: 82.2, z: 23.2, face: 0 }] },   // ひろばの フリーマーケットを 見て まわる
+  { id: 'plaza_ken', name: { ja: 'けん', en: 'Ken' }, personality: 'bookish', color: 0x3d6fb0, speed: 1.7, loop: false,
+    route: [{ x: -3, z: -30.9 }, { x: 9.5, z: -30.9, face: S }, { x: 20, z: -30.9, face: S }, { x: 31, z: -30.9, face: S }, { x: 42, z: -30.9, face: S }] },   // 北の 道・英単語ハウスの 前
+  { id: 'plaza_yui', name: { ja: 'ゆい', en: 'Yui' }, personality: 'shy', color: 0xb48cff, speed: 1.4, loop: false,
+    route: [{ x: -58, z: 17.2 }, { x: -44, z: 17.2 }, { x: -30, z: 17.2 }, { x: -12, z: 17.2 }] },   // 大通りの 西（お店の 前を ゆっくり）
+  { id: 'plaza_gen', name: { ja: 'げん', en: 'Gen' }, personality: 'relaxed', color: 0x7a9a5a, speed: 1.2, loop: false,
+    route: [{ x: -5.3, z: 12 }, { x: -5.3, z: -2 }, { x: -5.3, z: -16 }, { x: -5.3, z: -28 }] },   // 島の まんなかの 南北の 道（ゲートの 列の よこ）
+  { id: 'plaza_daichi', name: { ja: 'だいち', en: 'Daichi' }, personality: 'foodie', color: 0xd9483b, speed: 1.9, loop: false,
+    route: [{ x: 15, z: 17.4 }, { x: 17.5, z: 17.4, face: 0 }, { x: 28, z: 17.4, face: 0 }, { x: 38.5, z: 17.4, face: 0 }, { x: 44, z: 17.4 }] },   // 屋台の 前（たべものを 見る）
+  { id: 'plaza_riko', name: { ja: 'りこ', en: 'Riko' }, personality: 'earnest', color: 0x2f9e8f, speed: 2.0, loop: false,
+    route: [{ x: -8, z: -13.3 }, { x: -20, z: -13.3 }, { x: -38, z: -13.3 }] },   // プラネタリウムへの 道
+  // 2026-11：住民VRoid作成指示書の 18 人に そろえて 4 人 足した（会話画面の かおは faces/png@2x）。
+  { id: 'plaza_emma', name: { ja: 'エマ', en: 'Emma' }, personality: 'cheerful', color: 0xd9a25d, speed: 2.2, loop: false,
+    route: [{ x: -2, z: 15.2 }, { x: 17, z: 15.2, face: S }, { x: 27.5, z: 15.2, face: S }, { x: 38.5, z: 15.2, face: S }] },   // 大通りの 北がわ（ふくや・ブロックや・いえの おみせ）
+  { id: 'plaza_oliver', name: { ja: 'オリバー', en: 'Oliver' }, personality: 'earnest', color: 0xd6d9c0, speed: 1.6, loop: false,
+    route: [{ x: 41, z: 15.2 }, { x: 49, z: 15.2 }, { x: 57, z: 15.2 }] },   // 大通りの 東・ひろばの 入口
+  { id: 'plaza_luna', name: { ja: 'ルナ', en: 'Luna' }, personality: 'bookish', color: 0x649fb0, speed: 1.3, loop: false,
+    route: [{ x: 63.5, z: 4.2, face: S }, { x: 69, z: 3.8, face: S }, { x: 74.5, z: 4.2, face: S }] },   // ひろばの 北・としょかんの ほうを 見る
+  { id: 'plaza_finn', name: { ja: 'フィン', en: 'Finn' }, personality: 'playful', color: 0x788b53, speed: 2.5, loop: false,
+    route: [{ x: 46, z: -30.9 }, { x: 53, z: -30.9, face: S }, { x: 60, z: -30.9 }, { x: 67, z: -30.9 }] },   // 北の 道の 東（しゅくだいの いえの 前）
   // ---- フリーマーケットの お店の 人（6 人・台の うしろ）----
   { id: 'plaza_tae', name: { ja: 'たえ', en: 'Tae' }, personality: 'foodie', color: 0xe0a526, stall: 'fruit',
     lines: [{ ja: 'いらっしゃい！ あまい くだもの だよ。', en: 'Welcome! Sweet fruit for you.' }, { ja: 'この りんごは とれたて だよ。', en: 'These apples are fresh.' }, { ja: 'おやつに クッキーは どう？', en: 'How about a cookie for a snack?' }] },

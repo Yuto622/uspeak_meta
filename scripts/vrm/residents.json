@@ -1,0 +1,21 @@
+{
+  "_note": "住民VRoid作成指示書 v1.0 の色＋服の作り分け。style は anime（アニメ寄り）/ seiso（清楚系）。tops/bottoms/shoes は書き出し後に style.mjs がテクスチャに描く。pattern: plain / stripe / dot / check / camo / border。",
+  "mika":   { "style": "anime", "tops": { "color": "f2994a", "pattern": "border", "accent": "fff3df" }, "bottoms": { "color": "d9534f", "pattern": "check", "accent": "7a1f1c" }, "shoes": { "color": "d9534f" } },
+  "sota":   { "style": "anime", "tops": { "color": "4fae6b", "pattern": "stripe", "accent": "f2b04a" }, "bottoms": { "color": "3b5a80" }, "shoes": { "color": "f2b04a" } },
+  "hana":   { "style": "seiso", "tops": { "color": "e86fa0" }, "bottoms": { "color": "efe4d2" }, "shoes": { "color": "8a5a3a" } },
+  "ken":    { "style": "seiso", "tops": { "color": "3d6fb0" }, "bottoms": { "color": "8c8f96", "pattern": "check", "accent": "5d6068" }, "shoes": { "color": "6a4a2a" } },
+  "yui":    { "style": "seiso", "tops": { "color": "b48cff", "pattern": "dot", "accent": "f4eeff", "scale": 0.6 }, "bottoms": { "color": "f3ead8" }, "shoes": { "color": "b48cff" } },
+  "gen":    { "style": "anime", "tops": { "color": "7a9a5a", "pattern": "stripe", "accent": "c9dba8", "scale": 1.6 }, "bottoms": { "color": "5a5f66" }, "shoes": { "color": "2f8f5b" } },
+  "daichi": { "style": "anime", "tops": { "color": "d9483b", "pattern": "dot", "accent": "f2b04a", "scale": 1.6 }, "bottoms": { "color": "7a5230" }, "shoes": { "color": "f5f1e8" } },
+  "riko":   { "style": "seiso", "tops": { "color": "2f9e8f" }, "bottoms": { "color": "2f4270" }, "shoes": { "color": "2b2622" } },
+  "tae":    { "style": "seiso", "tops": { "color": "e0a526", "pattern": "check", "accent": "fff3cf" }, "bottoms": { "color": "7a4a2a" }, "shoes": { "color": "f2b04a" } },
+  "nobu":   { "style": "anime", "tops": { "color": "6b4c9c", "pattern": "border", "accent": "d4af37" }, "bottoms": { "color": "2a2433", "pattern": "stripe", "accent": "6b4c9c", "scale": 0.5 }, "shoes": { "color": "d4af37" } },
+  "sakura": { "style": "anime", "tops": { "color": "f08fb0", "pattern": "dot", "accent": "ffffff" }, "bottoms": { "color": "7a5aa8", "pattern": "check", "accent": "4e3478" }, "shoes": { "color": "ffffff" } },
+  "leo":    { "style": "seiso", "tops": { "color": "5a7fb0" }, "bottoms": { "color": "d8c8a8" }, "shoes": { "color": "8a5a3a" } },
+  "mari":   { "style": "seiso", "tops": { "color": "2f8f5b" }, "bottoms": { "color": "8a3b2a", "pattern": "check", "accent": "f2b04a" }, "shoes": { "color": "4a3426" } },
+  "tom":    { "style": "anime", "tops": { "color": "c8553d", "pattern": "stripe", "accent": "ffffff", "scale": 0.8 }, "bottoms": { "color": "b8a57a" }, "shoes": { "color": "d9534f" } },
+  "emma":   { "style": "anime", "tops": { "color": "f5efe2", "pattern": "stripe", "accent": "3f7fc4" }, "bottoms": { "color": "3f6fa8" }, "shoes": { "color": "3f7fc4" } },
+  "oliver": { "style": "seiso", "tops": { "color": "f3f1e6" }, "bottoms": { "color": "3a3a3a", "pattern": "check", "accent": "f3f1e6", "scale": 0.5 }, "shoes": { "color": "2b2622" } },
+  "luna":   { "style": "seiso", "tops": { "color": "649fb0", "pattern": "border", "accent": "2f4270" }, "bottoms": { "color": "2f4270" }, "shoes": { "color": "2b2622" } },
+  "finn":   { "style": "anime", "tops": { "color": "788b53", "pattern": "camo", "accent": "4f5e35" }, "bottoms": { "color": "a9744a" }, "shoes": { "color": "6a4a2a" } }
+}

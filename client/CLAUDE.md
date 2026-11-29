@@ -2314,3 +2314,22 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 ## キャラクターごとの 声・食べ物の ハート（2026-11-29）
 - **声**（`voices.js`）：話す キャラクター ごとに きまった 声（OpenAI の voice）と 話しかた（`&style=`：8 つの 性格＋tutor・gentle・clerk）。ウーピー＝ash/tutor・ゆぴちゃん＝shimmer/gentle・Emma＝nova・Oliver＝cedar・Luna＝sage・Finn＝verse・Mia＝marin・だいく ケン＝onyx・司書＝sage。ほかは 性格と 男女（名前・Ms./Mr.・髪型・たね）で えらぶ。こども の お手本と 単語の 読み上げは ナレーター（coral・voice なし）。キャッシュの 鍵に voice と style。端末の 声は 人ごとに 高さ 0.8〜1.4・速さ 0.74〜0.94。`playVoice(…, {speaker})`。`TTS_DAILY_NEW` は 4000。
 - **ハート**（`hearts.js`）：1 こ＝3 ポイントは そのまま。あげる たびに「+1/3 ❤」と 1/3・2/3 の うまり、すきな 物は +3（1 こ ぶん・`FAVOURITE_POINTS`）、1 日 3 こで「また あした」。はじめの りんごは きらいに ならない（`STARTER_FOOD`）。
+
+## 住民の VRoid の かお（会話画面の PNG／2026-11）
+- 指示書は「住民VRoid作成指示書 v1.0」。18 人を VRoid Studio で 作り（作業データ `Documents/VRoid/uspeak/<id>.vroid`）、VRM 1.0 で 書き出した。
+- **服の 色と 柄**：`scripts/vrm/style.mjs` が 書き出した VRM の トップス・ボトムス・くつの テクスチャを 描きなおす（しま・水玉・チェック・まだら・ライン）。色は `scripts/vrm/residents.json`。出力は `client/dist/faces/vrm/<id>.vrm`（**git に 入れない**・1 人 15MB）。
+- **小物**：`resident-accessories.js` の `addAccessories(THREE, vrm, id)`（星の ピン・めがね・ぼうし・マフラー…）。顔の 小物は 目の ほね＋顔の 表面への 光線で 置く（VRoid の 目の ほねは 絵の 目より 内がわ・上）。
+- **かおの 絵**：`node scripts/vrm/faces.mjs [id…]`（この PC の Chrome を playwright-core で 動かす）が `client/dist/faces/png@2x/<id>_<mood>.png`（800×960・透明・6 ひょうじょう：smile happy surprised shy sleepy love）と `faces/characters.json` を 書く。足す もの（キラキラ・！・ほお・あせ・zzz・ハート）は 2D で 上に かく。はじめは `cd scripts/vrm && npm i`。
+- **会話画面**：`npc-talk.js` の `portraitShots` が さきに `faces/characters.json` を 見る。会話の key の さいご（ひろばの 人は `plaza_` を 外す）が 住民の id。絵が ない・読めない 住民は いままでの 3D の かお。教室の タブレットは VRM を 読まない。
+- **街を 歩く 姿も 18 人**（`resident-looks.js`）：`villager.js` の `buildVillager` は、たねが 住民の id（`plaza_<id>`）なら きまった 見た目（髪の 色と 形・目の 色・服の 色と 柄・上着・目印の 小物）で まるい 体を 作る。
+  ひろばには 18 人 ぜんぶ いる（2026-11 に Emma・Oliver・Luna・Finn を 歩く 人に 足した＝`plaza-npcs.js`）。色を かえる ときは `scripts/vrm/residents.json` と ここの 両方。
+- **メインの島の 町の 人 38 人も 同じ 作り**（お店・ゲート・英検の さんばしの 前の 人。id は `main_island.json` の spot の id）。作りと 服の 色は `scripts/vrm/townsfolk.json`（VRoid の 操作の 目じるしは `scripts/vrm/VROID_NOTES.md`）、小物は `resident-accessories.js` の さいごの かたまり（船長の ぼうし・ヘルメット・ベレー帽・王冠…）。
+  **ほかの 島にも 同じ id の spot が ある**（town.json の furniture・mansion、reading.json の library など）ので、会話の 顔は `characters.json` の `island: 'main'` の 人だけ その 島の 会話（key の 先頭）で 出す。まるい 体は `resident-looks.js` の `TOWNSFOLK_LOOKS`（`who`＝spot の character と id の 両方が 合う ときだけ・大人は `tall` で 少し 大きく）。
+  PNG は 56 人 × 6 で 約 87MB（1 まい 150〜330KB）。
+- **すがた えらびで 島の なかま 56 人を えらべる**（2026-11）：一覧は `avatar-folk-list.js`（データだけ・部屋の `AVATAR_IDS` も これを 読む・id は `f-<住民 id か spot id>`）。
+  はじめは **おすすめ 12**（`RECOMMENDED`：きぐるみ 4＋なかま 8）と えらんで いる 子だけ、「もっと 見る」で ぜんぶ 72（きぐるみ・なかま／ひろばの なかま／まちの ひと）。開く たびに おすすめに もどる。
+  カードは VRoid の 顔の 小さな 絵（`faces/thumb/<id>.png`・`node scripts/vrm/thumbs.mjs`）。**えらぶ 画面の 3D は VRoid で 作った そのままの 体**（`avatar-vrm-preview.js`）：軽い VRM（`faces/vrm-lite/<id>.vrm`・表情なし・テクスチャ 512px・1 人 約 3MB・`node scripts/vrm/lite.mjs`）を タップした ときに 読む（最近の 3 人だけ 覚える）。
+  ローダーは `vendor/vrm/`（three r160 の GLTFLoader と three-vrm 3.6。`from 'three'` を `../../three.module.js` に かえた だけ）。テクスチャは blob: を fetch で 読むので CSP の `connect-src` に `blob:` が いる（`server/src/index.js`）。
+  **ゲームの 中の 体は 町の まるい 体**（`avatar-folk.js`）。VRoid の 色を かえられないので、なかまを えらんで いる あいだは はだと ふくの 色の 行を かくす。
+  **`faces/vrm-lite/*.vrm`（178MB）は Git LFS**（`.gitattributes`）。クローンした あとに `git lfs pull` が ないと 中身が ポインタの 文字だけ に なり、3D の 台は まるい 体の まま（こわれない）。
+  本番（Fly）は 手元の フォルダを そのまま 送るので、LFS の 実物が ある 状態で デプロイする こと。フルの VRM（`faces/vrm/`・約 760MB）は `.dockerignore` で 送らない。

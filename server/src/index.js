@@ -184,7 +184,7 @@ export async function startServer({ port = config.port, storeOverride = null, tt
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https://*.line-scdn.net https://profile.line-scdn.net",
     "media-src 'self' blob: data:",
-    `connect-src 'self' ws: wss: https://api.line.me https://access.line.me${lk ? ' ' + lk + ' ' + lk.replace(/^http/, 'ws') : ''}`,
+    `connect-src 'self' blob: ws: wss: https://api.line.me https://access.line.me${lk ? ' ' + lk + ' ' + lk.replace(/^http/, 'ws') : ''}`,
     "worker-src 'self' blob:",
     "frame-src 'self'",
     "frame-ancestors 'self'",

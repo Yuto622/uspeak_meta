@@ -1,0 +1,12 @@
+{
+  "name": "uspeak-vrm-tools",
+  "private": true,
+  "type": "module",
+  "description": "VRoid の VRM に 住民ごとの 服の 色・柄を 描く 道具（開発用）",
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.6.0",
+    "playwright-core": "^1.65.1",
+    "pngjs": "^7.0.0",
+    "three": "^0.160.0"
+  }
+}

@@ -1,0 +1,68 @@
+// すがた えらびで えらべる「島の なかま」56 人（2026-11）：ひろばの 住民 18 人＋メインの島の 町の 人 38 人。
+// 体は 町で 歩いて いる まるい 体と 同じ（resident-looks.js の 表）。ここは データだけ（three を 読まない）＝部屋（ClassRoom の sanitizeAvatar）も 同じ 一覧を 読む。
+// id は 'f-' ＋ 住民の id か spot の id。なまえは 辞書に 入れない（人の 名前）。ja/en を 両方 持ち、画面は CSS が えらぶ。
+// group：'plaza'＝ひろばの なかま／'town'＝まちの ひと。role：どこに いる 人か（カードの 小さい 字）。
+export const FOLK = [
+  { id: 'f-mika', ja: 'ミカ', en: 'Mika', icon: '⭐', group: 'plaza', role: 'げんきな なかま', roleEn: 'Cheerful friend' },
+  { id: 'f-sota', ja: 'ソウタ', en: 'Sota', icon: '🩹', group: 'plaza', role: 'いたずら ずき', roleEn: 'Prankster' },
+  { id: 'f-hana', ja: 'ハナ', en: 'Hana', icon: '🌸', group: 'plaza', role: 'おしゃれさん', roleEn: 'Fashionista' },
+  { id: 'f-ken', ja: 'ケン', en: 'Ken', icon: '👓', group: 'plaza', role: 'ものしり', roleEn: 'Know-it-all' },
+  { id: 'f-yui', ja: 'ユイ', en: 'Yui', icon: '🎀', group: 'plaza', role: 'てれや', roleEn: 'Shy one' },
+  { id: 'f-gen', ja: 'ゲン', en: 'Gen', icon: '🍃', group: 'plaza', role: 'のんびりや', roleEn: 'Easygoing' },
+  { id: 'f-daichi', ja: 'ダイチ', en: 'Daichi', icon: '🍙', group: 'plaza', role: 'くいしんぼう', roleEn: 'Foodie' },
+  { id: 'f-riko', ja: 'リコ', en: 'Riko', icon: '🎒', group: 'plaza', role: 'しっかりもの', roleEn: 'Responsible' },
+  { id: 'f-tae', ja: 'タエ', en: 'Tae', icon: '🍊', group: 'plaza', role: 'くだもの ずき', roleEn: 'Fruit lover' },
+  { id: 'f-nobu', ja: 'ノブ', en: 'Nobu', icon: '🪶', group: 'plaza', role: 'おしゃれさん', roleEn: 'Stylish' },
+  { id: 'f-sakura', ja: 'サクラ', en: 'Sakura', icon: '🌸', group: 'plaza', role: 'げんきな なかま', roleEn: 'Cheerful friend' },
+  { id: 'f-leo', ja: 'レオ', en: 'Leo', icon: '✏️', group: 'plaza', role: 'のんびりや', roleEn: 'Easygoing' },
+  { id: 'f-mari', ja: 'マリ', en: 'Mari', icon: '📘', group: 'plaza', role: 'ものしり', roleEn: 'Bookworm' },
+  { id: 'f-tom', ja: 'トム', en: 'Tom', icon: '🎧', group: 'plaza', role: 'いたずら ずき', roleEn: 'Prankster' },
+  { id: 'f-emma', ja: 'エマ', en: 'Emma', icon: '💙', group: 'plaza', role: 'げんきな なかま', roleEn: 'Cheerful friend' },
+  { id: 'f-oliver', ja: 'オリバー', en: 'Oliver', icon: '👨‍🍳', group: 'plaza', role: 'コック', roleEn: 'Cook' },
+  { id: 'f-luna', ja: 'ルナ', en: 'Luna', icon: '🌙', group: 'plaza', role: 'ほし ずき', roleEn: 'Stargazer' },
+  { id: 'f-finn', ja: 'フィン', en: 'Finn', icon: '🌿', group: 'plaza', role: 'たんけんか', roleEn: 'Explorer' },
+  { id: 'f-hut_easy', ja: 'イージー せんせい', en: 'Ms. Easy', icon: '🌻', group: 'town', role: 'えいたんご ハウス', roleEn: 'Word House' },
+  { id: 'f-hut_medium', ja: 'ミディアム せんせい', en: 'Mr. Medium', icon: '🎩', group: 'town', role: 'えいたんご ハウス', roleEn: 'Word House' },
+  { id: 'f-hut_hard', ja: 'ハード はかせ', en: 'Dr. Hard', icon: '🎓', group: 'town', role: 'えいたんご ハウス', roleEn: 'Word House' },
+  { id: 'f-level_sign', ja: 'レベルの かかり', en: 'Level Sign', icon: '⭐', group: 'town', role: 'レベルの かんばん', roleEn: 'Level board' },
+  { id: 'f-fish_buy', ja: 'さかなや さん', en: 'Fishmonger', icon: '🐟', group: 'town', role: 'さかなの かいとり', roleEn: 'Fish buyer' },
+  { id: 'f-fishing_pier', ja: 'せんちょう', en: 'Captain', icon: '⚓', group: 'town', role: 'つりば', roleEn: 'Fishing pier' },
+  { id: 'f-pier_g5', ja: 'ナナ', en: 'Nana', icon: '🐠', group: 'town', role: 'えいけん 5きゅう', roleEn: 'Eiken Grade 5' },
+  { id: 'f-pier_g4', ja: 'ケン（さんばし）', en: 'Ken (pier)', icon: '🧢', group: 'town', role: 'えいけん 4きゅう', roleEn: 'Eiken Grade 4' },
+  { id: 'f-pier_g3', ja: 'ソラ（さんばし）', en: 'Sora (pier)', icon: '🎨', group: 'town', role: 'えいけん 3きゅう', roleEn: 'Eiken Grade 3' },
+  { id: 'f-pier_gp2', ja: 'リナ', en: 'Rina', icon: '🌼', group: 'town', role: 'えいけん じゅん2きゅう', roleEn: 'Eiken Pre-2' },
+  { id: 'f-pier_g2', ja: 'タク', en: 'Taku', icon: '🎧', group: 'town', role: 'えいけん 2きゅう', roleEn: 'Eiken Grade 2' },
+  { id: 'f-pier_gp1', ja: 'ふくろう せんせい', en: 'Professor Owl', icon: '🦉', group: 'town', role: 'えいけん じゅん1きゅう', roleEn: 'Eiken Pre-1' },
+  { id: 'f-gate_fishing', ja: 'つりの あんないにん', en: 'Fishing guide', icon: '🎣', group: 'town', role: 'つり島の ゲート', roleEn: 'Fishing gate' },
+  { id: 'f-gate_park', ja: 'パークの あんないにん', en: 'Park guide', icon: '🎡', group: 'town', role: 'テーマパークの ゲート', roleEn: 'Theme park gate' },
+  { id: 'f-gate_race', ja: 'レーサー', en: 'Racer', icon: '🏁', group: 'town', role: 'レースの ゲート', roleEn: 'Racing gate' },
+  { id: 'f-gate_build', ja: 'だいくさん', en: 'Builder', icon: '⛑️', group: 'town', role: 'まちづくりの ゲート', roleEn: 'Building gate' },
+  { id: 'f-gate_rpg', ja: 'おひめさま', en: 'Princess', icon: '👑', group: 'town', role: 'ぼうけんの ゲート', roleEn: 'Quest gate' },
+  { id: 'f-shop_food0', ja: 'くだものや さん', en: 'Fruit seller', icon: '🍎', group: 'town', role: 'くだものの やたい', roleEn: 'Fruit stand' },
+  { id: 'f-shop_food2', ja: 'スイーツや さん', en: 'Sweets seller', icon: '🍰', group: 'town', role: 'スイーツの やたい', roleEn: 'Sweets stand' },
+  { id: 'f-shop_food3', ja: 'ドリンクや さん', en: 'Drinks seller', icon: '🥤', group: 'town', role: 'のみものの やたい', roleEn: 'Drinks stand' },
+  { id: 'f-clothes', ja: 'ミミ', en: 'Mimi', icon: '👗', group: 'town', role: 'ふくや', roleEn: 'Clothes shop' },
+  { id: 'f-blocks', ja: 'ゴルド', en: 'Gordo', icon: '🧱', group: 'town', role: 'ブロックや', roleEn: 'Block shop' },
+  { id: 'f-mansion', ja: 'ふどうさんや さん', en: 'Realtor', icon: '🏠', group: 'town', role: 'いえの おみせ', roleEn: 'Home shop' },
+  { id: 'f-weapons', ja: 'ガロ', en: 'Garo', icon: '⚔️', group: 'town', role: 'ぶきや', roleEn: 'Weapon shop' },
+  { id: 'f-phones', ja: 'ソラ（モバイル）', en: 'Sora (phones)', icon: '📱', group: 'town', role: 'けいたいや', roleEn: 'Phone shop' },
+  { id: 'f-electronics', ja: 'ギンジ', en: 'Ginji', icon: '🔌', group: 'town', role: 'でんきや', roleEn: 'Electronics' },
+  { id: 'f-books', ja: 'ジジ', en: 'Jiji', icon: '📚', group: 'town', role: 'ほんや', roleEn: 'Bookshop' },
+  { id: 'f-pizza', ja: 'ヒバナ', en: 'Hibana', icon: '🍕', group: 'town', role: 'ピザや', roleEn: 'Pizza shop' },
+  { id: 'f-burger', ja: 'モグモ', en: 'Mogumo', icon: '🍔', group: 'town', role: 'バーガーや', roleEn: 'Burger shop' },
+  { id: 'f-bike_shop', ja: 'リン', en: 'Rin', icon: '🚲', group: 'town', role: 'じてんしゃや', roleEn: 'Bike shop' },
+  { id: 'f-build_gate', ja: 'ブロックワイルドの こ', en: 'BLOCKWILD kid', icon: '🟩', group: 'town', role: 'BLOCKWILD の いりぐち', roleEn: 'BLOCKWILD gate' },
+  { id: 'f-library', ja: 'ページ さん', en: 'Mr. Page', icon: '📖', group: 'town', role: 'としょかん', roleEn: 'Library' },
+  { id: 'f-planetarium', ja: 'ステラ はかせ', en: 'Dr. Stella', icon: '🔭', group: 'town', role: 'プラネタリウム', roleEn: 'Planetarium' },
+  { id: 'f-land_boat', ja: 'せんちょう ナミ', en: 'Captain Nami', icon: '⛵', group: 'town', role: 'いえの しまの ふね', roleEn: 'Island ferry' },
+  { id: 'f-aquarium', ja: 'せんちょう マリン', en: 'Captain Marin', icon: '🐬', group: 'town', role: 'すいぞくかん', roleEn: 'Aquarium' },
+  { id: 'f-mall', ja: 'ミア さん', en: 'Ms. Mia', icon: '🛍️', group: 'town', role: 'ショッピングモール', roleEn: 'Mall' },
+  { id: 'f-boutique', ja: 'マダム ローズ', en: 'Madame Rose', icon: '🌹', group: 'town', role: 'ブティック', roleEn: 'Boutique' },
+  { id: 'f-furniture', ja: 'ロイヤル さん', en: 'Mr. Royal', icon: '🪑', group: 'town', role: 'かぐや', roleEn: 'Furniture shop' },
+];
+export const FOLK_IDS = FOLK.map((f) => f.id);
+export const isFolkAvatar = (id) => FOLK_IDS.includes(id);
+
+// すがた えらびを はじめて ひらいた ときに 出す「おすすめ」12（のこりは「もっと 見る」）。
+// きぐるみ 4 ひき ＋ 子どもの なかま 8 人（アニメ寄りと 清楚系を まぜる）。小学生が まよって 授業の 時間を 食わない ように。
+export const RECOMMENDED = ['k-rabbit', 'k-bear', 'k-dino', 'k-penguin', 'f-mika', 'f-sota', 'f-emma', 'f-luna', 'f-finn', 'f-pier_g5', 'f-gate_rpg', 'f-build_gate'];

@@ -14,6 +14,11 @@
 // from the room, and buying is a request the room can refuse.
 import * as THREE from './three.module.js';
 import { buildAvatar, dressAvatar, bodyConfig } from './avatars.js';
+import { FOLK } from './avatar-folk-list.js';
+import { folkVrm } from './avatar-vrm-preview.js';
+// すがたの タブの さいしょに 島の なかま 56 人（ただ・2026-11）。VRoid で 作った そのままの 体を ステージに 出し、
+// 「きる」で すがた えらびと 同じ ように 体が かわる（買った すがたを きて いれば それを ぬいで から）。
+const FOLK_ITEMS = FOLK.map((p) => ({ id: p.id, slot: 'avatar', folk: true, ja: p.ja, en: p.en, role: p.role }));
 import { wearTabShots } from './wear-real.js';
 import { itemModel } from './wardrobe-models.js';
 import { loadWardrobe } from './wardrobe-data.js';
@@ -261,9 +266,21 @@ export function createWardrobe({ send, isOnline, toast, avatars }) {
     return [...on.filter((i) => i.slot !== trying.slot), trying];
   }
 
+  let folkShown = '';
   function redress() {
     if (failed) return;
     ensureStage();
+    if (trying?.folk) {
+      const want = trying.id;
+      if (folkShown === want && model) { spinUp(); return; }
+      folkVrm(want.slice(2)).then((m) => {
+        if (trying?.id !== want || !dialog.open) return;
+        if (model) scene.remove(model);
+        m.position.y = -1.15; model = m; folkShown = want; wearing = 'folk:' + want; scene.add(m); spinUp();
+      }).catch(() => {});
+      return;
+    }
+    if (folkShown) { if (model) scene.remove(model); model = null; folkShown = ''; }
     // Rebuilt when the child changes face or colour, so the shop shows who they are now
     // rather than who they were when they first opened it.
     // ためして いる・きて いる「すがた」が あれば 体は それ。
@@ -296,7 +313,19 @@ export function createWardrobe({ send, isOnline, toast, avatars }) {
     });
 
     const items = (shop.items || []).filter((i) => i.slot === slot);
-    $('#wear-grid', dialog).innerHTML = items.map((i) => {
+    const shopBody = (shop.items || []).some((i) => i.slot === 'avatar' && i.worn);
+    const folkCards = slot !== 'avatar' ? '' : `<h4 class="wear-group">島の なかま（ただ）</h4>` + FOLK_ITEMS.map((p) => {
+      const worn = !shopBody && avatars.config.id === p.id;
+      return `
+        <button type="button" class="wear-card folk owned ${worn ? 'worn' : ''} ${trying && trying.id === p.id ? 'trying' : ''}" data-folk="${esc(p.id)}">
+          ${worn ? '<u class="wear-flag">✓ きているよ</u>' : ''}
+          <i class="wear-swatch shot"><img src="faces/thumb/${esc(p.id.slice(2))}.png" alt="" loading="lazy" decoding="async"></i>
+          <b>${esc(p.ja)}</b>
+          <small>${esc(p.role)}</small>
+          <span class="wear-price owned">ただ</span>
+        </button>`;
+    }).join('') + '<h4 class="wear-group">おみせの すがた</h4>';
+    $('#wear-grid', dialog).innerHTML = folkCards + items.map((i) => {
       const state = i.worn ? '' : i.owned ? 'もっている' : i.locked ? `レベル ${i.level} から`
         : i.afford ? '' : `あと ${(i.price - shop.coins).toLocaleString()} コイン`;
       return `
@@ -311,13 +340,25 @@ export function createWardrobe({ send, isOnline, toast, avatars }) {
     }).join('') || '<p class="wear-empty">この しゅるいは まだ ありません。</p>';
 
     dialog.querySelectorAll('[data-item]').forEach((b) => { b.onclick = () => pick(b.dataset.item); });
+    dialog.querySelectorAll('[data-folk]').forEach((b) => { b.onclick = () => { const p = FOLK_ITEMS.find((x) => x.id === b.dataset.folk); trying = trying?.id === p.id ? null : p; render(); redress(); }; });
     caption();
     bakeVisible();
   }
 
   function caption() {
-    const item = trying || (shop?.items || []).find((i) => i.worn && i.slot === slot);
     const el = $('#wear-caption', dialog);
+    if (trying?.folk) {
+      const shopBody = (shop?.items || []).find((i) => i.slot === 'avatar' && i.worn);
+      const worn = !shopBody && avatars.config.id === trying.id;
+      el.innerHTML = `<b>${esc(trying.ja)}</b>${worn ? '<span>✓ きているよ</span>' : '<button type="button" id="wear-do" class="wear-do">きる（ただ）</button>'}`;
+      const go = $('#wear-do', dialog);
+      if (go) go.onclick = () => {
+        if (shopBody) send('wear:put', { id: shopBody.id, off: true });   // 買った すがたを ぬいで から
+        if (avatars.choose?.(trying.id)) { toast(`${trying.ja} に なったよ！`); render(); }
+      };
+      return;
+    }
+    const item = trying || (shop?.items || []).find((i) => i.worn && i.slot === slot);
     if (!item) { el.innerHTML = '<span>なにも つけていません</span>'; return; }
     const own = shop.items.find((i) => i.id === item.id) || item;
     el.innerHTML = own.owned

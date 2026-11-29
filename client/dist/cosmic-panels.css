@@ -407,3 +407,18 @@
 #fishing-dialog .fish-more > summary { display: inline-block; list-style: none; cursor: pointer; padding: 8px 18px; border-radius: 999px; border: 2px solid #1b3a2f44; font-size: 14px; font-weight: 700; color: #1b3a2f; }
 #fishing-dialog .fish-more > summary::-webkit-details-marker { display: none; }
 @media (max-width: 650px) { #fishing-dialog .fishing-zones.fish-simple button { min-height: 104px; padding: 8px 4px; } #fishing-dialog .fishing-zones.fish-simple em { font-size: 30px; } #fishing-dialog .fishing-zones.fish-simple strong { font-size: 14px; } }
+
+/* すがた えらび：おすすめ 12 ＋「もっと 見る」と、島の なかま 56 人の VRoid の 顔（2026-11） */
+#avatar-dialog #avatar-choices .avatar-group { grid-column: 1 / -1; margin: 10px 2px 0; font-size: 14px; color: #ffb066; }
+#avatar-dialog #avatar-choices .avatar-group:first-child { margin-top: 0; }
+#avatar-dialog #avatar-choices .avatar-group i, #avatar-dialog .avatar-more i { font-style: normal; }
+#avatar-dialog .avatar-more { grid-column: 1 / -1; min-height: 44px; padding: 10px; border-radius: 14px; border: 2px dashed #ffb066; background: #10291f; color: #fff4d6; font-size: 15px; font-weight: 700; cursor: pointer; }
+#avatar-dialog .avatar-more:hover { background: #1f5a45; }
+#avatar-dialog .avatar-choice.folk { background: linear-gradient(160deg, #1b4a5a, #163a2e); }
+#avatar-dialog .avatar-face { width: 64px; height: 77px; object-fit: cover; object-position: 50% 15%; border-radius: 12px; background: #fff4d61a; }
+#avatar-dialog #avatar-preview.is-hidden { display: none; }
+#avatar-dialog #avatar-portrait { display: block; width: 100%; max-height: 52vh; object-fit: contain; background: radial-gradient(circle at 50% 40%, #1f5a45, #08160f 70%); border-radius: 18px; }
+#avatar-dialog #avatar-portrait[hidden] { display: none; }
+@media (max-width: 650px) { #avatar-dialog .avatar-face { width: 48px; height: 58px; } }
+#avatar-dialog #avatar-preview.loading { background: radial-gradient(circle at 50% 55%, #ffb06633, transparent 60%); }
+#avatar-dialog .avatar-choice.folk.chosen { background: linear-gradient(160deg, #f2b04a, #e27a2d); }

@@ -1,0 +1,959 @@
+{
+  "_note": "メインの島の お店・ゲート・さんばしの 前に 立つ 38 人（id は main_island.json の spot の id）。VRoid で 作る ときの 作り（vroid）と、書き出し後に style.mjs が 描く 服（tops/bottoms/shoes）、小物（resident-accessories.js の id と 同じ）。Yupi（専用の 絵）と Upee（マスコットの ウーピー）は 作らない。vroid.face/hair は VRoid の プリセットの 場所の 目じるし（scripts/vrm/VROID_NOTES.md）。age: kid＝身長 -1・頭 0.6／adult＝身長 -0.35・頭 0.35。",
+  "hut_easy": {
+    "name": "Ms. Easy",
+    "style": "seiso",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "face": "P4L",
+      "hair": "A4R",
+      "hairColor": "a9744a",
+      "eye": "4f8a5a",
+      "skin": "f1c9a2",
+      "top": "cardigan"
+    },
+    "tops": {
+      "color": "4fae6b"
+    },
+    "bottoms": {
+      "color": "efe4d2"
+    },
+    "shoes": {
+      "color": "8a5a3a"
+    }
+  },
+  "hut_medium": {
+    "name": "Mr. Medium",
+    "style": "seiso",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P3L",
+      "hair": "A2R",
+      "hairColor": "4a3426",
+      "eye": "3f5f9f",
+      "skin": "e8c39a",
+      "top": "knit",
+      "hairActual": "A1R"
+    },
+    "tops": {
+      "color": "e08a2c",
+      "pattern": "stripe",
+      "accent": "fff3df",
+      "scale": 1.4
+    },
+    "bottoms": {
+      "color": "4a4436"
+    },
+    "shoes": {
+      "color": "4a3426"
+    }
+  },
+  "hut_hard": {
+    "name": "Dr. Hard",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P2R",
+      "hair": "D4L",
+      "hairColor": "c3c9cb",
+      "eye": "3a3a5a",
+      "skin": "dba57e",
+      "top": "longcoat",
+      "hairActual": "wolf-short"
+    },
+    "tops": {
+      "color": "f3f1e6"
+    },
+    "bottoms": {
+      "color": "3f6fb8"
+    },
+    "shoes": {
+      "color": "2b2622"
+    }
+  },
+  "level_sign": {
+    "name": "Level Sign",
+    "style": "anime",
+    "vroid": {
+      "base": "female",
+      "age": "kid",
+      "face": "P1",
+      "hair": "C1L",
+      "hairColor": "e8892e",
+      "eye": "c0507a",
+      "skin": "f1c9a2",
+      "top": "tshirt",
+      "hairActual": "twin (hair E8892E)"
+    },
+    "tops": {
+      "color": "1b3a2f",
+      "pattern": "border",
+      "accent": "e27a2d"
+    },
+    "bottoms": {
+      "color": "e27a2d"
+    },
+    "shoes": {
+      "color": "ffffff"
+    }
+  },
+  "fish_buy": {
+    "name": "Fishmonger",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P2R",
+      "hair": "A3L",
+      "hairColor": "2b2622",
+      "eye": "4a3426",
+      "skin": "c68d65",
+      "top": "tshirt",
+      "hairActual": "A1R"
+    },
+    "tops": {
+      "color": "2f9e8f",
+      "pattern": "stripe",
+      "accent": "ffffff"
+    },
+    "bottoms": {
+      "color": "3a3a3a"
+    },
+    "shoes": {
+      "color": "2f6a4a"
+    }
+  },
+  "fishing_pier": {
+    "name": "Captain",
+    "style": "seiso",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P3L",
+      "hair": "A1R",
+      "hairColor": "c3c9cb",
+      "eye": "3f5f9f",
+      "skin": "e8c39a",
+      "top": "coat"
+    },
+    "tops": {
+      "color": "1f3a6a",
+      "pattern": "border",
+      "accent": "d4af37"
+    },
+    "bottoms": {
+      "color": "1f3a6a"
+    },
+    "shoes": {
+      "color": "2b2622"
+    }
+  },
+  "pier_g5": {
+    "name": "Nana",
+    "style": "anime",
+    "vroid": {
+      "base": "female",
+      "age": "kid",
+      "face": "P4L",
+      "hair": "E1L",
+      "hairColor": "73604b",
+      "eye": "3e9a5a",
+      "skin": "f1c9a2",
+      "top": "hoodie"
+    },
+    "tops": {
+      "color": "3e9a5a",
+      "pattern": "dot",
+      "accent": "ffffff"
+    },
+    "bottoms": {
+      "color": "f3ead8"
+    },
+    "shoes": {
+      "color": "3e9a5a"
+    }
+  },
+  "pier_g4": {
+    "name": "Ken",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "kid",
+      "face": "P1R",
+      "hair": "B5L",
+      "hairColor": "39445e",
+      "eye": "2e6eb8",
+      "skin": "e8c39a",
+      "top": "tshirt"
+    },
+    "tops": {
+      "color": "2e6eb8",
+      "pattern": "stripe",
+      "accent": "ffffff"
+    },
+    "bottoms": {
+      "color": "3a3a3a"
+    },
+    "shoes": {
+      "color": "ffffff"
+    }
+  },
+  "pier_g3": {
+    "name": "Sora",
+    "style": "seiso",
+    "vroid": {
+      "base": "female",
+      "age": "kid",
+      "face": "Q2R",
+      "hair": "C3R",
+      "hairColor": "73604b",
+      "eye": "7a5cc8",
+      "skin": "f1c9a2",
+      "top": "knit"
+    },
+    "tops": {
+      "color": "7a5cc8"
+    },
+    "bottoms": {
+      "color": "2f4270"
+    },
+    "shoes": {
+      "color": "7a5cc8"
+    }
+  },
+  "pier_gp2": {
+    "name": "Rina",
+    "style": "seiso",
+    "vroid": {
+      "base": "female",
+      "age": "kid",
+      "face": "P2R",
+      "hair": "E2R-braid",
+      "hairColor": "8a3b2a",
+      "eye": "e27a2d",
+      "skin": "e8c39a",
+      "top": "cardigan",
+      "hairNote": "low side pony hid an eye; double buns with braids"
+    },
+    "tops": {
+      "color": "e27a2d"
+    },
+    "bottoms": {
+      "color": "3a3a3a"
+    },
+    "shoes": {
+      "color": "2b2622"
+    }
+  },
+  "pier_g2": {
+    "name": "Taku",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "kid",
+      "face": "P1R",
+      "hair": "D4L",
+      "hairColor": "2b2622",
+      "eye": "d0488a",
+      "skin": "dba57e",
+      "top": "hoodie"
+    },
+    "tops": {
+      "color": "d0488a",
+      "pattern": "border",
+      "accent": "ffffff"
+    },
+    "bottoms": {
+      "color": "3b5a80"
+    },
+    "shoes": {
+      "color": "ffffff"
+    }
+  },
+  "pier_gp1": {
+    "name": "Professor Owl",
+    "style": "seiso",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P3L",
+      "hair": "A1R",
+      "hairColor": "f0f0f0",
+      "eye": "c69448",
+      "skin": "f1c9a2",
+      "top": "longcoat"
+    },
+    "tops": {
+      "color": "7a5a3a",
+      "pattern": "border",
+      "accent": "c69448"
+    },
+    "bottoms": {
+      "color": "4a3426"
+    },
+    "shoes": {
+      "color": "2b2622"
+    }
+  },
+  "gate_fishing": {
+    "name": "Fishing World",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "kid",
+      "face": "P1R",
+      "hair": "A3R",
+      "hairColor": "d9b36a",
+      "eye": "58a0dc",
+      "skin": "f1c9a2",
+      "top": "tshirt"
+    },
+    "tops": {
+      "color": "58a0dc",
+      "pattern": "stripe",
+      "accent": "ffffff"
+    },
+    "bottoms": {
+      "color": "b8a57a"
+    },
+    "shoes": {
+      "color": "58a0dc"
+    }
+  },
+  "gate_park": {
+    "name": "Theme Park",
+    "style": "anime",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "face": "P1",
+      "hair": "E2L",
+      "hairColor": "8a3b2a",
+      "eye": "e27a2d",
+      "skin": "f1c9a2",
+      "top": "coat",
+      "hairActual": "double buns"
+    },
+    "tops": {
+      "color": "e27a2d",
+      "pattern": "border",
+      "accent": "ffd34d"
+    },
+    "bottoms": {
+      "color": "2f4270"
+    },
+    "shoes": {
+      "color": "e27a2d"
+    }
+  },
+  "gate_race": {
+    "name": "Racing",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "kid",
+      "face": "P2R",
+      "hair": "D4L",
+      "hairColor": "2b2622",
+      "eye": "d9534f",
+      "skin": "e8c39a",
+      "top": "hoodie"
+    },
+    "tops": {
+      "color": "d9534f",
+      "pattern": "check",
+      "accent": "2b2622",
+      "scale": 0.7
+    },
+    "bottoms": {
+      "color": "2b2622"
+    },
+    "shoes": {
+      "color": "d9534f"
+    }
+  },
+  "gate_build": {
+    "name": "Building Garden",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P1R",
+      "hair": "A2R",
+      "hairColor": "73604b",
+      "eye": "8a9a4a",
+      "skin": "dba57e",
+      "top": "tshirt",
+      "hairActual": "B5L"
+    },
+    "tops": {
+      "color": "8a9a4a",
+      "pattern": "border",
+      "accent": "f2b04a"
+    },
+    "bottoms": {
+      "color": "3b5a80"
+    },
+    "shoes": {
+      "color": "6a4a2a"
+    }
+  },
+  "gate_rpg": {
+    "name": "RPG Quest",
+    "style": "anime",
+    "vroid": {
+      "base": "female",
+      "age": "kid",
+      "face": "Q3R",
+      "hair": "A2L",
+      "hairColor": "d9b36a",
+      "eye": "7a5cc8",
+      "skin": "f1c9a2",
+      "top": "coat",
+      "hairActual": "A2L long"
+    },
+    "tops": {
+      "color": "7a5cc8",
+      "pattern": "border",
+      "accent": "d4af37"
+    },
+    "bottoms": {
+      "color": "3a2a5a"
+    },
+    "shoes": {
+      "color": "7a5a3a"
+    }
+  },
+  "shop_food0": {
+    "name": "Fruit Stand",
+    "style": "seiso",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "face": "P4L",
+      "hair": "A4R",
+      "hairColor": "8a3b2a",
+      "eye": "4a7a3a",
+      "skin": "e8c39a",
+      "top": "tshirt"
+    },
+    "tops": {
+      "color": "d9534f",
+      "pattern": "check",
+      "accent": "ffffff"
+    },
+    "bottoms": {
+      "color": "4a4436"
+    },
+    "shoes": {
+      "color": "2b2622"
+    }
+  },
+  "shop_food2": {
+    "name": "Sweets",
+    "style": "anime",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "face": "Q4R",
+      "hair": "C1L",
+      "hairColor": "d9b36a",
+      "eye": "c0507a",
+      "skin": "f1c9a2",
+      "top": "tshirt",
+      "hairActual": "twin tails"
+    },
+    "tops": {
+      "color": "e89bb0",
+      "pattern": "dot",
+      "accent": "ffffff"
+    },
+    "bottoms": {
+      "color": "ffffff"
+    },
+    "shoes": {
+      "color": "e89bb0"
+    }
+  },
+  "shop_food3": {
+    "name": "Drinks",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "kid",
+      "face": "P1R",
+      "hair": "B5L",
+      "hairColor": "4a3426",
+      "eye": "3a6a8a",
+      "skin": "dba57e",
+      "top": "tshirt"
+    },
+    "tops": {
+      "color": "7cc4e0",
+      "pattern": "stripe",
+      "accent": "ffffff"
+    },
+    "bottoms": {
+      "color": "3b5a80"
+    },
+    "shoes": {
+      "color": "ffffff"
+    }
+  },
+  "clothes": {
+    "name": "Mimi",
+    "style": "seiso",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "face": "Q3R",
+      "hair": "C4R",
+      "hairColor": "2b2622",
+      "eye": "d9668d",
+      "skin": "f1c9a2",
+      "top": "coat"
+    },
+    "tops": {
+      "color": "d9668d"
+    },
+    "bottoms": {
+      "color": "2b2622"
+    },
+    "shoes": {
+      "color": "d9668d"
+    }
+  },
+  "blocks": {
+    "name": "Gordo",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P2R",
+      "hair": "A1R",
+      "hairColor": "8a3b2a",
+      "eye": "6b7a40",
+      "skin": "dba57e",
+      "top": "tshirt"
+    },
+    "tops": {
+      "color": "9aa86a",
+      "pattern": "check",
+      "accent": "6b7a40"
+    },
+    "bottoms": {
+      "color": "3b5a80"
+    },
+    "shoes": {
+      "color": "6a4a2a"
+    }
+  },
+  "mansion": {
+    "name": "Realtor",
+    "style": "seiso",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P3L",
+      "hair": "A2R",
+      "hairColor": "2b2622",
+      "eye": "3f5f9f",
+      "skin": "e8c39a",
+      "top": "coat",
+      "hairActual": "scroll15-row1R short ahoge"
+    },
+    "tops": {
+      "color": "2f4270"
+    },
+    "bottoms": {
+      "color": "2f4270"
+    },
+    "shoes": {
+      "color": "2b2622"
+    }
+  },
+  "weapons": {
+    "name": "Garo",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P2R",
+      "hair": "D4L",
+      "hairColor": "8a3b2a",
+      "eye": "6b4c9c",
+      "skin": "a9714d",
+      "top": "coat"
+    },
+    "tops": {
+      "color": "6b4c9c",
+      "pattern": "border",
+      "accent": "c0c0c0"
+    },
+    "bottoms": {
+      "color": "2b2622"
+    },
+    "shoes": {
+      "color": "4a3426"
+    }
+  },
+  "phones": {
+    "name": "Sora",
+    "style": "seiso",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "face": "Q2R",
+      "hair": "C2R",
+      "hairColor": "39445e",
+      "eye": "3a6a8a",
+      "skin": "f1c9a2",
+      "top": "tshirt"
+    },
+    "tops": {
+      "color": "b9d0e0",
+      "pattern": "border",
+      "accent": "3f6fb8"
+    },
+    "bottoms": {
+      "color": "2f4270"
+    },
+    "shoes": {
+      "color": "ffffff"
+    }
+  },
+  "electronics": {
+    "name": "Ginji",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P1R",
+      "hair": "A3L",
+      "hairColor": "4a4a4a",
+      "eye": "4a4a4a",
+      "skin": "e8c39a",
+      "top": "hoodie",
+      "hairActual": "D4L"
+    },
+    "tops": {
+      "color": "8c8f96",
+      "pattern": "border",
+      "accent": "f2d04a"
+    },
+    "bottoms": {
+      "color": "3a3a3a"
+    },
+    "shoes": {
+      "color": "2b2622"
+    }
+  },
+  "books": {
+    "name": "Jiji",
+    "style": "seiso",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P3L",
+      "hair": "A1R",
+      "hairColor": "e0e0e0",
+      "eye": "6a4a2a",
+      "skin": "f1c9a2",
+      "top": "cardigan",
+      "hairActual": "B5L"
+    },
+    "tops": {
+      "color": "a88a5a"
+    },
+    "bottoms": {
+      "color": "5a4a3a"
+    },
+    "shoes": {
+      "color": "4a3426"
+    }
+  },
+  "pizza": {
+    "name": "Hibana",
+    "style": "anime",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "face": "P2R",
+      "hair": "E2R",
+      "hairColor": "8a3b2a",
+      "eye": "d9534f",
+      "skin": "e8c39a",
+      "top": "tshirt",
+      "hairActual": "double buns"
+    },
+    "tops": {
+      "color": "e8b070",
+      "pattern": "check",
+      "accent": "d9534f"
+    },
+    "bottoms": {
+      "color": "3a3a3a"
+    },
+    "shoes": {
+      "color": "2b2622"
+    }
+  },
+  "burger": {
+    "name": "Mogumo",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "kid",
+      "face": "P1R",
+      "hair": "B5L",
+      "hairColor": "d9b36a",
+      "eye": "8a5a3a",
+      "skin": "f1c9a2",
+      "top": "tshirt",
+      "hairActual": "scroll5-row5R short ahoge"
+    },
+    "tops": {
+      "color": "e8c890",
+      "pattern": "stripe",
+      "accent": "d9534f"
+    },
+    "bottoms": {
+      "color": "4a4436"
+    },
+    "shoes": {
+      "color": "d9534f"
+    }
+  },
+  "bike_shop": {
+    "name": "Rin",
+    "style": "anime",
+    "vroid": {
+      "base": "female",
+      "age": "kid",
+      "face": "P2R",
+      "hair": "E3R",
+      "hairColor": "2b2622",
+      "eye": "3a6a5a",
+      "skin": "dba57e",
+      "top": "hoodie",
+      "hairActual": "long twin tails"
+    },
+    "tops": {
+      "color": "f2b04a",
+      "pattern": "stripe",
+      "accent": "2b2622"
+    },
+    "bottoms": {
+      "color": "2b2622"
+    },
+    "shoes": {
+      "color": "f2b04a"
+    }
+  },
+  "build_gate": {
+    "name": "BLOCKWILD",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "kid",
+      "face": "P1R",
+      "hair": "A3R",
+      "hairColor": "4a3426",
+      "eye": "b5603a",
+      "skin": "e8c39a",
+      "top": "hoodie",
+      "hairActual": "A3R"
+    },
+    "tops": {
+      "color": "b5603a",
+      "pattern": "check",
+      "accent": "8a4a2a",
+      "scale": 1.3
+    },
+    "bottoms": {
+      "color": "3b5a80"
+    },
+    "shoes": {
+      "color": "6a4a2a"
+    }
+  },
+  "library": {
+    "name": "Mr. Page",
+    "style": "seiso",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P3L",
+      "hair": "A2R",
+      "hairColor": "4a3426",
+      "eye": "2f5d48",
+      "skin": "e8c39a",
+      "top": "cardigan",
+      "hairActual": "B5L"
+    },
+    "tops": {
+      "color": "2f5d48"
+    },
+    "bottoms": {
+      "color": "8c8f96"
+    },
+    "shoes": {
+      "color": "4a3426"
+    }
+  },
+  "planetarium": {
+    "name": "Dr. Stella",
+    "style": "seiso",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "face": "Q4R",
+      "hair": "F4R",
+      "hairColor": "2f4270",
+      "eye": "2f6f8f",
+      "skin": "f1c9a2",
+      "top": "longcoat"
+    },
+    "tops": {
+      "color": "2f4270",
+      "pattern": "dot",
+      "accent": "f6c945",
+      "scale": 0.7
+    },
+    "bottoms": {
+      "color": "2b2622"
+    },
+    "shoes": {
+      "color": "2f4270"
+    }
+  },
+  "land_boat": {
+    "name": "Captain Nami",
+    "style": "anime",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "face": "P2R",
+      "hair": "E3L",
+      "hairColor": "8a3b2a",
+      "eye": "1f8aa6",
+      "skin": "dba57e",
+      "top": "coat",
+      "hairActual": "scroll40-row4L ahoge side pony"
+    },
+    "tops": {
+      "color": "1f8aa6",
+      "pattern": "border",
+      "accent": "ffffff"
+    },
+    "bottoms": {
+      "color": "f3f1e6"
+    },
+    "shoes": {
+      "color": "2b2622"
+    }
+  },
+  "aquarium": {
+    "name": "Captain Marin",
+    "style": "anime",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P1R",
+      "hair": "A3R",
+      "hairColor": "39445e",
+      "eye": "1f8ab6",
+      "skin": "e8c39a",
+      "top": "hoodie"
+    },
+    "tops": {
+      "color": "1f8ab6",
+      "pattern": "stripe",
+      "accent": "ffffff"
+    },
+    "bottoms": {
+      "color": "2f4270"
+    },
+    "shoes": {
+      "color": "1f8ab6"
+    }
+  },
+  "mall": {
+    "name": "Ms. Mia",
+    "style": "seiso",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "face": "Q3R",
+      "hair": "C3R",
+      "hairColor": "a9744a",
+      "eye": "d9668d",
+      "skin": "f1c9a2",
+      "top": "coat"
+    },
+    "tops": {
+      "color": "f3e6d0",
+      "pattern": "border",
+      "accent": "d9668d"
+    },
+    "bottoms": {
+      "color": "2b2622"
+    },
+    "shoes": {
+      "color": "d9668d"
+    }
+  },
+  "boutique": {
+    "name": "Madame Rose",
+    "style": "seiso",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "face": "Q2R",
+      "hair": "E2R",
+      "hairColor": "2b2622",
+      "eye": "a8865a",
+      "skin": "f1c9a2",
+      "top": "longcoat",
+      "hairActual": "double buns"
+    },
+    "tops": {
+      "color": "7a2a3a",
+      "pattern": "border",
+      "accent": "a8865a"
+    },
+    "bottoms": {
+      "color": "2b2622"
+    },
+    "shoes": {
+      "color": "7a2a3a"
+    }
+  },
+  "furniture": {
+    "name": "Mr. Royal",
+    "style": "seiso",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "face": "P3L",
+      "hair": "A2R",
+      "hairColor": "4a3426",
+      "eye": "3a3a44",
+      "skin": "e8c39a",
+      "top": "cardigan",
+      "hairActual": "A1R"
+    },
+    "tops": {
+      "color": "3a3a44"
+    },
+    "bottoms": {
+      "color": "8c8f96"
+    },
+    "shoes": {
+      "color": "2b2622"
+    }
+  }
+}
