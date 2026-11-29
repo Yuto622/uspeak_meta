@@ -10,6 +10,7 @@
 //     changes their mind is never stuck behind "answer the last one first".
 // Nothing on this page knows an answer, a price it did not read from farm.json, or
 // whether a plot is ready — all of that arrives in `farm:state`.
+import { villagerSeed } from './villager.js';
 import { t as tr, onLangChange, isJa } from './i18n.js';
 import { loadFarmData } from './farm-island.js';
 import { createAnimalStage } from './farm-preview.js';
@@ -83,7 +84,9 @@ export function createFarmUI({ send, toast, isOnline, onFarm, speak }) {
   const spotDef = (id) => data?.island?.spots.find((s) => s.id === id) || PLACES[id] || null;
   const mini = () => !!PLACES[state.spot];
   const stage = createAnimalStage();   // the 3D animals on the cards and in the paddock
-  const say = (text) => { if (text && speak) speak(String(text).replace(/[^\x20-\x7E’]/g, ' ').replace(/___/g, 'blank').trim()); };
+  const say = (text, speaker = null) => { if (text && speak) speak(String(text).replace(/[^\x20-\x7E’]/g, ' ').replace(/___/g, 'blank').trim(), speaker ? { speaker } : {}); };
+  // ぼくじょうの 住民の 声（voices.js）：その 場所の 住民（spot.character）が きく ことばだけ。こたえの 文は ナレーター。
+  const villagerVoice = () => { const d = spotDef(state.spot); return d?.character ? { id: `farm:${d.id}`, name: d.character, seed: villagerSeed(d) } : null; };   // 会話の 画面（npc-social.js の residentInfo）と 同じ かぎ・たね
 
   const dialog = document.createElement('dialog');
   dialog.id = 'farm-dialog';
@@ -472,7 +475,7 @@ export function createFarmUI({ send, toast, isOnline, onFarm, speak }) {
   function onAsk(q) {
     state.q = q; state.picked = []; state.result = null; state.meaning = false;
     renderQuestion();
-    if (q.prompt?.en) say(q.prompt.en);
+    if (q.prompt?.en) say(q.prompt.en, villagerVoice());
   }
   function onResult(m) {
     state.q = null; state.picked = [];

@@ -9,6 +9,7 @@ import * as THREE from './three.module.js';
 import { realFood } from './food-real.js';
 import { isJa, onLangChange } from './i18n.js';
 import { isClerkSpot } from './shop-clerk.js';
+import { heartRowHtml, heartParts, heartDelta } from './hearts.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const L = (en, ja) => (isJa() ? ja : en);
@@ -119,12 +120,11 @@ export function createFoodGive({ player, food, send, toast, speak = null, isOnli
 
   const rules = () => food.state.friendRules || { max: 10, per: 3, perDay: 3 };
   const friend = (key) => food.state.friends?.[key] || null;
+  // ❤ は 1/3 ずつ ぬる（hearts.js）＋ つぎの ❤ までの バー。
   function meter(points) {
-    const { max, per } = rules();
-    const hearts = Math.min(max, Math.floor(points / per));
-    const part = hearts >= max ? 1 : (points % per) / per;
-    return `<span class="gv-hearts" aria-label="${hearts} / ${max}"><b>${'❤'.repeat(hearts)}</b><i>${'♡'.repeat(max - hearts)}</i></span>
-      <span class="gv-bar"><i style="--gv:${Math.round(part * 100)}%"></i></span>`;
+    const h = heartParts(points, rules());
+    return `${heartRowHtml(points, rules(), 'gv-hearts')}
+      <span class="gv-bar"><i style="--gv:${Math.round((h.full ? 1 : h.part) * 100)}%"></i></span>`;
   }
   const foodName = (id) => { const b = food.state.bag.find((x) => x.id === id); return b ? `${b.icon} <span translate="no">${esc(b.en)}</span>` : ''; };
   const who = (name) => `<span class="gv-who" translate="no">${esc(name)}</span>`;
@@ -193,10 +193,14 @@ export function createFoodGive({ player, food, send, toast, speak = null, isOnli
     food.apply({ bag: m.bag, friends: m.friends, friendRules: m.friendRules });
     if (state.id && !food.state.bag.some((b) => b.id === state.id)) drop();
     const t = state.target?.key === m.key ? state.target : null;
-    burst(t, m.favourite ? 9 : 5);
+    if (m.gained > 0) burst(t, m.favourite || m.heartUp ? 9 : 5);
     const name = t?.name || '';
-    card.innerHTML = `<p class="gv-title">${isJa() ? `${who(name)} と なかよし` : `Friends with ${who(name)}`} <b class="gv-plus">+${m.gained}</b></p>
-      ${meter(m.points)}${m.favourite ? `<p class="gv-love">💖 ${L('A favourite food!', 'だいすきな たべもの！')}</p>` : ''}${m.heartUp ? `<p class="gv-up">${L('One more heart!', '❤ が ふえたよ！')}</p>` : ''}`;
+    // 1 こ ごとに かならず うごく：「+1/3 ❤」と ぬりかけの ❤・英語の ひとこと（villager-talk.js の reaction）。
+    const left = Number.isFinite(Number(m.left)) ? Number(m.left) : null;
+    const h = heartParts(m.points, rules());
+    const toNext = h.full ? 0 : h.per - h.inPart;
+    card.innerHTML = `<p class="gv-title">${isJa() ? `${who(name)} と なかよし` : `Friends with ${who(name)}`} <b class="gv-plus${m.gained < 0 ? ' down' : ''}">${heartDelta(m.gained, rules())}</b></p>
+      ${meter(m.points)}${m.reaction?.en ? `<p class="gv-say" translate="no" lang="en">“${esc(m.reaction.en)}”</p>` : ''}${m.favourite ? `<p class="gv-love">💖 ${L('A favourite food! A whole heart!', 'だいすきな たべもの！ ❤ まるごと 1 こ！')}</p>` : ''}${m.heartUp ? `<p class="gv-up">${L('One more heart!', '❤ が ふえたよ！')}</p>` : (!h.full && m.gained > 0 ? `<p class="gv-next">${L(`${toNext} more gift${toNext > 1 ? 's' : ''} to the next ❤`, `あと ${toNext} こ あげると ❤ 1 こ`)}</p>` : '')}${left === 0 ? `<p class="gv-next">${L('That was the last gift for today.', 'きょうは これで おしまい。また あした！')}</p>` : ''}`;
     card.hidden = false; card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
     clearTimeout(cardTimer); cardTimer = setTimeout(() => { card.hidden = true; }, 4000);
     speak?.('Here you are!', { japanese: false, rate: 0.9 });

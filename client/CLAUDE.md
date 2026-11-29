@@ -2311,6 +2311,10 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 - **授業中は 夜も お店が あく**：`shop-hours.js` の `setClassOpen()`（先生が つながって いる あいだ・net-client が 入る／role／人の 出入りで 見なおす）。
 - **ひらきなおすと いつも メインの島の ★**：はじめの welcome で サーバーの 位置に とばない・`restoreProgress()` は `main` へ・`main.atStart()`。つなぎなおし（とちゅうで 切れた）は その場の まま。上の「はじめて クラスに 入った ときだけ メインの島」は もう ちがう。
 
+## キャラクターごとの 声・食べ物の ハート（2026-11-29）
+- **声**（`voices.js`）：話す キャラクター ごとに きまった 声（OpenAI の voice）と 話しかた（`&style=`：8 つの 性格＋tutor・gentle・clerk）。ウーピー＝ash/tutor・ゆぴちゃん＝shimmer/gentle・Emma＝nova・Oliver＝cedar・Luna＝sage・Finn＝verse・Mia＝marin・だいく ケン＝onyx・司書＝sage。ほかは 性格と 男女（名前・Ms./Mr.・髪型・たね）で えらぶ。こども の お手本と 単語の 読み上げは ナレーター（coral・voice なし）。キャッシュの 鍵に voice と style。端末の 声は 人ごとに 高さ 0.8〜1.4・速さ 0.74〜0.94。`playVoice(…, {speaker})`。`TTS_DAILY_NEW` は 4000。
+- **ハート**（`hearts.js`）：1 こ＝3 ポイントは そのまま。あげる たびに「+1/3 ❤」と 1/3・2/3 の うまり、すきな 物は +3（1 こ ぶん・`FAVOURITE_POINTS`）、1 日 3 こで「また あした」。はじめの りんごは きらいに ならない（`STARTER_FOOD`）。
+
 ## 住民の VRoid の かお（会話画面の PNG／2026-11）
 - 指示書は「住民VRoid作成指示書 v1.0」。18 人を VRoid Studio で 作り（作業データ `Documents/VRoid/uspeak/<id>.vroid`）、VRM 1.0 で 書き出した。
 - **服の 色と 柄**：`scripts/vrm/style.mjs` が 書き出した VRM の トップス・ボトムス・くつの テクスチャを 描きなおす（しま・水玉・チェック・まだら・ライン）。色は `scripts/vrm/residents.json`。出力は `client/dist/faces/vrm/<id>.vrm`（**git に 入れない**・1 人 15MB）。

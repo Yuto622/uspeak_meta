@@ -86,7 +86,9 @@ export const STALLS = loadStalls();
 const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
 
 // はじめての 子は りんごを 2 こ もって くる（おなかが へっても すぐ たべられる）。
-export function blankFood() { return { h: MAX, at: 0, bag: { apple: 2 }, friends: {} }; }
+// STARTER_FOOD は どの 住民の にがてな ものにも しない（villager-talk.js の dislikeOf）＝さいしょの 2 こは かならず ❤ が ふえる。
+export const STARTER_FOOD = 'apple';
+export function blankFood() { return { h: MAX, at: 0, bag: { [STARTER_FOOD]: 2 }, friends: {} }; }
 
 // 保存から読む。`at` は保存しない（つながった ときに 動きはじめる）。
 export function sanitizeFood(raw) {
@@ -147,7 +149,9 @@ export function eat(f, id, now = Date.now()) {
 }
 
 // ---- 住民に たべものを あげる（なかよし）--------------------------------------------------
-// 持っている たべものを 1 こ わたすと、その 住民（`島:場所`）との 点が 1 ふえる。すきな たべものなら もう 1 点。
+// 持っている たべものを 1 こ わたすと、その 住民（`島:場所`）との 点が 1 ふえる（❤ の 1/3）。すきな たべものなら ❤ 1 こぶん（3 点）。
+// 2026-11：「食べ物 あげても ハート ふえない」— 1 こ 1 点・3 点で ❤ 1 こ・1 日 3 こ なので、はじめの 2 こでは ❤ の 数が かわらなかった
+// （はじめての 子の かばんは りんご 2 こ）。画面は ❤ の 1/3 ずつ ぬる（npc-talk.js・food-give.js）・すきな ものは まるごと ❤ 1 こ。
 // 3 点で ❤ 1 こ、❤ は 10 こまで。コインも XP も うごかない。1 秒に 1 回・1 人に 1 日（日本の 日づけ）3 回まで。
 // 住民の そばに いるかは 見ない（島ごとに 形が ちがう）。見るのは 名前の 形と、その たべものを 持っているか だけ。
 export const HEARTS_MAX = 10;
@@ -157,6 +161,8 @@ export const FRIEND_CAP = HEARTS_MAX * POINTS_PER_HEART;
 export const GIFTS_PER_DAY = Math.max(1, Math.min(99, Math.floor(Number(process.env.FOOD_GIFTS_PER_DAY)) || 3));
 // ❤ が この 数に なると、その 住民の いえに よんで もらえる（npc-home.js）。きめるのは ここ（部屋の home:visit）。
 export const INVITE_HEARTS = 3;
+// すきな たべものの 点（まるごと ❤ 1 こ）。
+export const FAVOURITE_POINTS = POINTS_PER_HEART;
 export const GIFT_GAP_MS = 1000;
 const FRIENDS_MAX = 300;
 const FRIEND_KEY = /^[a-z0-9_]{1,24}:[a-z0-9_-]{1,40}$/;
@@ -191,7 +197,7 @@ export function give(f, island, spot, id, now = Date.now()) {
   if (!f.friends[key] && Object.keys(f.friends).length >= FRIENDS_MAX) throw new FoodError('too many friends');
   const favourite = favouriteOf(key) === id;
   const before = cur.p;
-  cur.p = Math.min(FRIEND_CAP, cur.p + 1 + (favourite ? 1 : 0));
+  cur.p = Math.min(FRIEND_CAP, cur.p + (favourite ? FAVOURITE_POINTS : 1));
   cur.n += 1;
   if (favourite) cur.f = 1;
   f.friends[key] = cur;

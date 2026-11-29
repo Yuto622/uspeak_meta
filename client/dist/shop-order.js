@@ -41,6 +41,9 @@ export function askOrder({ shop, id, qty = 1, stall, icon = '', picture = '' } =
 export const orderOpen = () => !!cur;
 
 function say(text, opts = {}) { try { cfg.speak?.(text, { japanese: false, rate: 0.9, ...opts }); } catch { /* 声が ない 端末 */ } }
+// お店の 人の 声（voices.js）：お店（と 屋台）ごとに いつも 同じ 声。子どもの 注文の 文は いつもの ナレーターの 声。
+const clerk = () => (cur?.req ? { id: `shop:${cur.req.shop || ''}:${cur.req.stall || ''}` } : null);
+const clerkSay = (text) => say(text, { speaker: clerk() });
 
 function build() {
   if (ui) return;
@@ -67,7 +70,7 @@ function build() {
   const close = () => finish(false);
   $('.so-x', dialog).onclick = close;
   dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
-  $('.so-ask-say', dialog).onclick = () => { if (cur?.ask) say(cur.ask.ask.en); };
+  $('.so-ask-say', dialog).onclick = () => { if (cur?.ask) clerkSay(cur.ask.ask.en); };
   $('.so-ja-btn', dialog).onclick = () => { if (!cur) return; cur.showJa = !cur.showJa; paintJa(); };
   $('.so-mic', dialog).onclick = () => listen();
   ui = { dialog };
@@ -170,7 +173,7 @@ export function onOrderAsk(m) {
   if (!cur || !ui) return;
   cur.ask = m; cur.busy = false; cur.tries = 0; cur.showJa = false;
   paintAsk();
-  say(m.ask.en);
+  clerkSay(m.ask.en);
 }
 
 export function onOrderRetry(m) {
@@ -186,7 +189,7 @@ export function onOrderRetry(m) {
   // ゆれて しらせる（やさしく）
   const box = $('.so-choices', d); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
   paintJa();
-  setTimeout(() => say(m.say?.en || 'Hmm? Say it again, please.'), 700);
+  setTimeout(() => clerkSay(m.say?.en || 'Hmm? Say it again, please.'), 700);
 }
 
 export function onOrderDone(m) {
@@ -197,7 +200,7 @@ export function onOrderDone(m) {
   d.querySelectorAll('.so-choice').forEach((el) => el.classList.toggle('right', Number(el.dataset.i) === i));
   status(`<span translate="no" class="so-reply"><b>${esc(m.reply.en)}</b><small class="so-mean">${esc(m.reply.ja)}</small></span>`, 'yay');
   c.showJa = true; paintJa();
-  say(m.reply.en);
+  clerkSay(m.reply.en);
   c.busy = true;
   setTimeout(() => { if (cur === c) finish(true); }, 2200);
 }

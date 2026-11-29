@@ -16,6 +16,7 @@ import { seasonNow } from './main-seasons.js';
 import { PERSONALITIES, personalityOf, linesFor, conversation, homeTalk } from './npc-lines.js';
 import { portraitsEnabled, portraitSet } from './npc-portrait.js';   // 【2D の 立ち絵】?portraits=1 の ときだけ（npc-portrait.js）
 import { mountTalk } from './talk-choice.js';
+import { heartRowHtml, heartDelta } from './hearts.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const L = (en, ja) => (isJa() ? ja : en);
@@ -126,6 +127,12 @@ function builtShots(who) {
   return shots.get(id);
 }
 
+// その 住民の 声（voices.js）：かぎ・たね・せいかく・名前（ゆぴちゃん などは cast）。いつも 同じ 人は 同じ 声。
+export function speakerOf(who) {
+  if (!who) return null;
+  return { id: who.key, seed: who.seed, personality: who.personality, name: who.name?.en || who.name?.ja || '', ...(who.cast ? { cast: who.cast } : {}) };
+}
+
 // ---- 画面 ---------------------------------------------------------------------------------
 // reply：住民への へんじ（net-client の villagerTalk：{ online, ask(key), answer(key, {c|said, m}) }）。ない・オフラインなら いままでの 会話だけ。
 export function createNpcTalk({ speak = null, friends = () => ({}), rules = () => ({ max: 10, per: 3, perDay: 3, invite: 3 }), onVisit = null, onClose = null, bag = () => [], onGive = null, reply = null } = {}) {
@@ -183,9 +190,11 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
   function heartsHtml(key) {
     const fr = friendOf(key); let r = null;
     try { r = rules(); } catch { r = null; }
-    const max = Number(r?.max) || 10;
-    const hearts = Math.max(0, Math.min(max, Number(fr?.hearts) || 0));
-    return `<span class="ntk-h" aria-label="${hearts} / ${max}"><b>${'❤'.repeat(hearts)}</b><i>${'♡'.repeat(max - hearts)}</i></span>${fr?.favourite ? `<span class="ntk-fav">${L('Loves', 'だいすき')}：${esc(fr.favourite)}</span>` : ''}`;
+    // ❤ は 1/3 ずつ ぬる（hearts.js）。点（points）が ない 古い 表は ❤ の 数から。
+    const per = Number(r?.per) || 3;
+    const points = Number.isFinite(Number(fr?.points)) ? Number(fr.points) : (Number(fr?.hearts) || 0) * per;
+    const pop = state.pop ? `<b class="ntk-plus${state.pop.startsWith('−') ? ' down' : ''}" aria-live="polite">${esc(state.pop)}</b>` : '';
+    return `${heartRowHtml(points, r)}${pop}${fr?.favourite ? `<span class="ntk-fav">${L('Loves', 'だいすき')}：${esc(fr.favourite)}</span>` : ''}`;
   }
 
   function setFace(mood) {
@@ -231,7 +240,7 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
         const ask = line.reply; const key = who.key; let ctl = null;
         const clerk = info0(state).clerk;
         ctl = mountTalk(ui.reply, { who: '', tag: '', say: ask.say, ja: ask.ja, options: ask.options }, {
-          speak, micAllowed: !clerk && !!reply?.online,
+          speak, speaker: speakerOf(who), micAllowed: !clerk && !!reply?.online,
           onPick: async (i) => {
             if (clerk) { const r = await clerk.answer({ c: i }); if (r?.ok && r.correct) state.result = r; return r?.ok ? { correct: !!r.correct } : { error: true }; }
             const r = await reply.answer(key, { c: i, ...(ctl?.peeked ? { m: 1 } : {}) }); if (r?.ok && r.correct) state.result = r; return r?.ok ? { correct: !!r.correct } : { error: true };
@@ -269,8 +278,13 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
     // もって いる たべものを そのまま あげる（2026-11：「話してるときに 食べ物 もってたら 簡単に あげれるように」）。おすと 1 こ わたす。きめるのは 部屋。
     let items = []; try { items = (bag() || []).filter((b) => b && b.id && b.n > 0).slice(0, 6); } catch { items = []; }
     const giftOn = !!onGive && items.length > 0 && !state.choice && !clerkNow && !gateNow;
+    const frNow = friendOf(who.key); let rr = null; try { rr = rules(); } catch { rr = null; }
+    const capped = giftOn && frNow && (Number(frNow.left) <= 0 || Number(frNow.hearts) >= (Number(rr?.max) || 10));
     ui.gift.hidden = !giftOn;
-    if (giftOn) {
+    if (capped) {
+      // きょうは もう あげられない（1 人 1 日 3 こ）・いちばんの なかよし：ボタンでは なく ひとこと。
+      ui.gift.innerHTML = `<span class="ntk-gift-cap">🎁</span><span class="ntk-gift-note">${Number(frNow.hearts) >= (Number(rr?.max) || 10) ? L('Best friends!', 'いちばんの なかよし！') : L('That is enough food for today. Come back tomorrow!', 'きょうは もう おなか いっぱい。また あした あげてね！')}</span>`;
+    } else if (giftOn) {
       ui.gift.innerHTML = `<span class="ntk-gift-cap">🎁 ${L('Give', 'あげる')}</span>` + items.map((b) => `<button type="button" class="ntk-food" data-give="${String(b.id).replace(/[^a-z0-9_-]/gi, '')}"><i>${b.icon || '🍎'}</i><span>${String(b.en || '').replace(/[<>&"]/g, '')}</span><small>×${b.n}</small></button>`).join('');
       for (const b of ui.gift.querySelectorAll('[data-give]')) b.onclick = (e) => {
         e.stopPropagation();
@@ -287,7 +301,7 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
     for (const b of ui.acts.querySelectorAll('[data-do]')) b.onclick = (e) => { e.stopPropagation(); act(b.dataset.do); };
   }
 
-  function sayLine() { const line = state.lines[state.at]; if (line?.en) { try { speak?.(line.en, { japanese: false }); } catch { /* 声が なくても つづく */ } } }
+  function sayLine() { const line = state.lines[state.at]; if (line?.en) { try { speak?.(line.en, { japanese: false, speaker: speakerOf(state.who) }); } catch { /* 声が なくても つづく */ } } }
 
   function act(what) {
     const who = state.who;
@@ -325,6 +339,7 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
     else if (r?.remembered) say.push({ en: `OK! You like ${r.remembered.value}. I’ll remember!`, ja: `${r.remembered.value} が すき なんだね。 おぼえて おくね！`, mood: 'happy' });
     else say.push({ en: 'That’s right! I like talking with you.', ja: 'そう そう！ きみと はなすのは たのしいな。', mood: 'happy' });
     if (r?.gained > 0) say[0] = { ...say[0], en: `${say[0].en} ❤`, ja: `${say[0].ja} ❤` };
+    if (r?.gained > 0) { try { state.pop = heartDelta(r.gained, rules()); } catch { state.pop = ''; } }   // へんじでも「+1/3 ❤」
     state.lines = state.lines.slice(0, state.at + 1).concat(say);
     state.at += 1;
     paint();
@@ -348,6 +363,7 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
       const who = {
         key: String(info.key), name: info.name || { en: '', ja: '' }, seed: String(info.seed ?? info.key), color: Number(info.color) || 0xcbbb95,
         personality: personalityOf(info.seed ?? info.key, info.personality), lines: Array.isArray(info.lines) ? info.lines : [],
+        ...(info.cast ? { cast: String(info.cast) } : {}),
       };
       const mode = info.mode || 'talk';
       const fr = friendOf(who.key);
@@ -383,6 +399,8 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
           paint();
         }).catch(() => {});
       }
+      // あげた あと（mode 'thanks'）：「+1/3 ❤」を ❤ の よこに ぽんと 出す。
+      state.pop = mode === 'thanks' && Number.isFinite(Number(info.gained)) ? heartDelta(info.gained, (() => { try { return rules(); } catch { return null; } })()) : '';
       // まいにちの へんじ：部屋に 1 こと たずねて、あいさつの あとに ならべる（つながって いない・いえの 中・さそいの ときは いままで どおり）。
       if (mode === 'talk' && state.variant !== 'home' && !state.choice && reply?.online && !info.noReply && !info.clerk && !info.gate) {
         const mine0 = who; const greet = lines.slice(0, 1);

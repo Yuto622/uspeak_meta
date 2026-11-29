@@ -150,7 +150,7 @@ export function createInterviewUI({ send, toast, isOnline }) {
       card.innerHTML = feedbackHtml();
     }
     card.querySelector('.iv-prep-skip')?.addEventListener('click', () => { stopPrep(); render(); });
-    card.querySelectorAll('.iv-say').forEach((b) => { b.onclick = () => upee.say(b.dataset.say, { keepLine: true }); });
+    card.querySelectorAll('.iv-say').forEach((b) => { b.onclick = () => upee.say(b.dataset.say, { keepLine: true, speaker: false }); });   // お手本は ナレーターの 声
     const off = state.busy || state.stage === 'done';
     for (const id of ['#iv-mic', '#iv-send', '#iv-tip', '#iv-again', '#iv-slow']) $(id, dialog).disabled = off && !(id === '#iv-mic' && state.listening);
     const mic = $('#iv-mic', dialog);

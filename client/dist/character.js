@@ -1,5 +1,6 @@
 // ウーピー、画面の中の。Two clips and a voice, shared by every screen the character
-import { forSpeech, isJapanese, playVoice, stopVoice } from './speech.js';
+import { forSpeech, isJapanese, playVoice, stopVoice, pickFor } from './speech.js';
+import { voiceOf } from './voices.js';
 // appears on (英会話島 の conv.js と、英検の島の めんせつの間 の interview.js).
 //
 // The screens own their own markup and their own CSS — a conversation and an interview
@@ -13,7 +14,8 @@ import { forSpeech, isJapanese, playVoice, stopVoice } from './speech.js';
 export const MIN_TALK_MS = 900;         // even "Good!" should not be a flicker
 export const READ_MS_PER_CHAR = 55;     // roughly how long a sentence takes to say
 
-export function createCharacter({ stage, idle, talk, line, lang = 'en-US', rate = 0.92 }) {
+// speaker：だれの 声か（voices.js）。既定は ウーピー。conv.js は ゆぴちゃんの ときに opts.speaker で かえる。
+export function createCharacter({ stage, idle, talk, line, lang = 'en-US', rate = 0.92, speaker = 'woopie' }) {
   let loaded = false;
   let timer = 0;
   let last = '';
@@ -55,10 +57,11 @@ export function createCharacter({ stage, idle, talk, line, lang = 'en-US', rate 
     // さきに サーバーの 自然な 声（speech.js の playVoice）。だめなら 下の 端末の 声。
     timer = setTimeout(stop, wait + 8000);
     try { globalThis.speechSynthesis?.cancel(); } catch { /* */ }
-    playVoice(text, { slow: !!opts.slow, onend: stop, fallback: () => { clearTimeout(timer); device(text, stop, wait, opts.slow); } });
+    const who = opts.speaker === undefined ? speaker : opts.speaker;   // false ＝ ナレーター（お手本の 文）
+    playVoice(text, { slow: !!opts.slow, onend: stop, speaker: who, fallback: () => { clearTimeout(timer); device(text, stop, wait, opts.slow, who); } });
   }
 
-  function device(text, stop, wait, slow = false) {
+  function device(text, stop, wait, slow = false, who = speaker) {
     const synth = globalThis.speechSynthesis;
     if (!synth || typeof SpeechSynthesisUtterance !== 'function') {
       timer = setTimeout(stop, wait);
@@ -72,7 +75,11 @@ export function createCharacter({ stage, idle, talk, line, lang = 'en-US', rate 
       const japanese = isJapanese(text);
       const utter = new SpeechSynthesisUtterance(forSpeech(text, japanese));
       utter.lang = japanese ? 'ja-JP' : lang;
-      utter.rate = (japanese ? 1 : rate) * (slow ? 0.78 : 1);
+      const v = voiceOf(who);
+      const voice = pickFor(japanese, v);
+      if (voice) utter.voice = voice;
+      utter.pitch = v?.pitch ?? 1;
+      utter.rate = (japanese ? 1 : rate * (v ? v.rate / 0.84 : 1)) * (slow ? 0.78 : 1);
       utter.onend = stop;
       utter.onerror = stop;
       synth.speak(utter);

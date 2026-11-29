@@ -92,7 +92,7 @@ export const config = Object.freeze({
     // 自然な 声（/api/tts）。作った 音は DATA_DIR/tts に のこるので、同じ 文は 1 回しか 作らない。
     ttsModel: (env.OPENAI_TTS_MODEL ?? 'gpt-4o-mini-tts').trim(),
     ttsVoice: (env.OPENAI_TTS_VOICE ?? 'coral').trim(),
-    ttsDailyNew: int('TTS_DAILY_NEW', 3000),
+    ttsDailyNew: int('TTS_DAILY_NEW', 4000),
     // DATA_DIR/tts の 上限（MB）。0 で 上限なし。
     ttsCacheMaxMb: Math.max(0, int('TTS_CACHE_MAX_MB', 1024)),
   },

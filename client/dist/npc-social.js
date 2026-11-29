@@ -90,7 +90,7 @@ export function createNpcSocial({ player, camera, rpg, food, send, toast = () =>
       const info = at?.info || (at?.spot?.id ? residentInfo(at.island, at.spot) : null);
       if (!info || info.key !== m?.key) return;
       // 会話の 中から あげた ときは、その 会話を お礼の ひとことに かえる。
-      setTimeout(() => { openTalk(info, { mode: 'thanks', favourite: !!m.favourite, reaction: m.reaction || null, inHome: home.active }); }, talk.isOpen ? 350 : 900);
+      setTimeout(() => { openTalk(info, { mode: 'thanks', favourite: !!m.favourite, reaction: m.reaction || null, inHome: home.active, gained: Number(m.gained) || 0, heartUp: !!m.heartUp }); }, talk.isOpen ? 350 : 900);
     } catch { /* お礼が 出なくても あげた ことは かわらない */ }
   }
 

@@ -418,7 +418,7 @@ export function createCarpenter({ player, rpg, send, toast = () => {}, speak = n
     const text = line.key === 'building' ? "I'm building it now!" : line.en;
     if (!again && state.said === line.key) return;
     state.said = line.key;
-    try { speak?.(text, { japanese: false }); } catch { /* 声が なくても メニューは 使える */ }
+    try { speak?.(text, { japanese: false, speaker: 'carpenter_ken' }); } catch { /* 声が なくても メニューは 使える */ }
   }
 
   function rowState(r) {
@@ -559,7 +559,7 @@ export function createCarpenter({ player, rpg, send, toast = () => {}, speak = n
       state.justDone = true; state.line = null;
       const r = roomOf(Number(m.finished));
       toast(L(`🏠 Your house is bigger now! (${r?.en || ''})`, `🏠 いえが ひろく なったよ！（${r?.name || ''}）`));
-      try { speak?.('Your house is bigger now!', { japanese: false }); } catch { /* */ }
+      try { speak?.('Your house is bigger now!', { japanese: false, speaker: 'carpenter_ken' }); } catch { /* */ }
       try { if (m.room) onGrown?.(m.room); } catch { /* へやの 外なら つぎに 入った ときに 大きい */ }
       if (dialog.open) state.sel = state.tier;
     } else if (wasBuilding && !state.build && !m.ordered) state.justDone = true;

@@ -13,7 +13,8 @@ export function speechRecognitionCtor() {
   return globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition || null;
 }
 
-export function mountTalk(root, item, { speak, onPick, onSaid, onDone, micAllowed = true, sfx } = {}) {
+// speaker：あいて（item.say を 言う 人）の 声（voices.js）。こたえの 文（お手本）は いつもの ナレーターの 声。
+export function mountTalk(root, item, { speak, onPick, onSaid, onDone, micAllowed = true, sfx, speaker = null } = {}) {
   const state = { wrong: 0, revealed: false, done: false, busy: false, rec: null, peeked: false };
   const Speech = speechRecognitionCtor();
   const mic = !!(micAllowed && Speech && onSaid);
@@ -35,7 +36,7 @@ export function mountTalk(root, item, { speak, onPick, onSaid, onDone, micAllowe
   const $ = (s) => root.querySelector(s);
   const box = $('.tc');
   const feedback = $('.tc-feedback');
-  const say = (text) => speak?.(text, { japanese: false });
+  const say = (text, who = null) => speak?.(text, who ? { japanese: false, speaker: who } : { japanese: false });
 
   function reveal(on = true) {
     state.revealed = on;
@@ -67,7 +68,7 @@ export function mountTalk(root, item, { speak, onPick, onSaid, onDone, micAllowe
 
   // じぶんで いみを 見た（まちがえて 出た ときは ちがう）。部屋に しらせる：住民の おれいは 読まずに 当てた 子には 出ない。
   $('.tc-mean').onclick = () => { if (!state.revealed && !state.done && state.wrong < REVEAL_AFTER) state.peeked = true; reveal(!state.revealed); };
-  $('.tc-sp-say').onclick = () => say(item.say);
+  $('.tc-sp-say').onclick = () => say(item.say, speaker);
   root.querySelectorAll('[data-say]').forEach((b) => { b.onclick = () => say(item.options[+b.dataset.say]?.en || ''); });
   root.querySelectorAll('.tc-opt').forEach((b) => {
     b.onclick = async () => {

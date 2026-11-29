@@ -962,3 +962,97 @@ for(const [hub,mod,near,unwrap,least=3] of [['school','school','schoolNearby'],[
  if (bad.length) { console.error(`FAIL: ${bad.join('\n  ')}`); process.exit(1); }
  console.log(`PASS: 授業中は 夜でも お店が あく・2D の 立ち絵 ${n} まい（${whos.length} 人 × ${P.PORTRAIT_MOODS.length}）が 正しい SVG。`);
 }
+
+// キャラクターごとの 声（voices.js）：同じ 人は いつも 同じ 声・8 つの せいかく ぜんぶに 声が ある・
+// 名前の きまった 人（Emma・Oliver・Luna・Finn・Mia・ウーピー・ゆぴちゃん）は べつべつ・ナレーター（coral）は つかわない・
+// 端末の 声の 高さ 0.8〜1.4・速さ 0.84±0.1。speech.js は /api/tts に &voice= を つけ、ナレーターには つけない。
+{
+  const bad = [];
+  const V = await import('../dist/voices.js');
+  const { PERSONALITY_IDS, personalityOf } = await import('../dist/npc-lines.js');
+  const { villagerLook } = await import('../dist/villager.js').catch(() => ({}));
+  for (const p of PERSONALITY_IDS) {
+    if (!V.POOLS[p]) { bad.push(`せいかく ${p} に 声が ない`); continue; }
+    for (const g of ['f', 'm']) for (const v of V.POOLS[p][g]) { if (!V.SERVER_VOICES.includes(v)) bad.push(`${p}/${g}: ${v} は サーバーの 一覧に ない`); if (v === V.NARRATOR_VOICE) bad.push(`${p}: ナレーターの 声`); }
+  }
+  const named = ['emma', 'oliver', 'luna', 'finn', 'mia', 'woopie', 'yupi'].map((n) => V.voiceOf(n));
+  if (new Set(named.map((v) => v.voice)).size !== named.length) bad.push(`名前の きまった 人の 声が かさなる：${named.map((v) => v.voice).join(',')}`);
+  if (V.voiceOf('Emma')?.voice !== V.voiceOf('willow:emma')?.voice || V.voiceOf({ id: 'lesson', name: 'Emma' }).voice !== 'nova') bad.push('Emma は どこでも 同じ 声（レッスン・会話の 画面）');
+  if (V.voiceOf({ cast: 'yupi', id: 'main:yupi_room' }).voice !== V.voiceOf('yupi').voice) bad.push('ゆぴちゃんは cast で わかる');
+  if (V.voiceOf(null) !== null || V.voiceOf(false) !== null || V.voiceQuery(null) !== '') bad.push('speaker なし ＝ ナレーター（何も つけない）');
+  const seen = new Map(); const voicesUsed = new Set(); const styles = new Set();
+  for (let i = 0; i < 400; i += 1) {
+    const sp = { id: `main:v${i}`, seed: `Villager ${i}:v${i}:`, ...(i % 3 ? { personality: PERSONALITY_IDS[i % 8] } : {}) };
+    const a = V.voiceOf(sp); const b = V.voiceOf({ ...sp });
+    if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${sp.id}: 同じ 人で 声が かわる`);
+    if (a.voice === V.NARRATOR_VOICE) bad.push(`${sp.id}: ナレーターの 声`);
+    if (!(a.pitch >= 0.8 && a.pitch <= 1.4)) bad.push(`${sp.id}: 高さ ${a.pitch}`);
+    if (!(a.rate >= 0.74 && a.rate <= 0.94)) bad.push(`${sp.id}: 速さ ${a.rate}`);
+    if (!(a.playback >= 0.95 && a.playback <= 1.05)) bad.push(`${sp.id}: 再生の 速さ ${a.playback}`);
+    if (!sp.personality && a.style !== personalityOf(sp.seed)) bad.push(`${sp.id}: せいかくが 会話の 画面（personalityOf）と ちがう`);
+    if (sp.personality && a.style !== sp.personality) bad.push(`${sp.id}: せいかくの 声に ならない`);
+    voicesUsed.add(a.voice); styles.add(a.style); seen.set(`${a.voice}|${a.pitch}|${a.rate}`, true);
+  }
+  if (voicesUsed.size < 10) bad.push(`住民の 声が ${voicesUsed.size} しゅるい しか ない`);
+  if (styles.size !== 8) bad.push('8 つの せいかく ぜんぶが 出る');
+  if (seen.size < 60) bad.push(`端末の 声（声・高さ・速さ）の くみあわせが ${seen.size} しか ない`);
+  // 見た目の 男女：villager.js と 同じ たね
+  if (villagerLook) for (let i = 0; i < 200; i += 1) { const s = `x${i}`; const a = villagerLook(s), b = V.lookOf(s); if (a.style !== b.style || a.extra !== b.extra) { bad.push('voices.js の lookOf が villager.js と ずれた'); break; } }
+  // 端末の 声：おもしろ声は えらばない・男女で わける
+  const list = [{ name: 'Samantha', lang: 'en-US' }, { name: 'Daniel', lang: 'en-GB' }, { name: 'Bubbles', lang: 'en-US' }, { name: 'Google UK English Male', lang: 'en-GB' }];
+  for (let i = 0; i < 50; i += 1) {
+    const v = V.voiceOf({ id: `d${i}`, seed: `d${i}` });
+    const d = V.deviceVoiceFrom(list, v);
+    if (!d || d.name === 'Bubbles') bad.push(`端末の 声 ${d?.name}`);
+    if (v.gender === 'f' && d.name !== 'Samantha') bad.push(`女の人に ${d.name}`);
+    if (v.gender === 'm' && d.name === 'Samantha') bad.push('男の人に Samantha');
+  }
+  // speech.js：/api/tts の URL に &voice=（キャラクター）・ナレーターは なし
+  const urls = [];
+  globalThis.location = { protocol: 'http:' };
+  globalThis.addEventListener ??= () => {}; globalThis.removeEventListener ??= () => {};
+  globalThis.Audio = class { play() { return Promise.resolve(); } pause() {} };
+  globalThis.fetch = async (u) => { urls.push(String(u)); return { status: 500, ok: false }; };   // 503 だと「声なし」で 2 回目を 聞かない
+  const S = await import('../dist/speech.js?voices');
+  S.playVoice('Hello!', { japanese: false, speaker: 'emma', fallback() {} });
+  await new Promise((r) => setTimeout(r, 5));
+  S.playVoice('Hello!', { japanese: false, speaker: { id: 'main:plaza_mika', seed: 'plaza_mika', personality: 'playful' }, fallback() {} });
+  await new Promise((r) => setTimeout(r, 5));
+  if (!/[?&]voice=nova&style=cheerful&t=Hello/.test(urls[0] || '')) bad.push(`Emma の URL ${urls[0]}`);
+  const mika = V.voiceOf({ id: 'main:plaza_mika', seed: 'plaza_mika', personality: 'playful' });
+  if (!(urls[1] || '').includes(`voice=${mika.voice}&style=playful`)) bad.push(`ひろばの 人の URL ${urls[1]}`);
+  delete globalThis.location; delete globalThis.Audio; delete globalThis.fetch;
+  // ナレーター（speaker なし）は 前と 同じ URL
+  const S2src = (await import('node:fs')).readFileSync(new URL('../dist/speech.js', import.meta.url), 'utf8');
+  if (!S2src.includes("fetch(`/api/tts?lang=${japanese ? 'ja' : 'en'}${q}&t=")) bad.push('speech.js の URL の 形');
+  // つなぎ：キャラクターが 話す ところは speaker を わたす
+  const fsV = await import('node:fs');
+  const src = (f) => fsV.readFileSync(new URL(`../dist/${f}`, import.meta.url), 'utf8');
+  for (const [f, needle] of [['npc-talk.js', 'speaker: speakerOf(state.who)'], ['npc-talk.js', 'speaker: speakerOf(who)'], ['game.js', 'speaker:item.who'], ['shop-order.js', 'clerkSay(m.ask.en)'], ['conv.js', "'yupi' : 'woopie'"], ['character.js', "speaker = 'woopie'"], ['farm.js', 'villagerVoice()'], ['carpenter.js', "speaker: 'carpenter_ken'"], ['mission.js', 'speaker: keeper()'], ['talk-choice.js', 'say(item.say, speaker)']]) {
+    if (!src(f).includes(needle)) bad.push(`${f} に ${needle} が ない`);
+  }
+  if (bad.length) { console.error(`FAIL: ${bad.slice(0, 20).join('\n  ')}`); process.exit(1); }
+  console.log(`PASS: キャラクターの 声 — 住民 400 人で 声 ${voicesUsed.size} しゅるい・端末の くみあわせ ${seen.size}・名前の ある 7 人は べつべつ・同じ 人は いつも 同じ・&voice= は キャラクターだけ。`);
+}
+
+// なかよしの ❤（hearts.js）：1 こ あげる ごとに ❤ の 1/3 ずつ うごく・すきな ものは ❤ まるごと・表示の 文。
+{
+  const bad = [];
+  const H = await import('../dist/hearts.js');
+  const R = { max: 10, per: 3 };
+  const row = (p) => H.heartRowHtml(p, R);
+  const fills = [0, 1, 2, 3, 4].map((p) => row(p));
+  if (new Set(fills).size !== 5) bad.push('0〜4 点で ❤ の 見た目が ぜんぶ ちがう（1 こ ごとに うごく）');
+  if (!row(1).includes('--hp:33%') || !row(2).includes('--hp:67%') || row(3).includes('hr-part')) bad.push('ぬりかけの ❤ 1/3・2/3・3 点で まるごと');
+  if (!row(1).includes('aria-label="0 / 10"') || !row(4).includes('aria-label="1 / 10"')) bad.push('aria-label は ❤ の 数');
+  if ((row(1).match(/[❤♡]/g) || []).length !== 10 || (row(29).match(/[❤♡]/g) || []).length !== 10 || (row(30).match(/❤/g) || []).length !== 10) bad.push('❤ は いつも 10 こ ならぶ');
+  if (row(30).includes('hr-frac')) bad.push('いっぱいなら 1/3 を 出さない');
+  for (const [g, want] of [[1, '+1/3 ❤'], [2, '+2/3 ❤'], [3, '+1 ❤'], [4, '+1 1/3 ❤'], [15, '+5 ❤'], [-1, '−1/3 ❤'], [0, '±0']]) if (H.heartDelta(g, R) !== want) bad.push(`heartDelta(${g}) = ${H.heartDelta(g, R)}`);
+  const fs = await import('node:fs');
+  const read = (f) => fs.readFileSync(new URL(`../dist/${f}`, import.meta.url), 'utf8');
+  if (!read('npc-talk.js').includes('heartRowHtml(points, r)') || !read('food-give.js').includes("heartRowHtml(points, rules(), 'gv-hearts')")) bad.push('会話の 画面と あげる パネルが hearts.js を つかう');
+  if (!read('npc-social.js').includes('gained: Number(m.gained) || 0')) bad.push('あげた あとの 会話に gained を わたす（+1/3 ❤ を 出す）');
+  if (!read('npc-talk.css').includes('.hr-part::before')) bad.push('ぬりかけの ❤ の CSS');
+  if (bad.length) { console.error(`FAIL: ${bad.join('\n  ')}`); process.exit(1); }
+  console.log('PASS: なかよしの ❤ — 1 こ ごとに 1/3 ずつ ぬる・+1/3 ❤・会話の 画面と パネルで 同じ 表示。');
+}

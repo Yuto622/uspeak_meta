@@ -38,7 +38,7 @@
 .ntk-close { position: absolute; right: 8px; top: 8px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #ffffff1c; color: #fff4d6; font: 800 16px/1 system-ui, sans-serif; cursor: pointer; }
 .ntk-close:hover { background: #ffffff33; }
 .ntk-hearts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0 40px 6px 0; min-height: 18px; }
-.ntk-h { font-size: 14px; letter-spacing: 1px; white-space: nowrap; }
+.ntk-h { font-size: 16px; letter-spacing: 1px; white-space: nowrap; }
 .ntk-h b { color: #ff6f91; font-weight: 400; }
 .ntk-h i { color: #ffffff66; font-style: normal; }
 .ntk-fav { font-size: 12px; font-weight: 800; color: #8ff0c8; }
@@ -119,6 +119,18 @@ body[data-arcade] #home-bar, body[data-race] #home-bar, body[data-gp] #home-bar,
 @media (prefers-reduced-motion: reduce) {
   .ntk-portrait, .ntk-box, .ntk-badge.pop, .ntk-next i { animation: none; }
 }
+
+/* ❤ の 1/3 ずつ（hearts.js）：つぎの ❤ が 左から うまる・小さな 1/3・あげた ときの「+1/3 ❤」 */
+.ntk-h .hr-part, .gv-hearts .hr-part { position: relative; display: inline-block; font-style: normal; color: #ffffff66; }
+.ntk-h .hr-part::before, .gv-hearts .hr-part::before { content: '❤'; position: absolute; left: 0; top: 0; width: var(--hp); overflow: hidden; white-space: nowrap; color: #ff6f91; }
+.ntk-h .hr-frac, .gv-hearts .hr-frac { margin-left: 4px; font-size: 11px; font-weight: 800; color: #ffb3c6; letter-spacing: 0; }
+.ntk-plus { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #ff6f91; color: #fff; font-size: 13px; font-weight: 900; animation: ntk-plus 1.6s ease-out both; }
+.ntk-plus.down { background: #7b8a99; }
+@keyframes ntk-plus { 0% { transform: translateY(8px) scale(.6); opacity: 0; } 18% { transform: translateY(-4px) scale(1.2); opacity: 1; } 32% { transform: none; } 100% { transform: none; opacity: 1; } }
+.ntk-gift-note { font-size: 13px; font-weight: 700; color: #fff4d6; }
+@media (prefers-reduced-motion: reduce) { .ntk-plus { animation: none; } }
+#ntk.ntk-2d .ntk-h .hr-part { color: #d8c6a6; }
+#ntk.ntk-2d .ntk-h .hr-part::before { color: #ff5d8f; }
 
 /* お店の 前の 店員さん（shop-clerk.js・2026-11）：クイズの スキップ・お店へ・お店の 画面の 上の 顔と ひとこと */
 #ntk .ntk-skip { opacity: .85; }
