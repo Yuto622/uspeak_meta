@@ -51,6 +51,7 @@ import { createBagUI } from './bag.js';
 import { createFoodGive } from './food-give.js';
 import { createNpcSocial } from './npc-social.js';
 import { createMainIsland } from './main-island.js';
+import { createShopClerk } from './shop-clerk.js';
 import { createRacers } from './racers.js';
 import { createGuestDock } from './guest-dock.js';
 import { createBlockwild, cacheBlocks } from './blockwild.js';
@@ -490,7 +491,8 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
   // 位置を さきに 送る（屋台・ブロックや・かぐ屋は 部屋が 前に 立って いるか 見る）。
   // U-Speak島の Sunny Bakery の 中の「🥐 パンを かう」（magic.js が 出す）。屋台と 同じ 画面・同じ 英語の 注文。
   addEventListener('uspeak:bakery-shop', () => food?.openShop('bakery'));
-  configureShopOrder({ send: plainSend, speak, toast, isOnline: () => state.mode === 'online', beforeSend: () => sendMove() });
+  let clerk = null;   // お店の 前の 店員さん（shop-clerk.js・下で 作る）。来店中は 品ごとの 英語の 注文を とばす
+  configureShopOrder({ send: plainSend, speak, toast, isOnline: () => state.mode === 'online', beforeSend: () => sendMove(), visiting: (shop, stall) => clerk?.visiting(shop, stall) });
   const food = createFoodUI({ send: (type, payload) => { if (type === 'food:open' || type === 'food:buy') sendMove(); plainSend(type, payload); }, toast, speak, isOnline: () => state.mode === 'online', onCoins: (w) => applyWallet(w), onBagOpen: () => bag.open('food'), onChange: () => bag?.refresh(), onGoFood: () => main?.goHome() });
   // 持ち物（🎒）：たべもの・ふく・いえ・ブロック。中身は 部屋（bag:get）。
   // たべものを 頭の 上に もつ・住民に あげる（food-give.js）。そばの 住民は いまの 島の island-kit の nearest。
@@ -514,6 +516,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     answer: (key, p) => villagerWait('res', key, () => room.send('vtalk:answer', { key, ...p })),
   };
   social = createNpcSocial({ player, camera, rpg, food, send: plainSend, toast, speak, isOnline: () => state.mode === 'online', give: (info, id) => foodGive.giveTo(info, id), reply: villagerTalk });
+  clerk = createShopClerk({ send: (t, m) => { sendMove(); plainSend(t, m); }, social, toast, isOnline: () => state.mode === 'online', onFood: (m) => food?.apply(m), onWallet: (w) => applyWallet(w) });
   // としょかんの 中（library.js）：ほんだな＝よみもの島の 本だな、つくえ＝しゅくだい・ふくしゅう・たんごちょう（どれも 前から ある 画面）。
   library = createLibrary({
     player, camera, toast, rpg, isOnline: () => state.mode === 'online',
@@ -537,7 +540,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
   }
   const foodGive = createFoodGive({
     player, food, send: plainSend, toast, speak, isOnline: () => state.mode === 'online', onChange: () => bag?.refresh(),
-    onTalk: (at) => social.talkTo(at), onGaveTalk: (m, target) => social.onGave(m, target),
+    onTalk: (at) => (clerk?.isClerk(at) ? (sendMove(), clerk.start(at.spot, () => main?.openShop?.(at.spot))) : social.talkTo(at)), onGaveTalk: (m, target) => social.onGave(m, target),
     near: () => {
       if (social.home.active) return social.nearInHome();
       const id = rpg.state.current; const isl = rpg[id];
@@ -571,7 +574,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
   });
   main = createMainIsland({
     send: plainSend, toast, isOnline: () => state.mode === 'online', rpg, fishworld, wordhouse, daily, dash, food,
-    shops: { library, planetarium, ...venues, wardrobe, town, land, conv, homework, weapons: createWeaponShop({ store: fishing.store, toast, renderer, speak: (t) => speak?.(t, { japanese: false }) }), bikes: bikeShop, get blockwild() { return blockwild; } },
+    shops: { get clerk() { return clerk; }, library, planetarium, ...venues, wardrobe, town, land, conv, homework, weapons: createWeaponShop({ store: fishing.store, toast, renderer, speak: (t) => speak?.(t, { japanese: false }) }), bikes: bikeShop, get blockwild() { return blockwild; } },
     guide: guide || { open() {} },
     getCoins: () => state.wallet?.coins ?? fishing.store.state.coins,
     getLevel: () => state.progress?.level ?? Number(document.querySelector('#level')?.textContent || 1),
@@ -1018,6 +1021,9 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     });
     r.onMessage('kids', (m) => { state.kids = !!m.kids && state.role !== 'teacher'; chat.setFree(); kids.set(state.kids); });
     r.onMessage('food:state', (m) => food.apply(m));
+    r.onMessage('clerk:ask', (m) => clerk?.onAsk(m));
+    r.onMessage('clerk:result', (m) => clerk?.onResult(m));
+    r.onMessage('clerk:error', (m) => clerk?.onError(m));
     r.onMessage('food:menu', (m) => food.onMenu(m));
     r.onMessage('food:bought', (m) => food.onBought(m));
     r.onMessage('food:ate', (m) => food.onAte(m));

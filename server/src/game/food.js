@@ -73,7 +73,7 @@ export function loadStalls(file = new URL(`../../../client/dist/${MAIN_FILE}`, i
   const stalls = new Map();
   const shops = new Map();      // ほかの お店（wear_shop / block_shop / land_shop）。部屋が 位置を 見るのに使う
   for (const sp of island.spots) {
-    if (/_shop$/.test(sp.kind) && sp.kind !== 'food_shop') shops.set(sp.kind, { ...sp, wx: island.x + sp.x, wz: island.z + sp.z });
+    if ((/_shop$/.test(sp.kind) && sp.kind !== 'food_shop') || sp.kind === 'fish_buy') shops.set(sp.kind, { ...sp, wx: island.x + sp.x, wz: island.z + sp.z });
     if (sp.kind !== 'food_shop') continue;
     if (!SHOPS[sp.shop]) throw new Error(`main_island.json: unknown food shop ${sp.shop}`);
     stalls.set(sp.shop, { ...sp, wx: island.x + sp.x, wz: island.z + sp.z });

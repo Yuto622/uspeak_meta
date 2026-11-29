@@ -11,7 +11,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const bi = (en, ja) => `<b class="en">${en}</b><i class="ja">${ja}</i>`;
 
-const cfg = { send: null, speak: null, toast: null, isOnline: () => false, beforeSend: null };
+const cfg = { send: null, speak: null, toast: null, isOnline: () => false, beforeSend: null, visiting: null };
 let ui = null;
 let cur = null;   // { ask, resolve, tries, showJa, busy, picked }
 
@@ -22,6 +22,12 @@ export function configureShopOrder(opts) { Object.assign(cfg, opts); }
 // オフラインなら null（よぶ 側は 前の ように その場で 買う）。
 export function askOrder({ shop, id, qty = 1, stall, icon = '', picture = '' } = {}) {
   if (!cfg.send || !cfg.isOnline()) return null;
+  // 店員さんと 話して 来店中（shop-clerk.js）：品ごとの 注文は とばして そのまま 買う（部屋も 来店を たしかめる・わりびきも 部屋）。
+  let visit = null; try { visit = cfg.visiting?.(shop, stall); } catch { visit = null; }
+  if (visit) {
+    const direct = { food: ['food:buy', { shop: stall, id, qty }], wear: ['wear:buy', { id }], block: ['block:buy', { id }], prop: ['prop:buy', { id }], weapon: ['economy', { op: 'buy', id }], bike: ['economy', { op: 'buy', id }] }[shop];
+    if (direct) { cfg.beforeSend?.(); cfg.send(direct[0], direct[1]); return new Promise((resolve) => setTimeout(() => resolve(true), 700)); }
+  }
   if (cur) finish(false);
   build();
   return new Promise((resolve) => {

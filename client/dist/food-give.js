@@ -8,6 +8,7 @@
 import * as THREE from './three.module.js';
 import { realFood } from './food-real.js';
 import { isJa, onLangChange } from './i18n.js';
+import { isClerkSpot } from './shop-clerk.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const L = (en, ja) => (isJa() ? ja : en);
@@ -134,7 +135,7 @@ export function createFoodGive({ player, food, send, toast, speak = null, isOnli
     const key = friendKeyOf(at);
     const fr = key ? friend(key) : null;
     // 「💬 はなす」：たべものを 持って いなくても、住民の そばなら 出す（ひろばを 歩く 人は じぶんの ボタンが ある）。
-    const canTalk = !!onTalk && !!at && !at.walker;
+    const canTalk = !!onTalk && !!at && !at.walker && !isClerkSpot(at.island, at.spot);   // 店員さんは 下の「💬 はなす」1 つ（shop-clerk.js）
     if (busy || (!state.id && !fr && !canTalk)) { if (!panel.hidden) { panel.hidden = true; state.sig = ''; } return; }
     const sig = [key, state.id, fr?.points, fr?.left, fr?.favourite, state.pending, isJa(), canTalk].join('|');
     if (sig === state.sig) return;

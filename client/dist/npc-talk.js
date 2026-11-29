@@ -229,9 +229,13 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
       if (state.mounted !== line) {
         state.mounted = line;
         const ask = line.reply; const key = who.key; let ctl = null;
+        const clerk = info0(state).clerk;
         ctl = mountTalk(ui.reply, { who: '', tag: '', say: ask.say, ja: ask.ja, options: ask.options }, {
-          speak, micAllowed: !!reply?.online,
-          onPick: async (i) => { const r = await reply.answer(key, { c: i, ...(ctl?.peeked ? { m: 1 } : {}) }); if (r?.ok && r.correct) state.result = r; return r?.ok ? { correct: !!r.correct } : { error: true }; },
+          speak, micAllowed: !clerk && !!reply?.online,
+          onPick: async (i) => {
+            if (clerk) { const r = await clerk.answer({ c: i }); if (r?.ok && r.correct) state.result = r; return r?.ok ? { correct: !!r.correct } : { error: true }; }
+            const r = await reply.answer(key, { c: i, ...(ctl?.peeked ? { m: 1 } : {}) }); if (r?.ok && r.correct) state.result = r; return r?.ok ? { correct: !!r.correct } : { error: true };
+          },
           onSaid: async (text) => { const r = await reply.answer(key, { said: text, ...(ctl?.peeked ? { m: 1 } : {}) }); if (r?.ok && r.correct) state.result = r; return r?.ok ? { correct: !!r.correct, close: !!r.close, pick: r.pick } : { error: true }; },
           onDone: (o, slot) => {
             const b = document.createElement('button'); b.type = 'button'; b.className = 'ntk-next'; b.innerHTML = `${L('Next', 'つぎへ')} <i>▼</i>`;
@@ -243,18 +247,28 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
     } else if (ui.reply.childElementCount) { ui.reply.innerHTML = ''; state.mounted = null; }
     let acts = `<button type="button" class="ntk-say" aria-label="${L('Listen', 'きく')}">🔊</button>`;
     if (!replying && main && sub) acts += `<button type="button" class="ntk-mean" aria-pressed="${state.meaning ? 'true' : 'false'}">🇯🇵 ${L('Meaning', 'いみ')}</button>`;
-    if (replying) { ui.acts.innerHTML = ''; ui.gift.hidden = true; if (state.spoken !== line) { state.spoken = line; sayLine(); } return; }
+    if (replying) {
+      ui.acts.innerHTML = info0(state).clerk ? `<button type="button" class="ntk-later ntk-skip" data-do="skip">⏭ ${L('Skip (normal price)', 'スキップ（ていか）')}</button>` : '';
+      ui.gift.hidden = true;
+      const sk = ui.acts.querySelector('[data-do="skip"]'); if (sk) sk.onclick = (e) => { e.stopPropagation(); act('skip'); };
+      if (state.spoken !== line) { state.spoken = line; sayLine(); }
+      return;
+    }
+    const clerkNow = info0(state).clerk;
+    const gateNow = info0(state).gate;
+    if (last && gateNow) acts += `<button type="button" class="ntk-go ntk-warp" data-do="warp">🌀 ${L('Yes, let’s go!', 'いく！')}</button><button type="button" class="ntk-later" data-do="close">${L('Not now', 'やめておく')}</button>`;
+    if (last && clerkNow && state.answered) acts += `<button type="button" class="ntk-go ntk-shop" data-do="shop">${L(...clerkNow.shopLabel)}</button>`;
     if (last && info0(state).practice) acts += `<button type="button" class="ntk-go" data-do="practice">📘 ${L('Practice again', 'もう いちど れんしゅう')}</button>`;
     if (state.choice && last) {
       acts += `<button type="button" class="ntk-go" data-do="visit">🏠 ${L('Visit', 'おじゃまする')}</button><button type="button" class="ntk-later" data-do="later">${L('Later', 'また こんど')}</button>`;
     } else {
       if (last && state.variant !== 'home' && canVisit(who.key)) acts += `<button type="button" class="ntk-go" data-do="visit">🏠 ${L('Go to their house', 'いえに いく')}</button>`;
-      acts += `<button type="button" class="ntk-next" data-do="next" aria-label="${last ? L('Close', 'とじる') : L('Next', 'つぎへ')}">${last ? L('OK', 'おわり') : L('Next', 'つぎへ')} <i>${last ? '■' : '▼'}</i></button>`;
+      if (!((clerkNow || gateNow) && last)) acts += `<button type="button" class="ntk-next" data-do="next" aria-label="${last ? L('Close', 'とじる') : L('Next', 'つぎへ')}">${last ? L('OK', 'おわり') : L('Next', 'つぎへ')} <i>${last ? '■' : '▼'}</i></button>`;
     }
     ui.acts.innerHTML = acts;
     // もって いる たべものを そのまま あげる（2026-11：「話してるときに 食べ物 もってたら 簡単に あげれるように」）。おすと 1 こ わたす。きめるのは 部屋。
     let items = []; try { items = (bag() || []).filter((b) => b && b.id && b.n > 0).slice(0, 6); } catch { items = []; }
-    const giftOn = !!onGive && items.length > 0 && !state.choice;
+    const giftOn = !!onGive && items.length > 0 && !state.choice && !clerkNow && !gateNow;
     ui.gift.hidden = !giftOn;
     if (giftOn) {
       ui.gift.innerHTML = `<span class="ntk-gift-cap">🎁 ${L('Give', 'あげる')}</span>` + items.map((b) => `<button type="button" class="ntk-food" data-give="${String(b.id).replace(/[^a-z0-9_-]/gi, '')}"><i>${b.icon || '🍎'}</i><span>${String(b.en || '').replace(/[<>&"]/g, '')}</span><small>×${b.n}</small></button>`).join('');
@@ -284,6 +298,15 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
       return;
     }
     if (what === 'visit') { close(); try { onVisit?.(who); } catch { /* いえが なくても 会話は とじる */ } }
+    if (what === 'warp') { const g = info0(state).gate; close(); try { g?.go?.(); } catch { /* */ } return; }
+    if (what === 'close') { close(); return; }
+    if (what === 'shop') { const c = info0(state).clerk; close(); try { c?.openShop?.(); } catch { /* */ } return; }
+    if (what === 'skip') {
+      const c = info0(state).clerk; if (!c || state.skipping) return;
+      state.skipping = true;
+      c.answer({ skip: true }).then((r) => { state.skipping = false; if (r?.ok) afterReply(who, r); }).catch(() => { state.skipping = false; });
+      return;
+    }
     if (what === 'practice') { const fn = info0(state).practice; close(); try { fn?.(); } catch { /* */ } }
   }
   function info0(st) { return st.info || {}; }
@@ -292,6 +315,10 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
   function afterReply(who, r) {
     if (!state.open || state.who !== who) return;
     state.answered = true;
+    if (info0(state).clerk) {
+      state.lines = state.lines.slice(0, state.at + 1).concat(info0(state).clerk.after(r || state.result || {}));
+      state.at += 1; paint(); return;
+    }
     const say = [];
     if (r?.birthday) say.push({ en: 'Thank you! Do you have a present for me? 🎁', ja: 'ありがとう！ プレゼント ある？ 🎁', mood: 'love' });
     else if (r?.event) say.push({ en: 'Thank you, my friend!', ja: 'ありがとう、ともだち！', mood: 'love' });
@@ -308,6 +335,8 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
     if (state.lines[state.at]?.reply && !state.answered) return;   // へんじを するまで すすまない（✕ で とじる のは いつでも）
     if (state.at < state.lines.length - 1) { state.at += 1; paint(); return; }
     if (state.choice) return;                       // えらぶまで とじない（✕ か Esc は いつでも）
+    if (info0(state).clerk) { if (state.answered) act('shop'); return; }
+    if (info0(state).gate) return;                 // いく か やめる を えらぶまで（✕ でも とじる）
     close();
   }
 
@@ -332,18 +361,30 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
       if (mode === 'thanks' && info.reaction?.en) lines = [{ en: info.reaction.en, ja: info.reaction.ja, mood: info.reaction.kind === 'love' ? 'love' : info.reaction.kind === 'dislike' ? 'shy' : 'happy' }];
       else if (mode === 'thanks') lines = [info.favourite ? set.favourite : set.thanks];
       else if (mode === 'welcome') lines = [set.welcome];
+      else if (mode === 'clerk' || mode === 'gate') lines = (info.lines || []).slice();
       else if (mode === 'home') { lines = homeTalk({ personality: who.personality, turn, hearts }); turns.set(who.key, turn + 1); }
       else { lines = conversation({ personality: who.personality, hearts, phase, season, turn, extra: who.lines }); turns.set(who.key, turn + 1); }
       state.variant = mode === 'home' || mode === 'welcome' || info.inHome ? 'home' : 'talk';
       // はじめて ❤ が たりた とき：さそいの ことばと 2 つの ボタン。
       state.choice = false;
-      if (state.variant !== 'home' && fr?.invited && !invitedSet().has(who.key)) {
+      if (state.variant !== 'home' && mode !== 'clerk' && mode !== 'gate' && fr?.invited && !invitedSet().has(who.key)) {
         lines = lines.concat([set.invite]); state.choice = true; markInvited(who.key);
       }
       state.who = who; state.lines = lines; state.at = 0; state.pics = null; state.open = true;
-      state.info = info; state.meaning = false; state.answered = false; state.result = null; state.mounted = null;
+      state.info = info; state.meaning = false; state.answered = false; state.result = null; state.mounted = null; state.skipping = false;
+      // 店員さん：あいさつの あとに クイズ（来店中なら ひとことだけ）。きめるのは 部屋（shop-clerk.js）。
+      if (mode === 'clerk' && info.clerk) {
+        const mine0 = who;
+        info.clerk.ask().then((q) => {
+          if (!state.open || state.who !== mine0) return;
+          if (!q || q.error) { state.answered = true; state.lines = state.lines.concat([{ en: 'Please come in!', ja: 'どうぞ 見てね！', mood: 'smile' }]); paint(); return; }
+          if (q.visiting) { state.answered = true; state.lines = state.lines.concat(q.lines); paint(); return; }
+          state.lines = state.lines.concat([q.intro, { en: q.ask.say, ja: q.ask.ja, mood: 'smile', reply: q.ask }]);
+          paint();
+        }).catch(() => {});
+      }
       // まいにちの へんじ：部屋に 1 こと たずねて、あいさつの あとに ならべる（つながって いない・いえの 中・さそいの ときは いままで どおり）。
-      if (mode === 'talk' && state.variant !== 'home' && !state.choice && reply?.online && !info.noReply) {
+      if (mode === 'talk' && state.variant !== 'home' && !state.choice && reply?.online && !info.noReply && !info.clerk && !info.gate) {
         const mine0 = who; const greet = lines.slice(0, 1);
         reply.ask(who.key).then((ask) => {
           if (!state.open || state.who !== mine0 || !ask?.ok) return;

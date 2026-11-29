@@ -14,6 +14,7 @@ import { lookOf } from './world-picker.js';
 import { isShop, shopsOpen, opensIn } from './shop-hours.js';
 import { HOUSE_INFO, LEVEL_LABEL, easyLevel, toggleEasyLevel } from './wordhouse.js';
 import { LAYOUT, MAIN_FILE } from './main-layout.js';   // 配置の きりかえ（v1／v2）
+import { isClerkSpot } from './shop-clerk.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -386,7 +387,8 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
   function walkIn(spot) {
     if (!spot) return false;
     if (['hut_easy', 'fishing_pier'].includes(spot.id)) doneGuide();
-    if (spot.kind === 'gate') { goWorld(spot.to); return true; }
+    // ゲート：前に いる 人が「ワープ する？」と きく（shop-clerk.js の gate）。話せない ときは そのまま ワープ。
+    if (spot.kind === 'gate') { if (!(shops.clerk?.gate?.(spot, () => goWorld(spot.to)))) goWorld(spot.to); return true; }
     // よるは お店が しまって いる（shop-hours.js）。もう 中に いる ときは そのまま（カウンターで 話せる）。
     if (isShop(spot) && !shopsOpen() && !rpg.insideBuilding) {
       const s = opensIn(), mm = Math.floor(s / 60), ss = String(s % 60).padStart(2, '0');
@@ -416,8 +418,13 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
       return true;
     }
     if (!isOnline()) { toast(tr('オンラインで あそべます。')); return true; }
-    // つり場：3D の 島の 上で さお・うきを 見て まつ（つり島と 同じ）。英検の つり場は 級ごとの 問題（部屋が 問題DB から 出す）。
+    // お店の 前の 店員さん（shop-clerk.js）：話しかける → クイズ → いつもの お店の 画面を 1 つの 会話に。
+    if (shops.clerk && isClerkSpot('main', spot)) return shops.clerk.start(spot, () => openShopFor(spot));
+    return openShopFor(spot);
+  }
+  function openShopFor(spot) {
     const stage = rpg.main?.startCast ? rpg.main : null;
+    // つり場：3D の 島の 上で さお・うきを 見て まつ（つり島と 同じ）。英検の つり場は 級ごとの 問題（部屋が 問題DB から 出す）。
     if (spot.kind === 'fishing') fishworld.enter({ id: 'main', zone: 1 }, stage ? { stage, auto: true } : { flat: true, auto: true });
     if (spot.kind === 'eiken_pier') fishworld.enter({ id: spot.id, zone: PIER_ZONE[spot.grade] || 1 }, stage ? { stage, auto: true } : { flat: true, auto: true });
     if (spot.kind === 'fish_buy') fishworld.enter({ id: 'main', zone: 1 }, { flat: true, tab: 'bag' });
@@ -440,15 +447,15 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
     level_sign: () => tr('🔁 レベルを かえる'),
     fishing: () => tr('🎣 英語で釣りをする'),
     eiken_pier: () => tr('🎣 英検の 問題で つる'),
-    fish_buy: () => tr('🐟 さかなを うる'),
-    food_shop: () => tr('🛒 たべものを かう'),
-    wear_shop: () => tr('👕 ふくを 見る'),
-    block_shop: () => tr('🧱 ブロックを 見る'),
-    land_shop: () => tr('🏠 いえを 見る'),
+    fish_buy: (sp) => clerkLabel(sp, tr('🐟 さかなを うる')),
+    food_shop: (sp) => clerkLabel(sp, tr('🛒 たべものを かう')),
+    wear_shop: (sp) => clerkLabel(sp, tr('👕 ふくを 見る')),
+    block_shop: (sp) => clerkLabel(sp, tr('🧱 ブロックを 見る')),
+    land_shop: (sp) => clerkLabel(sp, tr('🏠 いえを 見る')),
     land_ferry: () => tr('⛵ じぶんの しまへ いく'),
     my_home: () => tr('🏡 じぶんの いえに はいる'),
-    weapon_shop: () => tr('⚔️ ぶきを 見る'),
-    bike_shop: () => (isJa() ? '🚲 じてんしゃを 見る' : '🚲 Look at the bikes'),
+    weapon_shop: (sp) => clerkLabel(sp, tr('⚔️ ぶきを 見る')),
+    bike_shop: (sp) => clerkLabel(sp, isJa() ? '🚲 じてんしゃを 見る' : '🚲 Look at the bikes'),
     blockwild: () => '⛏ BLOCKWILD',
     homework: () => `📚 ${tr('しゅくだいを する')}`,
     library: () => (isJa() ? '📚 としょかんに はいる' : '📚 Go into the Library'),
@@ -460,6 +467,8 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
     talk_shop: (sp) => ((rpg.premiumLock || []).includes('talkshops') ? `🔒 ${tr('プレミアム')}` : rpg.insideBuilding ? `🗣 ${tr('英語で はなす')}` : `🚪 ${tr('はいる')}`),
     gate: (sp) => `🌀 ${isJa() ? String(sp.ja || '').replace(/への ゲート$/, '') : sp.character} →`,
   };
+  // 店員さんの いる お店：「💬 ○○ と はなす」（会話の 中で クイズと 買いもの）。オフラインは いつもの 文。
+  function clerkLabel(sp, plain) { if (!shops.clerk || !isOnline() || !isClerkSpot('main', sp)) return plain; const who = sp.character || sp.en || ''; return isJa() ? `💬 ${who} と はなす` : `💬 Talk to ${who}`; }
   const label = (spot) => (LABEL[spot?.kind] || (() => tr('はいる')))(spot);
 
   // ホーム＝メインの島。はじめて クラスに入ったときは その場で島に立たせる（飛ばない）。
@@ -504,5 +513,5 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
     if (player) player.position.set(f.x, f.y, f.z);
   }
 
-  return { open, close, refresh, pick, walkIn, label, goHome, atStart, skipHome, get homed() { return homeState.homed; }, get isOpen() { return state.open; }, state };
+  return { open, close, refresh, pick, walkIn, openShop: (spot) => openShopFor(spot), label, goHome, atStart, skipHome, get homed() { return homeState.homed; }, get isOpen() { return state.open; }, state };
 }

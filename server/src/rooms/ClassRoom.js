@@ -9,6 +9,7 @@ import { ZONES as FISH_ZONES, GRADES as FISH_GRADES, chooseFish, FISH } from '..
 import { BIKE_BY_ID, BIKES } from '../../../client/dist/bikes-data.js';
 import { ITEM_BY_ID as SHOP_ITEM_BY_ID, ITEMS as SHOP_ITEMS } from '../../../client/dist/fishing-data.js';
 import { legacyWeaponInfo } from '../../../client/dist/weapons-data.js';
+import { CLERKS, CLERK_DISCOUNT, CLERK_SELL_BONUS, CLERK_VISIT_MS, CLERK_BONUS_COINS, makeClerkQuiz, publicClerkQuiz, bonusFood, discountOf, ClerkError } from '../game/clerk.js';
 import { openOrder, publicOrder, answerOrder, replyFor, foodNoun, oneNoun, OrderError, PASS_TTL_MS, RETRY as ORDER_RETRY, POLITE as ORDER_POLITE, QTY_MAX as ORDER_QTY_MAX } from '../game/shop-order.js';
 import { applyOp as applyOpRaw, sanitizeWallet, EconomyError } from '../game/economy.js';
 import { skipTask, unskipTasks, blankTasks, sanitizeTasks, onOp as taskOp, onAnswer as taskAnswer, onSpace as taskSpace, onPosition as taskPosition, bump as taskBumpKey, readRules, plan as taskPlan, settle as settleTasks, view as taskView, goOf, homeworkPin, UI_EVENTS } from '../tasks/engine.js';
@@ -398,6 +399,8 @@ export class ClassRoom extends Room {
     this.onMessage('food:buy', (client, msg) => this.onFoodBuy(client, msg));
     // お店で 英語を つかって 買う（game/shop-order.js）：「What would you like?」→ 3 つから えらぶ／言う → 部屋が 買いものを 通す。
     this.onMessage('order:start', (client, msg) => this.onOrderStart(client, msg));
+    this.onMessage('clerk:start', (client, msg) => this.onClerkStart(client, msg));
+    this.onMessage('clerk:answer', (client, msg) => this.onClerkAnswer(client, msg));
     this.onMessage('order:answer', (client, msg) => this.onOrderAnswer(client, msg));
     this.onMessage('order:quit', (client) => { const priv = this.priv.get(client.sessionId); if (priv) priv.order = null; });
     this.onMessage('food:eat', (client, msg) => this.onFoodEat(client, msg));
@@ -942,6 +945,7 @@ export class ClassRoom extends Room {
       const entry = applyOp(priv.wallet, op);
       if (op.type === 'sell' || op.type === 'sellAll') priv.caps.sell += Math.max(0, entry.delta || 0);
       this.store.appendCoin(this.coinRow(client.sessionId, entry));
+      if (gated) this.clerkRefund(client.sessionId, SHOP_ITEM_BY_ID[op.id].kind, SHOP_ITEM_BY_ID[op.id].price);
       this.persist(client.sessionId);
       client.send('wallet', { ok: true, op: op.type, ...this.walletPayload(client.sessionId) });
       return true;
@@ -1942,6 +1946,7 @@ export class ClassRoom extends Room {
       if (!this.takeShopPass(priv, 'wear', item.id)) throw new WardrobeError(ENGLISH_FIRST);
       const entry = applyOp(priv.wallet, { type: 'spend', amount: item.price, id: `wear:${item.id}` });
       this.store.appendCoin(this.coinRow(client.sessionId, entry));
+      this.clerkRefund(client.sessionId, 'wear', item.price);
       priv.wardrobe.push(item.id);
       // Bought is worn: a child who just paid for a hat wants to see it on, not to be
       // asked a second question.
@@ -3477,6 +3482,7 @@ export class ClassRoom extends Room {
     if (block.price > 0) {
       const entry = applyOp(priv.wallet, { type: 'spend', amount: block.price, id: `block:${block.id}` });
       this.store.appendCoin(this.coinRow(client.sessionId, entry));
+      if (gate) this.clerkRefund(client.sessionId, 'block', block.price);
     }
     priv.bricks.push(block.id);
     this.persist(client.sessionId);
@@ -3835,6 +3841,8 @@ export class ClassRoom extends Room {
       priv.caps.sell += sold.coins;
       const entry = applyOp(priv.wallet, { type: 'award', amount: sold.coins, id: `fish_sell:${sold.item}` });
       this.store.appendCoin(this.coinRow(client.sessionId, entry));
+      // かいとりやで クイズに 正解した 来店：2 わり 高く かいとる（きょうの 上限とは べつ）
+      if (spot === 'main') this.clerkSellBonus(client.sessionId, sold.coins);
       client.send('fw:sold', { coins: sold.coins, count: sold.count, item: sold.item, left: sold.left, ...this.fwPayload(client.sessionId) });
       this.persist(client.sessionId);
     } catch (err) {
@@ -4128,9 +4136,10 @@ export class ClassRoom extends Room {
     try {
       const it = buyFood(priv.food, shop, id, priv.wallet.coins, qty);
       // 英語で たのんだ あとだけ（order:answer が 正解の ときに 部屋が ここを よぶ）。
-      if (!this.takeShopPass(priv, 'food', it.id, qty)) throw new FoodError(ENGLISH_FIRST);
+      if (!this.takeShopPass(priv, 'food', it.id, qty, shop)) throw new FoodError(ENGLISH_FIRST);
       const entry = applyOp(priv.wallet, { type: 'spend', amount: it.price * qty, id: `food:${it.id}` });
       this.store.appendCoin(this.coinRow(client.sessionId, entry));
+      this.clerkRefund(client.sessionId, 'food', it.price * qty, shop);
       for (let i = 0; i < qty; i += 1) addToBag(priv.food, it.id);
       this.persist(client.sessionId);
       client.send('food:bought', { id: it.id, qty, ...foodPayload(priv.food), ...this.walletPayload(client.sessionId) });
@@ -4146,8 +4155,9 @@ export class ClassRoom extends Room {
   // order:start で 部屋が 問題を つくり（品・数・3 つの 英語。正解の 場所は 部屋だけが もつ）、order:answer で 答えを 見る。
   // 正解なら みじかい 券（priv.shopPass）を 出して、いつもの 買いもの（値段・コイン・持ちもの）を 1 回だけ 通す。
   // ページから 直接 food:buy などを 送っても、券が なければ 'english first' で ことわる。
-  takeShopPass(priv, shop, id, qty = 1) {
+  takeShopPass(priv, shop, id, qty = 1, stall = '') {
     if (!SHOP_ENGLISH) return true;
+    if (this.clerkVisit(priv, shop, stall)) return true;
     const p = priv.shopPass;
     priv.shopPass = null;
     return !!p && p.shop === shop && p.id === id && p.qty === qty && Date.now() <= p.exp;
@@ -4212,6 +4222,120 @@ export class ClassRoom extends Room {
       return { shop, qty: 1, target: oneNoun(it.id, nameOf(it).en, nameOf(it).ja), pool, price: it.price, icon: '' };
     }
     throw new OrderError('no such shop');
+  }
+
+  // ---- お店の 前の 店員さん（game/clerk.js）---------------------------------------------------
+  // clerk:start で クイズ 1 問 → clerk:answer（c＝えらんだ 番号 / skip）→ 来店（priv.clerkVisit・10 分）。
+  // 1 回目で 正解なら 2 わり びき（買った あとに もどす）＋ おまけ（その お店で 1 日 1 回）。それ いがいは 定価。
+  // 来店の あいだは 品ごとの 英語の 注文（order:*）が いらない（takeShopPass）。
+  atClerk(sessionId, spotId) {
+    const c = CLERKS[spotId];
+    if (!c) return false;
+    if (c.channel === 'food') return this.atStall(sessionId, c.stall);
+    const spot = STALLS.shops.get(c.kind);
+    return !!spot && this.atPlace(sessionId, STALLS.island, spot);
+  }
+
+  clerkVisit(priv, channel, stall = '') {
+    const v = priv?.clerkVisit;
+    if (!v || Date.now() > v.exp || v.channel !== channel) return null;
+    if (channel === 'food' && stall && v.stall !== stall) return null;
+    return v;
+  }
+
+  clerkRefund(sessionId, channel, price, stall = '') {
+    const priv = this.priv.get(sessionId);
+    const v = this.clerkVisit(priv, channel, stall);
+    const back = v ? discountOf(price, v.discount) : 0;
+    if (back <= 0) return 0;
+    const entry = applyOp(priv.wallet, { type: 'award', amount: Math.min(1000, back), id: `clerk:discount:${channel}` });
+    this.store.appendCoin(this.coinRow(sessionId, entry));
+    return back;
+  }
+
+  clerkSellBonus(sessionId, coins) {
+    const priv = this.priv.get(sessionId);
+    const v = this.clerkVisit(priv, 'fish');
+    const more = v?.sellBonus ? Math.floor(coins * v.sellBonus) : 0;
+    if (more <= 0) return 0;
+    const entry = applyOp(priv.wallet, { type: 'award', amount: Math.min(1000, more), id: 'clerk:sell_bonus' });
+    this.store.appendCoin(this.coinRow(sessionId, entry));
+    return more;
+  }
+
+  onClerkStart(client, msg) {
+    const priv = this.priv.get(client.sessionId);
+    if (!priv) return;
+    const spot = typeof msg?.spot === 'string' ? msg.spot.slice(0, 40) : '';
+    const now = Date.now();
+    if (now - (priv.clerkAt || 0) < config.answerMinIntervalMs) { client.send('clerk:error', { spot, reason: 'too fast' }); return; }
+    priv.clerkAt = now;
+    if (!CLERKS[spot]) { client.send('clerk:error', { spot, reason: 'no such shop' }); return; }
+    if (!this.atClerk(client.sessionId, spot)) { client.send('clerk:error', { spot, reason: 'too far' }); return; }
+    // もう 来店中（10 分 いない）：クイズは 出さず その まま お店へ
+    const v = this.clerkVisit(priv, CLERKS[spot].channel, CLERKS[spot].stall || '');
+    if (v && v.spot === spot) { client.send('clerk:ask', { spot, visiting: true, discount: v.discount, sellBonus: v.sellBonus || 0, left: v.exp - now }); return; }
+    try {
+      const q = makeClerkQuiz(spot, FOOD_SHOPS);
+      priv.clerk = { spot, q, tries: 0, at: now };
+      client.send('clerk:ask', { spot, ...publicClerkQuiz(q) });
+    } catch (err) {
+      if (!(err instanceof ClerkError)) throw err;
+      client.send('clerk:error', { spot, reason: err.message });
+    }
+  }
+
+  onClerkAnswer(client, msg) {
+    const priv = this.priv.get(client.sessionId);
+    if (!priv) return;
+    const c = priv.clerk;
+    const spot = typeof msg?.spot === 'string' ? msg.spot : '';
+    if (!c || c.spot !== spot) { client.send('clerk:error', { spot, reason: 'no quiz' }); return; }
+    const now = Date.now();
+    if (now - (priv.clerkAnswerAt || 0) < config.answerMinIntervalMs) { client.send('clerk:error', { spot, reason: 'too fast', keep: true }); return; }
+    priv.clerkAnswerAt = now;
+    const shop = CLERKS[spot];
+    const open = (discount) => {
+      priv.clerk = null;
+      priv.clerkVisit = { spot, channel: shop.channel, stall: shop.stall || '', exp: now + CLERK_VISIT_MS, discount: shop.channel === 'fish' ? 0 : discount, sellBonus: shop.channel === 'fish' && discount > 0 ? CLERK_SELL_BONUS : 0 };
+      return priv.clerkVisit;
+    };
+    if (msg?.skip) {
+      const v = open(0);
+      client.send('clerk:result', { spot, skipped: true, correct: false, discount: 0, sellBonus: 0, left: v.exp - now });
+      return;
+    }
+    const choice = Number(msg?.c);
+    const correct = choice === c.q.correct;
+    this.appendLearning([new Date(now).toISOString(), this.classCode, priv.name, `clerk:${spot}:${c.q.word}`, 'reading', String(c.q.options[choice]?.en || '').slice(0, 80), correct ? 1 : 0, 0, client.sessionId]);
+    if (!correct) { c.tries += 1; client.send('clerk:result', { spot, correct: false, tries: c.tries }); return; }
+    const first = c.tries === 0;
+    const v = open(first ? CLERK_DISCOUNT : 0);
+    // おまけ：1 回目で 正解・その お店で 1 日 1 回（この クラスの 部屋の あいだ）
+    let bonus = null;
+    if (first) {
+      const day = new Date(now).toISOString().slice(0, 10);
+      this.clerkBonusDay ||= new Map();
+      const key = `${priv.name}|${spot}`;
+      if (this.clerkBonusDay.get(key) !== day) {
+        this.clerkBonusDay.set(key, day);
+        const id = bonusFood(spot, FOOD_SHOPS);
+        const it = Object.values(FOOD_SHOPS).flatMap((x) => x.items).find((x) => x.id === id);
+        if (it && (priv.food.bag[id] || 0) < FOOD_BAG_MAX) {
+          addToBag(priv.food, id);
+          bonus = { food: id, icon: it.icon, en: it.en, ja: it.ja };
+        } else {
+          const entry = applyOp(priv.wallet, { type: 'award', amount: CLERK_BONUS_COINS, id: 'clerk:bonus' });
+          this.store.appendCoin(this.coinRow(client.sessionId, entry));
+          bonus = { coins: CLERK_BONUS_COINS };
+        }
+        this.persist(client.sessionId);
+      }
+    }
+    client.send('clerk:result', {
+      spot, correct: true, first, answer: c.q.options[c.q.correct], discount: v.discount, sellBonus: v.sellBonus, bonus, left: v.exp - now,
+      ...(bonus?.food ? foodPayload(priv.food) : {}), ...this.walletPayload(client.sessionId),
+    });
   }
 
   onOrderStart(client, msg) {
@@ -4437,6 +4561,7 @@ export class ClassRoom extends Room {
     }
     const entry = applyOp(priv.wallet, { type: 'spend', amount: deal.price, id: `land:${deal.look.id}` });
     this.store.appendCoin(this.coinRow(client.sessionId, entry));
+    this.clerkRefund(client.sessionId, 'land', deal.price);
     priv.land.tier = deal.tier.tier;
     priv.land.look = deal.look.id;
     this.persist(client.sessionId);
@@ -4457,6 +4582,7 @@ export class ClassRoom extends Room {
     }
     const entry = applyOp(priv.wallet, { type: 'spend', amount: deal.price, id: `land:restyle:${deal.look.id}` });
     this.store.appendCoin(this.coinRow(client.sessionId, entry));
+    this.clerkRefund(client.sessionId, 'land', deal.price);
     priv.land.look = deal.look.id;
     this.persist(client.sessionId);
     client.send('land:bought', { ...landPayload(priv.land), restyled: true, ...this.walletPayload(client.sessionId) });
