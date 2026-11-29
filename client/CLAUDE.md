@@ -2317,3 +2317,5 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 - **小物**：`resident-accessories.js` の `addAccessories(THREE, vrm, id)`（星の ピン・めがね・ぼうし・マフラー…）。顔の 小物は 目の ほね＋顔の 表面への 光線で 置く（VRoid の 目の ほねは 絵の 目より 内がわ・上）。
 - **かおの 絵**：`node scripts/vrm/faces.mjs [id…]`（この PC の Chrome を playwright-core で 動かす）が `client/dist/faces/png@2x/<id>_<mood>.png`（800×960・透明・6 ひょうじょう：smile happy surprised shy sleepy love）と `faces/characters.json` を 書く。足す もの（キラキラ・！・ほお・あせ・zzz・ハート）は 2D で 上に かく。はじめは `cd scripts/vrm && npm i`。
 - **会話画面**：`npc-talk.js` の `portraitShots` が さきに `faces/characters.json` を 見る。会話の key の さいご（ひろばの 人は `plaza_` を 外す）が 住民の id。絵が ない・読めない 住民は いままでの 3D の かお。教室の タブレットは VRM を 読まない。
+- **街を 歩く 姿も 18 人**（`resident-looks.js`）：`villager.js` の `buildVillager` は、たねが 住民の id（`plaza_<id>`）なら きまった 見た目（髪の 色と 形・目の 色・服の 色と 柄・上着・目印の 小物）で まるい 体を 作る。
+  ひろばには 18 人 ぜんぶ いる（2026-11 に Emma・Oliver・Luna・Finn を 歩く 人に 足した＝`plaza-npcs.js`）。色を かえる ときは `scripts/vrm/residents.json` と ここの 両方。

@@ -74,6 +74,15 @@ export const PLAZA_NPCS = [
     route: [{ x: 76.5, z: 21.8 }, { x: 76.5, z: 11 }, { x: 61, z: 11 }, { x: 61, z: 21.8 }] },   // ひろばの 中を ぎゃくまわり（前は 大通りを 歩いて いた）
   { id: 'plaza_riko', name: { ja: 'りこ', en: 'Riko' }, personality: 'earnest', color: 0x2f9e8f, speed: 2.0,
     route: [{ x: 59.7, z: 15.6 }, { x: 67.4, z: 16 }, { x: 60, z: 16.9 }, { x: 63, z: 17.6 }, { x: 63, z: 9.6 }, { x: 59.7, z: 8.2 }] },   // ひろばの 西がわ
+  // 2026-11：住民VRoid作成指示書の 18 人に そろえて 4 人 足した（会話画面の かおは faces/png@2x）。
+  { id: 'plaza_emma', name: { ja: 'エマ', en: 'Emma' }, personality: 'cheerful', color: 0xd9a25d, speed: 2.2,
+    route: [{ x: 60, z: 4.8 }, { x: 74, z: 4.8 }, { x: 74, z: 8.4 }, { x: 60, z: 8.4 }] },   // ひろばの 北がわ（時計台の 手前まで）
+  { id: 'plaza_oliver', name: { ja: 'オリバー', en: 'Oliver' }, personality: 'earnest', color: 0xd6d9c0, speed: 1.6,
+    route: [{ x: 67, z: 20.4 }, { x: 75.4, z: 20.4 }, { x: 75.4, z: 11.6 }, { x: 67, z: 11.6 }] },   // ふんすいの まわり（大きめ）
+  { id: 'plaza_luna', name: { ja: 'ルナ', en: 'Luna' }, personality: 'bookish', color: 0x649fb0, speed: 1.3, loop: false,
+    route: [{ x: 63.5, z: 4.2, face: S }, { x: 69, z: 3.8, face: S }, { x: 74.5, z: 4.2, face: S }] },   // としょかんの ほうを 見る
+  { id: 'plaza_finn', name: { ja: 'フィン', en: 'Finn' }, personality: 'playful', color: 0x788b53, speed: 2.5,
+    route: [{ x: 58.6, z: 12.4 }, { x: 64.8, z: 12.4 }, { x: 64.8, z: 20.6 }, { x: 58.6, z: 20.6 }] },   // ひろばの 西がわを かけまわる
   // ---- フリーマーケットの お店の 人（6 人・台の うしろ）----
   { id: 'plaza_tae', name: { ja: 'たえ', en: 'Tae' }, personality: 'foodie', color: 0xe0a526, stall: 'fruit',
     lines: [{ ja: 'いらっしゃい！ あまい くだもの だよ。', en: 'Welcome! Sweet fruit for you.' }, { ja: 'この りんごは とれたて だよ。', en: 'These apples are fresh.' }, { ja: 'おやつに クッキーは どう？', en: 'How about a cookie for a snack?' }] },

@@ -5,6 +5,7 @@
 // ・箱だけ（`box(x,y,z,w,h,d,color,parent)` を もらう）＝島・家の 中・U-Speak島の どの 作りでも 使える。光も 影も 足さない。
 import { chibiMaker, chibiBody } from './island-cast.js';
 import { FEAT } from './avatar-chibi.js';
+import { residentLookOf, dressResident } from './resident-looks.js';
 
 const SKIN = [0xf1c9a2, 0xe8c39a, 0xdba57e, 0xc68d65, 0xa9714d, 0x865738];
 const HAIR = [0x2b2622, 0x4a3426, 0x73604b, 0xa9744a, 0xd9b36a, 0xc3c9cb, 0x8a3b2a, 0x39445e];
@@ -29,6 +30,15 @@ export function villagerLook(seed) {
 const HAIRDO = { short: 'short', long: 'long', bob: 'bob', twin: 'twin', bun: 'bun', spiky: 'spiky', cap: 'short', straw: 'short', beanie: 'short', bald: 'none', pony: 'pony', side: 'curly' };
 // `face`（{ noEyes, noMouth, noBlush }）：かおの 部品を かかない（npc-talk.js が ひょうじょうごとの 目と 口を じぶんで かく）。
 export function buildVillager(box, g, { color, seed, face = null }) {
+  // 住民 18 人（会話画面に VRoid の かおが ある 子）は きまった 見た目（resident-looks.js）。
+  const R = residentLookOf(seed);
+  if (R) {
+    const add = chibiMaker(g);
+    const c = { skin: R.skin, hair: R.hair, style: R.style, top: R.top, pants: R.pants, shoe: R.shoe, accent: R.accent ?? R.top, coat: R.coat || false, eyeColor: R.eye, eye: R.sleepy ? 'smile' : undefined, ...(face || {}) };
+    g.userData.limbs = chibiBody(add, c, g);
+    dressResident(add, c, R);
+    return g;
+  }
   const L = villagerLook(seed);
   const add = chibiMaker(g);
   const c = { skin: L.skin, hair: L.hair, style: HAIRDO[L.style] || 'short', top: color, pants: L.pants, accent: L.hat, shoe: 0x4a3b34, ...(face || {}) };
