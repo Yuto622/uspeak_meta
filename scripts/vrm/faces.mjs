@@ -16,7 +16,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const dist = join(root, 'client', 'dist');
 const outDir = join(dist, 'faces', 'png@2x');
-const residents = JSON.parse(readFileSync(join(here, 'residents.json'), 'utf8'));
+// 18 人（residents.json）＋ メインの島の お店・ゲートの 人（townsfolk.json）
+const townsfolk = JSON.parse(readFileSync(join(here, 'townsfolk.json'), 'utf8'));
+const residents = { ...JSON.parse(readFileSync(join(here, 'residents.json'), 'utf8')), ...townsfolk };
 const ALL = Object.keys(residents).filter((k) => !k.startsWith('_'));
 export const MOODS = ['smile', 'happy', 'surprised', 'shy', 'sleepy', 'love'];
 const PROBE = process.argv.includes('--probe');   // 顔の 目じるしの 位置を 出すだけ（調整用）
@@ -82,10 +84,10 @@ try {
 
 if (PROBE) process.exit(0);
 // 住民と ファイルの 対応（ひろばの 人は plaza_ を 外した 名前）。ある 絵だけ のせる。
-const characters = { _note: '住民の かおの 絵（scripts/vrm/faces.mjs が 書く）。key は 住民の id（ひろばの 人は plaza_ を 外した 名前）。', moods: MOODS, residents: {} };
+const characters = { _note: '住民の かおの 絵（scripts/vrm/faces.mjs が 書く）。key は 住民の id（ひろばの 人は plaza_ を 外した 名前）。island の ある 人（町の 人）は その 島の 会話の ときだけ。', moods: MOODS, residents: {} };
 for (const id of ALL) {
   const have = MOODS.filter((m) => existsSync(join(outDir, `${id}_${m}.png`)));
-  if (have.length) characters.residents[id] = { style: residents[id].style, moods: have };
+  if (have.length) characters.residents[id] = { style: residents[id].style, ...(townsfolk[id] ? { island: 'main' } : {}), moods: have };
 }
 writeFileSync(join(dist, 'faces', 'characters.json'), JSON.stringify(characters, null, 2) + '\n');
 console.log(`wrote faces/characters.json (${Object.keys(characters.residents).length} 人)`);

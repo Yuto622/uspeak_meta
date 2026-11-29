@@ -100,6 +100,7 @@ function residentFaces(who) {
     const id = residentIdOf(who);
     const r = c?.residents?.[id];
     if (!r || !Array.isArray(r.moods) || !r.moods.length) return null;
+    if (r.island && String(who?.key || '').split(':')[0] !== r.island) return null;   // 町の 人は メインの島の 会話だけ（town:furniture などは べつの 人）
     const pics = { vrm: true };
     for (const m of r.moods) pics[m] = `./faces/png@2x/${encodeURIComponent(id)}_${encodeURIComponent(m)}.png`;
     // 1 まい 読めるか たしかめてから（ファイルが 消えて いたら いまの かおに もどす）

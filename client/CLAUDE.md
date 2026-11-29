@@ -2319,3 +2319,13 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 - **会話画面**：`npc-talk.js` の `portraitShots` が さきに `faces/characters.json` を 見る。会話の key の さいご（ひろばの 人は `plaza_` を 外す）が 住民の id。絵が ない・読めない 住民は いままでの 3D の かお。教室の タブレットは VRM を 読まない。
 - **街を 歩く 姿も 18 人**（`resident-looks.js`）：`villager.js` の `buildVillager` は、たねが 住民の id（`plaza_<id>`）なら きまった 見た目（髪の 色と 形・目の 色・服の 色と 柄・上着・目印の 小物）で まるい 体を 作る。
   ひろばには 18 人 ぜんぶ いる（2026-11 に Emma・Oliver・Luna・Finn を 歩く 人に 足した＝`plaza-npcs.js`）。色を かえる ときは `scripts/vrm/residents.json` と ここの 両方。
+- **メインの島の 町の 人 38 人も 同じ 作り**（お店・ゲート・英検の さんばしの 前の 人。id は `main_island.json` の spot の id）。作りと 服の 色は `scripts/vrm/townsfolk.json`（VRoid の 操作の 目じるしは `scripts/vrm/VROID_NOTES.md`）、小物は `resident-accessories.js` の さいごの かたまり（船長の ぼうし・ヘルメット・ベレー帽・王冠…）。
+  **ほかの 島にも 同じ id の spot が ある**（town.json の furniture・mansion、reading.json の library など）ので、会話の 顔は `characters.json` の `island: 'main'` の 人だけ その 島の 会話（key の 先頭）で 出す。まるい 体は `resident-looks.js` の `TOWNSFOLK_LOOKS`（`who`＝spot の character と id の 両方が 合う ときだけ・大人は `tall` で 少し 大きく）。
+  PNG は 56 人 × 6 で 約 87MB（1 まい 150〜330KB）。
+- **すがた えらびで 島の なかま 56 人を えらべる**（2026-11）：一覧は `avatar-folk-list.js`（データだけ・部屋の `AVATAR_IDS` も これを 読む・id は `f-<住民 id か spot id>`）。
+  はじめは **おすすめ 12**（`RECOMMENDED`：きぐるみ 4＋なかま 8）と えらんで いる 子だけ、「もっと 見る」で ぜんぶ 72（きぐるみ・なかま／ひろばの なかま／まちの ひと）。開く たびに おすすめに もどる。
+  カードは VRoid の 顔の 小さな 絵（`faces/thumb/<id>.png`・`node scripts/vrm/thumbs.mjs`）。**えらぶ 画面の 3D は VRoid で 作った そのままの 体**（`avatar-vrm-preview.js`）：軽い VRM（`faces/vrm-lite/<id>.vrm`・表情なし・テクスチャ 512px・1 人 約 3MB・`node scripts/vrm/lite.mjs`）を タップした ときに 読む（最近の 3 人だけ 覚える）。
+  ローダーは `vendor/vrm/`（three r160 の GLTFLoader と three-vrm 3.6。`from 'three'` を `../../three.module.js` に かえた だけ）。テクスチャは blob: を fetch で 読むので CSP の `connect-src` に `blob:` が いる（`server/src/index.js`）。
+  **ゲームの 中の 体は 町の まるい 体**（`avatar-folk.js`）。VRoid の 色を かえられないので、なかまを えらんで いる あいだは はだと ふくの 色の 行を かくす。
+  **`faces/vrm-lite/*.vrm`（178MB）は Git LFS**（`.gitattributes`）。クローンした あとに `git lfs pull` が ないと 中身が ポインタの 文字だけ に なり、3D の 台は まるい 体の まま（こわれない）。
+  本番（Fly）は 手元の フォルダを そのまま 送るので、LFS の 実物が ある 状態で デプロイする こと。フルの VRM（`faces/vrm/`・約 760MB）は `.dockerignore` で 送らない。

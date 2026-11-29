@@ -37,6 +37,7 @@ export function buildVillager(box, g, { color, seed, face = null }) {
     const c = { skin: R.skin, hair: R.hair, style: R.style, top: R.top, pants: R.pants, shoe: R.shoe, accent: R.accent ?? R.top, coat: R.coat || false, eyeColor: R.eye, eye: R.sleepy ? 'smile' : undefined, ...(face || {}) };
     g.userData.limbs = chibiBody(add, c, g);
     dressResident(add, c, R);
+    if (R.tall) g.scale.setScalar(R.tall);   // 町の 大人は 少し 大きく
     return g;
   }
   const L = villagerLook(seed);

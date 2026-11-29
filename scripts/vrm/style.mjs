@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const residents = JSON.parse(readFileSync(join(here, 'residents.json'), 'utf8'));
+// 18 人（residents.json）＋ メインの島の お店・ゲートの 人（townsfolk.json）
+const residents = { ...JSON.parse(readFileSync(join(here, 'residents.json'), 'utf8')), ...JSON.parse(readFileSync(join(here, 'townsfolk.json'), 'utf8')) };
 const outDir = join(here, '..', '..', 'client', 'dist', 'faces', 'vrm');
 
 const hex = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));

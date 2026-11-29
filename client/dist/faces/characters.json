@@ -1,5 +1,5 @@
 {
-  "_note": "住民の かおの 絵（scripts/vrm/faces.mjs が 書く）。key は 住民の id（ひろばの 人は plaza_ を 外した 名前）。",
+  "_note": "住民の かおの 絵（scripts/vrm/faces.mjs が 書く）。key は 住民の id（ひろばの 人は plaza_ を 外した 名前）。island の ある 人（町の 人）は その 島の 会話の ときだけ。",
   "moods": [
     "smile",
     "happy",
@@ -198,6 +198,462 @@
     },
     "finn": {
       "style": "anime",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "hut_easy": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "hut_medium": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "hut_hard": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "level_sign": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "fish_buy": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "fishing_pier": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "pier_g5": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "pier_g4": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "pier_g3": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "pier_gp2": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "pier_g2": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "pier_gp1": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "gate_fishing": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "gate_park": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "gate_race": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "gate_build": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "gate_rpg": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "shop_food0": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "shop_food2": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "shop_food3": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "clothes": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "blocks": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "mansion": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "weapons": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "phones": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "electronics": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "books": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "pizza": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "burger": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "bike_shop": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "build_gate": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "library": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "planetarium": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "land_boat": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "aquarium": {
+      "style": "anime",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "mall": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "boutique": {
+      "style": "seiso",
+      "island": "main",
+      "moods": [
+        "smile",
+        "happy",
+        "surprised",
+        "shy",
+        "sleepy",
+        "love"
+      ]
+    },
+    "furniture": {
+      "style": "seiso",
+      "island": "main",
       "moods": [
         "smile",
         "happy",

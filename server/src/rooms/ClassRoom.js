@@ -24,6 +24,7 @@ import { ARENA, createBattle, statePayload, quizPayload, chooseWaza, answerQuiz,
 import { moveForFish, sanitizeMove } from '../game/fish-moves.js';
 import { PET_ISLAND, EGG_COST, hatch, sanitizePet, petPayload, act as petAct, PetError, SPECIES_BY_ID } from '../game/pets.js';
 import { phaseAt } from '../../../client/dist/world-clock.js';
+import { FOLK_IDS } from '../../../client/dist/avatar-folk-list.js';
 import { NIGHT, REACH as GHOST_REACH, COINS as GHOST_COINS, DAILY_CAP as GHOST_CAP, RESPAWN_MS, ghostPayload, sanitizeCaps, roomLeft } from '../game/night.js';
 // 月ごとの学習記録。**答えた瞬間にその月の箱へ1つ足す**（学習ログは追記専用で
 // 読み返せないので、月末に数え直すことができない）。詳しくは game/months.js の頭。
@@ -177,7 +178,8 @@ const GHOST_MS = 3000; // silent connected seat considered dead (heartbeat is 50
 const PERSIST_ALL_MS = 30000;
 const WORLD_LIMIT = 600;
 // k-…＝はじめに えらべる きぐるみ（client/dist/avatars.js の AVATARS と そろえる）。
-const AVATAR_IDS = ['kai', 'mia', 'ren', 'leo', 'aya', 'noa', 'nova', 'bolt', 'k-rabbit', 'k-bear', 'k-dino', 'k-penguin', 'k-fox', 'k-frog', 'k-chick', 'k-shark'];
+// f-…＝島の なかま 56 人（client/dist/avatar-folk-list.js。すがた えらびで えらべる・体は 町の まるい 体）。
+const AVATAR_IDS = ['kai', 'mia', 'ren', 'leo', 'aya', 'noa', 'nova', 'bolt', 'k-rabbit', 'k-bear', 'k-dino', 'k-penguin', 'k-fox', 'k-frog', 'k-chick', 'k-shark', ...FOLK_IDS];
 
 export function sanitizeName(raw) {
   return String(raw ?? '').normalize('NFKC')
