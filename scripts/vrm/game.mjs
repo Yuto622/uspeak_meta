@@ -108,7 +108,7 @@ async function game(id) {
   for (const m of json.materials || []) {
     delete m.normalTexture;
     const mt = m.extensions?.VRMC_materials_mtoon;
-    if (mt) { mt.outlineWidthMode = 'none'; mt.outlineWidthFactor = 0; delete mt.matcapTexture; delete mt.rimMultiplyTexture; delete mt.outlineWidthMultiplyTexture; delete mt.uvAnimationMaskTexture; }
+    if (mt) { mt.outlineWidthMode = 'none'; mt.outlineWidthFactor = 0; delete mt.matcapTexture; delete mt.rimMultiplyTexture; delete mt.outlineWidthMultiplyTexture; delete mt.uvAnimationMaskTexture; mt.matcapFactor = [0, 0, 0]; mt.parametricRimColorFactor = [0, 0, 0]; }
   }
   const vrmExt = json.extensions?.VRMC_vrm;
   if (vrmExt?.meta) delete vrmExt.meta.thumbnailImage;

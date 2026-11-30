@@ -30,7 +30,7 @@ export const FORMAT_META = {
   order: { color: '#4682DC', icon: '↔', en: 'Put in Order', ja: 'ならべかえ' },
   fill: { color: '#E27A2D', icon: '✏', en: 'Fill the Blank', ja: 'あなうめ' },
   listen: { color: '#E66496', icon: '🔊', en: 'Listen', ja: 'きいて えらぶ' },
-  picture: { color: '#E0A020', icon: '🖼', en: 'Listen & Pick', ja: 'きいて えを えらぶ' },
+  picture: { color: '#E0A020', icon: '🖼️', en: 'Listen & Pick', ja: 'きいて えを えらぶ' },
 };
 
 // 変換できる問題か：spell は英字 3〜10 文字、type は英字 12 文字まで。

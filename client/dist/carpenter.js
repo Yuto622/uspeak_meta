@@ -13,6 +13,7 @@
 // 2 つの 部品：
 //   buildCarpenterYard(…)  main-world.js が 島を 建てる ときに 呼ぶ（大工さん・作業台・材木・増築の 形・足場）。
 //   createCarpenter(…)     net-client.js が 作る（そばの ボタン・メニュー・部屋との やりとり）。
+import { registerFolkBody } from './avatar-vrm-game.js';
 import * as THREE from './three.module.js';
 import { chibiMaker, chibiBody, CHIBI_ARM } from './island-cast.js';
 import { createHouseBatch } from './real-house.js';
@@ -264,6 +265,7 @@ export function buildCarpenterYard({ root, def, hz, D, sprite, obstacles, keep }
   // 大工さん。
   const npc = carpenterModel();
   npc.position.set(ax, 0, az);
+  registerFolkBody(npc, 'carpenter_ken');   // 近くに いると VRoid の 体
   root.add(npc);
   const label = sprite({ en: `🔨 ${CARPENTER.name.en}`, ja: `🔨 ${CARPENTER.name.ja}` }, ax, 3.45, az, { width: 5.4, size: 38, depthTest: false });
   obstacles.push({ x: ax, z: az, w: 0.35, d: 0.35 });

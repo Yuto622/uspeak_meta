@@ -18,7 +18,7 @@ export const FURNITURE_CATEGORIES = [
   { id: 'electric', en: 'Electronics', ja: 'でんき', icon: '📺' },
   { id: 'plant', en: 'Plants', ja: 'しょくぶつ', icon: '🪴' },
   { id: 'toy', en: 'Toys & Music', ja: 'おもちゃ・がっき', icon: '🧸' },
-  { id: 'deco', en: 'Decor', ja: 'かざり', icon: '🖼' },
+  { id: 'deco', en: 'Decor', ja: 'かざり', icon: '🖼️' },
   { id: 'kitchen', en: 'Kitchen & Bath', ja: 'キッチン・おふろ', icon: '🍳' },
 ];
 

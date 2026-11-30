@@ -2352,3 +2352,12 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 
 - **英単語ハウスの 先生**（shop-clerk.js の `house`）：Ms. Easy・Mr. Medium・Dr. Hard に 話しかける → あいさつ →「ことばの クイズ、やって みる？」［📖 はじめる］→ いつもの 英単語ハウスの 画面（上に 先生の 顔）。お店・ゲート・英単語ハウスの 人は 島の「はなす」ボタンを 出さず、下の 1 つの ボタンだけ（`isTalkSpot`）。
 - **会話の へんじは 正解で じぶんで つぎへ**（npc-talk.js・1.6 秒 まって。「つぎへ」も のこして ある）。
+
+## VRoid の 体を 軽く（見た目は そのまま／2026-11）
+- **うごかない フレームは ほねを 計算しない**（`avatar-vrm-game.js` の `freezable`）：遠くで ポーズを 間引いた フレーム・見えて いない ほうの 体は、ほね（約 250 こ）の 行列と GPU へ 送る 骨の 行列を 作りなおさない。
+  メッシュの 位置は いつもどおり 計算し、`bindMatrixInverse` を こおらせた ときの ものに とめる＝体が ゆれても 歩いても ずれない（はかって 誤差 0）。ほねの `updateWorldMatrix` も こおらせる（getWorldPosition で ずれない ため）。手に ものを もつ 体は こおらせない。
+- 新しい 2 人：`carpenter_ken`（だいくの ケンさん・blocks の 書き出しを ぬりかえ）と `my_home`（るすばんの 人・gate_park の 書き出しを ぬりかえ）。`townsfolk.json` の `from` と `hair`（style.mjs は 髪も ぬれる）。島の `resident({ vrm: '<id>' })` で VRoid に なる。
+- きせかえの 店の プレビューも 島の なかまの すがたは VRoid（`showFolkNear`）。
+- VRoid の 材質は 絵の ない matcap と rim を 0 に（`calmToon`）。消すと 昼に 体が 白く 光る。
+- **描かれない 物の 位置を 計算しない**（`matrix-skip.js`・game.js の いちばん 上で 読む）：three の `updateMatrixWorld` を おきかえ、親から たどる ときに `visible = false` の 子と、detail-lod が「遠いので 描かない」に した まとまり（`userData.lodFar`）の 中を とばす。
+  見えるように なった フレームで 描く 前に 計算される。自分で 呼んだ `updateMatrixWorld()` と `getWorldPosition` は いつもどおり。あとから 足された 物（`add`）が ある まとまりは とばすのを やめる（前と 同じ 見え方）。メインの島で 1 フレーム 約 6.3ms → 3.7ms（描く 物 2,177 の 位置は ずれ 0）。

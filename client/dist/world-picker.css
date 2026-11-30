@@ -109,7 +109,7 @@ html:not([data-lang=ja]) .wm .en, html[data-lang=ja] .wm .ja { display: inline; 
 .wm-grid.small .wm-badge { font-size: 11px; padding: 4px 8px; }
 @media (max-width: 1000px) {
   /* せまい 画面：おすすめは 横に すべらせる 1 れつ（大きさは そのまま）。 */
-  .wm-rec { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding: 20px 8px 12px; gap: 14px; }
+  .wm-rec { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; padding: 20px 8px 12px; gap: 14px; }
   .wm-rec .wm-card.big { flex: 0 0 210px; scroll-snap-align: start; min-height: 230px; }
   .wm-card.big .wm-icon { font-size: 70px; }
   .wm-card.big .wm-name { font-size: 24px; }

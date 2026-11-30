@@ -246,3 +246,6 @@ body[data-arcade] .fs-button, body[data-race] .fs-button, body[data-gp] .fs-butt
 
 /* 案内を popover（いちばん 上の 層）で 出す ときは、ブラウザの popover の 見た目（まんなかの 小さな 箱・わく）を けして 画面いっぱいに。 */
 #install-hint[popover] { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; overflow: auto; color: inherit; }
+/* 建物の 中の「そとへ」の 帯（#lib-bar・#plan-bar・#home-bar・.venue-bar）と 同じ 場所に 重なって、
+   「そとへ」が おせなかった（水族館から 出にくい）。帯が 出て いる あいだは ⛶ を 下へ。 */
+body:has(#lib-bar:not([hidden]), #plan-bar:not([hidden]), #home-bar:not([hidden]), .venue-bar:not([hidden])) .fs-button { top: calc(env(safe-area-inset-top, 0px) + 126px); }

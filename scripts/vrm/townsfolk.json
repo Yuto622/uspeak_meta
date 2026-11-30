@@ -961,5 +961,49 @@
         "シルクハット #3a3a44"
       ]
     }
+  },
+  "carpenter_ken": {
+    "name": "Carpenter Ken",
+    "style": "anime",
+    "from": "blocks",
+    "vroid": {
+      "base": "male",
+      "age": "adult",
+      "note": "blocks の 書き出しを ぬりかえ（髪・服）"
+    },
+    "hair": {
+      "color": "4a3426"
+    },
+    "tops": {
+      "color": "e27a2d"
+    },
+    "bottoms": {
+      "color": "3f6fa8"
+    },
+    "shoes": {
+      "color": "5b3a22"
+    }
+  },
+  "my_home": {
+    "name": "House-sitter",
+    "style": "anime",
+    "from": "gate_park",
+    "vroid": {
+      "base": "female",
+      "age": "adult",
+      "note": "gate_park の 書き出しを ぬりかえ（髪・服）"
+    },
+    "hair": {
+      "color": "23201f"
+    },
+    "tops": {
+      "color": "e8d6b8"
+    },
+    "bottoms": {
+      "color": "7a5a44"
+    },
+    "shoes": {
+      "color": "6a4a2a"
+    }
   }
 }

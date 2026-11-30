@@ -89,7 +89,7 @@ function dragDrop(box, { from, to, onDrop, locked }) {
 export function renderFormat(host, fmt, { speak = null, onCheck, onQuit, onAnswer = null } = {}) {
   const meta = FORMAT_META[fmt.kind] || FORMAT_META.mc;
   const attempt = fmt.attempt || 1;
-  let locked = false;
+  let locked = false, wasRight = false;   // wasRight：○× の あと（せんつなぎの 見出しを「せいかい」に）
   let answer = null;
   const say = (text) => { const en = englishOnly(text); if (en && speak) speak(en, { japanese: false, rate: 0.85 }); };
 
@@ -188,7 +188,7 @@ export function renderFormat(host, fmt, { speak = null, onCheck, onQuit, onAnswe
       const n = fmt.left.length; const done = links.size;
       const ja = isJa();
       let step;
-      if (locked) step = ja ? '👀 こたえを みてね' : '👀 Look at the answer';
+      if (locked) step = wasRight ? (ja ? '🎉 せいかい！' : '🎉 Correct!') : (ja ? '👀 こたえを みてね' : '👀 Look at the answer');
       else if (picked?.side === 'l') step = ja ? `「<b>${esc(fmt.left[picked.i])}</b>」の いみは どれ？ <em>みぎから えらぼう 👉</em>` : `What does “<b>${esc(fmt.left[picked.i])}</b>” mean? <em>Tap it on the right 👉</em>`;
       else if (picked?.side === 'r') step = ja ? `「<b>${esc(fmt.right[picked.i])}</b>」は えいごで どれ？ <em>👈 ひだりから えらぼう</em>` : `Which English word is “<b>${esc(fmt.right[picked.i])}</b>”? <em>👈 Tap it on the left</em>`;
       else if (done === n) step = ja ? '✅ ぜんぶ つないだね！ <em>した の Check を おそう</em>' : '✅ All joined! <em>Press Check below</em>';
@@ -383,7 +383,7 @@ export function renderFormat(host, fmt, { speak = null, onCheck, onQuit, onAnswe
   // ---- ○× ----
   // pic … こたえの 絵（サーバーが こたえの あとに だけ 送る。問題の 前に 見せると 答えに なる：「🥛 I drink ____」）。
   function showResult(correct, { diff = null, reveal = null, escaped = false, pic = '' } = {}) {
-    locked = true;
+    locked = true; wasRight = !!correct;
     if (fmt.kind !== 'match') setGuide(body, correct ? L('🎉 せいかい！', '🎉 Correct!') : L('👀 こたえを みてね', '👀 Look at the answer'));
     feedback.hidden = false;
     feedback.className = `fmt-feedback ${correct ? 'ok' : 'ng'}`;

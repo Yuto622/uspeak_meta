@@ -4,6 +4,7 @@
 // same layered terrain, the same dock, the same signposting, the same collision and the
 // same "am I standing at a place" question. Only the buildings and what happens at them
 // differ, so that is all each island module writes.
+import { registerFolkBody } from './avatar-vrm-game.js';
 import * as THREE from './three.module.js';
 import { buildVillager, villagerSeed } from './villager.js';
 import { placeHost, buildCastMember } from './island-cast.js';
@@ -554,6 +555,7 @@ export function createIsland({ scene, build, seed = 20250910, size = null, power
   function resident(def) {
     // def.cast（island-cast.js の id）が あれば その キャラクター（メインの島の ゆぴちゃん）。ほかは たねから きまる 住人。
     const npc = (def.cast && castPerson(def.cast, def.x, def.z)) || person(Number(def.color), 0xe8c39a, def.x, def.z, villagerSeed(def));
+    if (def.vrm && npc) registerFolkBody(npc, def.vrm);   // 近くに いると VRoid の 体（faces/vrm-game/<def.vrm>.vrm）
     // labelBg / labelWidth：札の 色と 幅（英検の つり場は 級の 色で「🎣 英検3級 · Sora」を 1 枚に）。
     const label = sprite(def.label || def.character, def.x, 3.5, def.z, { width: def.labelWidth || 4.4, size: def.labelSize || 40, depthTest: false, ...(def.labelBg ? { background: def.labelBg } : {}) });
     // 住人の下の一言。英語が無いデータもある（その時は日本語のまま出る）。

@@ -90,6 +90,7 @@ export const SLOTS = [
   ['tops', /_Tops_\d+_CLOTH/],
   ['bottoms', /_Bottoms_\d+_CLOTH/],
   ['shoes', /_Shoes_\d+_CLOTH/],
+  ['hair', /_HAIR( \(Instance\))?$/],   // 髪の 色を かえる 人だけ（ほかの 人の 書き出しから 作る とき）
 ];
 
 function styleVrm(id, input, output) {

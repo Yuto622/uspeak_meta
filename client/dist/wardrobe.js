@@ -17,6 +17,7 @@ import { buildAvatar, dressAvatar, bodyConfig } from './avatars.js';
 import { FOLK } from './avatar-folk-list.js';
 import { preloadVroid } from './wardrobe-vroid.js';
 import { folkVrm } from './avatar-vrm-preview.js';
+import { showFolkNear } from './avatar-vrm-game.js';
 // すがたの タブの さいしょに 島の なかま 56 人（ただ・2026-11）。VRoid で 作った そのままの 体を ステージに 出し、
 // 「きる」で すがた えらびと 同じ ように 体が かわる（買った すがたを きて いれば それを ぬいで から）。
 const FOLK_ITEMS = FOLK.map((p) => ({ id: p.id, slot: 'avatar', folk: true, ja: p.ja, en: p.en, role: p.role }));
@@ -296,6 +297,9 @@ export function createWardrobe({ send, isOnline, toast, avatars }) {
       model = buildAvatar(body);
       model.position.y = -1.15;
       scene.add(model);
+      // 島の なかまの すがたは 店でも VRoid の 体（読めるまでは まるい 体）
+      const m = model;
+      if (m.userData.folk) showFolkNear(m).then(() => { if (model === m && dialog.open) dressAvatar(m, previewList(), itemModel); }).catch(() => {});
     }
     spinUp();
     dressAvatar(model, previewList(), itemModel);

@@ -56,6 +56,7 @@ html:not([data-lang=ja]) .rd-root .en, html[data-lang=ja] .rd-root .ja { display
 .rd-cover { background: linear-gradient(160deg, color-mix(in srgb, var(--cv, #3f86d0) 82%, #fff), var(--cv, #3f86d0) 55%, color-mix(in srgb, var(--cv, #3f86d0) 80%, #000)); }
 .rd-ct { position: absolute; left: 16px; right: 8px; top: 8px; height: 62px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font: 900 14px/1.22 var(--rd-font); color: #fff; text-align: center; text-shadow: 0 1.5px 0 #0000004d; align-content: center; }
 .rd-cpic { position: absolute; left: 16px; right: 8px; bottom: 10px; height: 100px; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 3px #fff, 0 3px 6px #0000004d; background: #f3ead6; }
+.rd-pic .rd-art { object-fit: contain; object-position: 50% 50%; }   /* ページの 絵は きらない（cover だと 空を とぶ 鳥など 上の ものが 半分 きれた） */
 .rd-cpic .rd-art, .rd-cpic .rs { position: absolute; inset: 0; border-radius: 0; }
 .rd-credit { margin: 6px 4px 0; text-align: center; font-size: 11px; color: #9aa3b2; }
 /* ---- 場面（絵） ---- */

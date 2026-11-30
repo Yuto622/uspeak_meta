@@ -329,6 +329,7 @@ export function createFishworldIsland({ scene }) {
   const baseUpdate = island.update;
   const tipWorld = new THREE.Vector3();
   function update(t, player) {
+    if (fx.cast && !island.visible) endCast();   // ほかの 島へ うつった：うきを かたづける（のこると どこでも 歩けなく なった）
     // たすけ舟：水の 中（歩けない 場所）に 立って いたら、いちばん 近い つりばの 立つ 場所へ もどす。
     // 前に そこで 終わった 子・ワープで 水に 落ちた 子が、出られない ままに ならない ため（つりの 演出の 間は さわらない）。
     if (player && fx.root && island.visible && island.data?.spots && !fx.cast && Math.hypot(player.position.x - fx.root.position.x, player.position.z - fx.root.position.z) < 60 && blocked(player.position.x, player.position.z)) {

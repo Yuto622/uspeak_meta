@@ -263,7 +263,7 @@ export function createMainWorld({ scene }) {
         if (def.kind === 'eiken_pier') {
           const g = def.ja.replace('の つり場', ''); const ge = def.en.replace(' Pier', '').replace('Grade ', '');
           resident({ ...def, label: { en: `🎣 ${ge}`, ja: `🎣 ${g}` }, labelWidth: 4.8, labelSize: 60, labelAlways: true, labelBg: `#${color.toString(16).padStart(6, '0')}` });
-        } else if (def.kind === 'my_home') resident({ ...def, label: { en: 'Welcome home!', ja: 'おかえり！' } });   // るすばんの 人が むかえる
+        } else if (def.kind === 'my_home') resident({ ...def, vrm: 'my_home', label: { en: 'Welcome home!', ja: 'おかえり！' } });   // るすばんの 人が むかえる
         else resident(def);
       }
       fx = createCastFx({ root, B });

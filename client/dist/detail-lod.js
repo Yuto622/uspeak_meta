@@ -82,6 +82,7 @@ export function createDetailLod({ scene, player, skip = [] }) {
   // かわる ときだけ 部品を 数えなおす（あとから 足された 部品＝ふきだし・きせかえ も ふくめる）。
   function setFar(it, far) {
     if (it.far === far) return; it.far = far;
+    if (it.g.children.length) it.g.userData.lodFar = far;   // 描かない 間は 中の 位置も 計算しない（matrix-skip.js）
     for (const m of meshesOf(it.g)) m.layers.set(far ? HIDE : 0);
   }
   function setShade(it, shade) {

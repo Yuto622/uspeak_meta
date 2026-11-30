@@ -365,6 +365,8 @@ export function createFishworldUI({ send, toast, speak, isOnline, island }) {
   dock.innerHTML = `<button type="button" class="guest-launch fw-dexbtn"><span class="guest-launch-badge">📖</span><span class="guest-launch-name"><strong>${bi('Fish Dex', 'さかな ずかん')}</strong><small>${bi('Your fish · sell', 'つった さかな・うる')}</small></span><b>›</b></button>`;
   document.body.append(dock);
   $('.fw-dexbtn', dock).onclick = () => enter({ id: 'main', zone: state.zone || 1 }, { flat: true, tab: 'dex' });
+  // うきを なげた まま ほかの 島へ（🏠・ちず・先生の いっしょに いどう）：つりを やめる。のこると casting が ずっと 立ち、どの 島でも 歩けなく なった。
+  setInterval(() => { if (busy() && isl() && isl().visible === false) close(); }, 400);
   setInterval(() => { dock.hidden = !(island?.visible && isOnline()) || dialog.open || busy(); }, 400);
 
   onLangChange(() => { if (dialog.open && (state.view === 'zone' || state.view === 'catch')) render(); });

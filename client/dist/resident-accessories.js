@@ -512,5 +512,7 @@ Object.assign(BUILDERS, {
   aquarium: (c) => [...Hd(Q.bucketHat(c, '1f8ab6')), head(Q.fish(c, c.R * 0.15, 'f2b04a', P.at(c, 0.9, 0.85, 0.5), [0, 0.6, 0])), chest(Q.strap(c, '2b2622'))],
   mall: (c) => [head(P.mesh(c, new c.THREE.BoxGeometry(c.R * 1.3, c.R * 0.22, c.R * 0.08), '2b2622', P.at(c, 0, 0.75, 0.8), [-0.6, 0, 0])), ...Hd(Q.earrings(c, 'd4af37', 0.09)), neck(P.scarf(c, 'd9668d', 'b0466f'))],
   boutique: (c) => [head(P.flower(c, c.R * 0.24, 'b0413e', 'f6c945', P.at(c, 0.72, 0.55, 0.6), [0, 0.6, 0], 7)), ...Q.necklace(c, 'fdf6e8').map(neck), ...Hd(Q.earrings(c, 'fdf6e8'))],
-  furniture: (c) => [neck(Q.bow(c, 'b0413e'))],   // シルクハットは VRoid の 中（townsfolk.json の vroidMade）
+  furniture: (c) => [neck(Q.bow(c, 'b0413e'))],
+  carpenter_ken: (c) => [...Hd(Q.helmet(c, 'ffc928', 'f2b01e')), ...[-1, 1].map((sx) => chest(P.mesh(c, new c.THREE.BoxGeometry(c.R * 0.14, c.shoulderX * 1.3, c.R * 0.05), '3f6fa8', c.chest.clone().add(new c.THREE.Vector3(sx * c.shoulderX * 0.42, -c.R * 0.15, c.R * 0.6)))))],   // だいくの ケンさん：きいろの ヘルメット・オーバーオールの ひも
+  my_home: (c) => [...Q.apron(c, 'f6efe2', 'e8a0a0').map(chest)],   // るすばんの 人：エプロン   // シルクハットは VRoid の 中（townsfolk.json の vroidMade）
 });

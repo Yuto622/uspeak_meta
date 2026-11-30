@@ -9,6 +9,13 @@ const cache = new Map();   // id → Promise<THREE.Group>
 let libs = null;
 
 export function vrmLoader() { return load(); }
+/* 軽くした VRM は matcap と rim の マスクの 絵を 抜いて ある。絵が ない まま 白い matcap が 足されると、昼の 光で 体ぜんぶが 白く 光る。 */
+export function calmToon(root) {
+  root.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material || [])) {
+    if (m.matcapFactor && !m.matcapTexture) m.matcapFactor.setRGB(0, 0, 0);
+    if (m.parametricRimColorFactor && !m.rimMultiplyTexture) m.parametricRimColorFactor.setRGB(0, 0, 0);
+  } });
+}
 
 function load() {
   libs ||= Promise.all([import('./vendor/vrm/GLTFLoader.js'), import('./vendor/vrm/three-vrm.module.min.js')])
@@ -28,7 +35,7 @@ export function folkVrm(key, height = 2.7) {
       const vrm = gltf.userData.vrm;
       VRMUtils.removeUnnecessaryVertices?.(gltf.scene);
       VRMUtils.rotateVRM0(vrm);
-      vrm.scene.traverse((o) => { o.frustumCulled = false; });
+      vrm.scene.traverse((o) => { o.frustumCulled = false; }); calmToon(vrm.scene);
       // T の ポーズ から うでを おろす（顔の 絵と 同じ）
       for (const [bone, z] of [['leftUpperArm', -1.2], ['rightUpperArm', 1.2]]) {
         const b = vrm.humanoid.getNormalizedBoneNode(bone);

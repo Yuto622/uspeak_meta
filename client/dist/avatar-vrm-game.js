@@ -11,7 +11,7 @@
 // 歩く うごきは まるい 体の 手足の 角度（userData.limbs）を そのまま VRM の 骨へ うつす＝avatars.js・remote-players.js は かえない。
 // きせかえの 品の 場所（anchors）も VRM の 頭・むね に あわせて うごかし、まるい 体に もどす ときは もとへ。
 import * as THREE from './three.module.js';
-import { vrmLoader } from './avatar-vrm-preview.js';
+import { vrmLoader, calmToon } from './avatar-vrm-preview.js';
 import { addAccessories } from './resident-accessories.js';
 
 const HEIGHT = 2.7;              // まるい 体と 同じ 高さ（すがた えらびと 同じ）
@@ -24,6 +24,17 @@ let frame = 0;
 export function registerFolkBody(group, key) {
   group.userData.folk = { key, lod: { near: null, far: null }, failed: { near: false, far: false }, mode: 'round', idle: 0, hidden: [], anchorHome: null, handHome: null };
   live.add(group);
+}
+
+// 島の 外（きせかえの 店の プレビュー など）で、いますぐ ちかくの VRoid の 体に する。
+export async function showFolkNear(group) {
+  const f = group?.userData?.folk;
+  if (!f) return false;
+  live.delete(group);   // 島の 見はり（近い・遠い）からは はずす
+  if (!f.lod.near) await loadInto(group, 'near');
+  setMode(group, 'near');
+  thaw(group);
+  return true;
 }
 
 function file(lod, key) {
@@ -78,6 +89,7 @@ async function loadInto(group, lod) {
   const vrm = gltf.userData.vrm;
   VRMUtils.rotateVRM0(vrm);
   vrm.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = lod === 'near'; } });
+  calmToon(vrm.scene);
   for (const [bone, z] of [['leftUpperArm', -1.2], ['rightUpperArm', 1.2]]) { const b = vrm.humanoid.getNormalizedBoneNode(bone); if (b) b.rotation.z = z; }
   vrm.update(0);
   let added = [];
@@ -92,6 +104,7 @@ async function loadInto(group, lod) {
   vrm.scene.position.y = -box.min.y;
   wrap.visible = false;
   wrap.updateMatrixWorld(true);
+  freezable(wrap, vrm);
   // きせかえの 品の 場所（体の Group の 中の 位置。VRoid の 頭は まるい 体より 小さい）
   const local = (name) => { const b = vrm.humanoid.getRawBoneNode(name); const v = new THREE.Vector3(); if (b) { b.getWorldPosition(v); wrap.worldToLocal(v); v.multiplyScalar(s); } return v; };
   const head = local('head'), chest = local('upperChest').y ? local('upperChest') : local('chest');
@@ -170,6 +183,35 @@ function pose(L, g) {
   L.vrm.humanoid.update();
 }
 
+// 軽く する（見た目は かわらない）：ポーズが かわらない フレームは ほね（約 250 こ）の 計算を しない。
+// 体が ゆれたり 歩いたり しても、メッシュの 位置は いつもどおり 計算し、こおらせた ときの ほねを
+// メッシュに たいして 固定する（bindMatrixInverse を その ときの ものに とめる）＝体ごと いっしょに うごく。
+function freezable(wrap, vrm) {
+  const bones = [], skinned = [];
+  for (const c of vrm.scene.children) { let hasBone = false; c.traverse((o) => { if (o.isBone) hasBone = true; }); if (hasBone && !c.isMesh) bones.push(c); }
+  vrm.scene.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
+  if (!bones.length) return;
+  const st = { frozen: false };
+  for (const b of bones) {
+    b.updateMatrixWorld = function (force) { if (!st.frozen) THREE.Object3D.prototype.updateMatrixWorld.call(this, force); };
+    // getWorldPosition など（中の ほねから 親を たどる）でも、こおって いる 間は 動かさない＝メッシュと ずれない
+    b.updateWorldMatrix = function (parents, children) { if (!st.frozen) THREE.Object3D.prototype.updateWorldMatrix.call(this, parents, children); };
+  }
+  for (const m of skinned) {
+    m.updateMatrixWorld = function (force) {
+      THREE.Object3D.prototype.updateMatrixWorld.call(this, force);
+      if (!st.frozen) { if (this.bindMode === 'attached') this.bindMatrixInverse.copy(this.matrixWorld).invert(); else this.bindMatrixInverse.copy(this.bindMatrix).invert(); }
+    };
+  }
+  // ほねが こおって いる 間は 骨の 行列（GPU へ 送る テクスチャ）も 同じ＝作りなおさない・送りなおさない
+  const skeletons = new Set(skinned.map((m) => m.skeleton).filter(Boolean));
+  for (const sk of skeletons) { const up = sk.update.bind(sk); let fresh = false; sk.update = () => { if (st.frozen && fresh) return; up(); fresh = st.frozen; }; }
+  wrap.userData.freeze = (on) => { st.frozen = !!on; };
+}
+
+function freeze(L, on) { L?.wrap.userData.freeze?.(on); }
+function thaw(g) { const f = g.userData.folk; freeze(f.lod.near, false); freeze(f.lod.far, false); }
+
 // game.js が 毎フレーム 呼ぶ。scene＝島の シーン、center＝じぶんの 位置、own＝じぶんの 体の Group、light＝え：かるい
 export function tickFolkBodies(dt, { scene, center, own, light }) {
   if (!live.size) return;
@@ -180,6 +222,7 @@ export function tickFolkBodies(dt, { scene, center, own, light }) {
     const r = rootOf(g);
     if (r !== scene) {
       // シーンから 外れた 体（作りなおし・出て いった 子）。すがた えらびの プレビューは べつの シーンなので さわらない
+      thaw(g);
       if (!r.isScene && !g.parent) { g.userData.folk.idle += dt; if (g.userData.folk.idle > 2) { dropLod(g, 'near'); dropLod(g, 'far'); live.delete(g); } }
       continue;
     }
@@ -206,13 +249,17 @@ export function tickFolkBodies(dt, { scene, center, own, light }) {
     const f = g.userData.folk;
     const wantNear = i < nearMax && d < 40;
     const mode = wantNear && f.lod.near ? 'near' : f.lod.far ? 'far' : f.lod.near ? 'near' : 'round';
+    const switched = f.mode !== mode;
     setMode(g, mode);
     // とても 遠い 人の こまかい 体は すてる（メモリ）
     if (!wantNear && f.lod.near && f.lod.far && dist > 60) dropLod(g, 'near');
+    // 見えて いない ほうの 体は いつも こおらせる
+    for (const k of ['near', 'far']) if (f.lod[k] && k !== mode) freeze(f.lod[k], true);
     if (mode === 'round') return;
     const L = f.lod[mode];
-    // 遠くの 人の うごきは 間引く
-    if (mode === 'far' && (dist > 40 || (dist > 20 && (frame + i) % 3))) return;
+    // 遠くの 人の うごきは 間引く（ポーズを かえない フレームは ほねの 計算も しない。手に もの を もつ 体は のぞく）
+    if (mode === 'far' && (dist > 40 || (dist > 20 && (frame + i) % 3))) { freeze(L, !switched && !g.userData.anchors?.hand?.children.length); return; }
+    freeze(L, false);
     pose(L, g);
     if (mode === 'near' && i < springs && L.vrm.springBoneManager) { g.updateMatrixWorld(true); L.vrm.springBoneManager.update(Math.min(dt, 1 / 20)); }
   });
