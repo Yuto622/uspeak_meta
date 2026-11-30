@@ -15,31 +15,31 @@ const SEEN_KEY = 'uspeak-island-story-v1';   // { seen: 見た 章の 数, news:
 
 // 9 章（場所は メインの島の 中の 座標）。en が 主役・ja は 小さく（会話と 同じ）。
 export const STORY = [
-  { n: 1, icon: '⛩️', at: [10.5, 17.2], place: { en: 'Welcome Arch', ja: 'ようこその アーチ' },
+  { n: 1, icon: '⛩️', at: [3.5, -3], place: { en: 'Welcome Arch', ja: 'ようこその アーチ' },
     start: [{ en: 'A big storm broke our island!', ja: 'おおきな あらしで しまが こわれちゃった！' }, { en: "Let's fix it together with English!", ja: 'えいごの ちからで いっしょに なおそう！' }],
     done: { en: 'The welcome arch is back! Welcome home!', ja: 'ようこその アーチが なおった！ おかえり！' } },
-  { n: 2, icon: '🏮', at: [28, 25.2], place: { en: 'Market Lights', ja: 'おみせの とおりの あかり' },
+  { n: 2, icon: '🏮', at: [28, 29.5], place: { en: 'Market Lights', ja: 'おみせの とおりの あかり' },
     start: [{ en: 'The market lights went out.', ja: 'おみせの とおりの あかりが きえちゃった。' }, { en: 'Shop in English and help the stalls!', ja: 'えいごで かいものして おみせを たすけよう！' }],
     done: { en: 'The market is bright again!', ja: 'おみせの とおりが あかるく なった！' } },
-  { n: 3, icon: '🔤', at: [31, -29.4], place: { en: 'Word Street Lamps', ja: 'えいたんご とおりの かんばん' },
+  { n: 3, icon: '🔤', at: [30, -26], place: { en: 'Word Street Lamps', ja: 'えいたんご とおりの かんばん' },
     start: [{ en: 'Word Street lost its signs.', ja: 'えいたんご とおりの かんばんが なくなっちゃった。' }, { en: 'Learn new words to make new signs!', ja: 'ことばを おぼえて かんばんを つくろう！' }],
     done: { en: 'New signs on Word Street!', ja: 'えいたんご とおりに かんばんが ついた！' } },
-  { n: 4, icon: '💎', at: [-7.6, -13.5], place: { en: 'Gate Crystals', ja: 'ゲートの クリスタル' },
+  { n: 4, icon: '💎', at: [-19, -8], place: { en: 'Gate Crystals', ja: 'ゲートの クリスタル' },
     start: [{ en: 'The gates lost their power.', ja: 'ゲートの ちからが なくなっちゃった。' }, { en: 'Visit the islands to charge them!', ja: 'いろんな しまに いって ちからを あつめよう！' }],
     done: { en: 'The gate crystals are glowing!', ja: 'ゲートの クリスタルが ひかった！' } },
   { n: 5, icon: '⛲', at: [71, 16], place: { en: 'Plaza Fountain', ja: 'ひろばの ふんすい' },
     start: [{ en: 'The plaza fountain is dry.', ja: 'ひろばの ふんすいが かれちゃった。' }, { en: 'Talk with friends to bring the water back!', ja: 'みんなと はなして みずを とりもどそう！' }],
     done: { en: 'The fountain is dancing again!', ja: 'ふんすいが また おどりだした！' } },
-  { n: 6, icon: '🌷', at: [-19.5, 15], place: { en: 'Home Gardens', ja: 'いえの まわりの はなばたけ' },
+  { n: 6, icon: '🌷', at: [-14, 21.5], place: { en: 'Home Gardens', ja: 'いえの まわりの はなばたけ' },
     start: [{ en: "Let's plant flowers around our homes.", ja: 'いえの まわりに はなを うえよう。' }, { en: 'Live on the island and help it grow!', ja: 'しまで くらして はなを そだてよう！' }],
     done: { en: 'Flowers everywhere!', ja: 'はなが いっぱい さいた！' } },
-  { n: 7, icon: '🗼', at: [58.5, 27.5], place: { en: 'Lighthouse', ja: 'とうだい' },
+  { n: 7, icon: '🗼', at: [47, 36], place: { en: 'Lighthouse', ja: 'とうだい' },
     start: [{ en: "Ships can't find our island at night.", ja: 'よる ふねが しまを みつけられない。' }, { en: 'Try the Eiken islands to light the lighthouse!', ja: 'えいけんの しまで ちからを ためて とうだいに あかりを！' }],
     done: { en: 'The lighthouse is shining!', ja: 'とうだいが ひかった！' } },
   { n: 8, icon: '🔔', at: [74.5, 4.2], place: { en: 'Island Bell', ja: 'しまの かね' },
     start: [{ en: 'The island bell is quiet.', ja: 'しまの かねが ならない。' }, { en: 'Come back every day and it will ring!', ja: 'まいにち きて くれたら かねが なるよ！' }],
     done: { en: 'Ding dong! The bell rings for you!', ja: 'カーン！ かねが なった！' } },
-  { n: 9, icon: '🎆', at: [82, 16], place: { en: 'Island Festival', ja: 'しまの おまつり' },
+  { n: 9, icon: '🎆', at: [9, -21], big: true, place: { en: 'Island Festival', ja: 'しまの おまつり' },
     start: [{ en: "Let's get ready for the island festival!", ja: 'しまの おまつりの じゅんびを しよう！' }, { en: 'Become an island master!', ja: 'しまの マスターに なろう！' }],
     done: { en: 'Welcome to the U-Speak Festival!', ja: 'ユースピーク まつりの はじまり！' } },
 ];
@@ -82,6 +82,77 @@ function construction(w = 4, h = 3.2) {
   for (const x of [-w / 2 - 0.5, w / 2 + 0.5]) { const c = part(g, new THREE.ConeGeometry(0.24, 0.62, 12), mat(0xe27a2d), x, 0.31, 1.3); c.castShadow = false; box(g, 0.48, 0.05, 0.48, mat(0xe27a2d), x, 0.025, 1.3); }
   const s = signSprite('🚧 こうじちゅう'); s.position.set(0, h + 0.7, 0.6); g.add(s); registerSign(s);
   return g;
+}
+
+// 大きな 工事（2026-11：BLOCKWILD の 入口が ゲートの 列へ うつって あいた 柵の 土地）。
+// タワークレーン（うでが ゆっくり まわる・荷が ゆれる）・2 かいだての 足場・ミキサー車（ドラムが まわる）・ショベル・資材・
+// 回転灯・「なにが できるかな？」の 大かんばん。何が できるかは ひみつ（しょう 9 の おまつり会場）。
+function bigSite() {
+  const g = new THREE.Group();
+  const yellow = mat(0xf2b01e, { roughness: 0.5 }), steel = mat(0x8c8f93, { metalness: 0.5 }), dark = mat(0x2b2b30), plank = mat(0xb98450), concrete = mat(0xb8b4aa), orange = mat(0xe27a2d);
+  box(g, 7, 0.4, 5, concrete, -1, 0.2, 0.5);
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) cyl(g, 0.04, 0.04, 1.4, mat(0x8a4b2a), -3.8 + i * 1.1, 1.1, -1.2 + k * 1.1, 5);
+  const W = 6, H = 5.2, sx = -1, sz = -1.6;
+  for (const x of [-W / 2, 0, W / 2]) for (const z of [-0.6, 0.6]) cyl(g, 0.07, 0.07, H, steel, sx + x, H / 2, sz + z, 6);
+  for (const y of [1.8, 3.6, 5.1]) { box(g, W + 0.3, 0.1, 1.5, plank, sx, y, sz); box(g, W, 0.06, 0.06, yellow, sx, y + 0.55, sz + 0.65); }
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(W, H - 0.4), new THREE.MeshStandardMaterial({ color: 0x3f8f5a, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); net.position.set(sx, H / 2 + 0.2, sz - 0.75); g.add(net);
+  const cx = 4.2, cz = -2.6, mastH = 11;
+  box(g, 1.4, 0.4, 1.4, concrete, cx, 0.2, cz);
+  for (const [a, b] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) cyl(g, 0.06, 0.06, mastH, yellow, cx + a, mastH / 2, cz + b, 6);
+  for (let y = 0.6; y < mastH; y += 1) { box(g, 0.75, 0.05, 0.05, yellow, cx, y, cz - 0.35); box(g, 0.75, 0.05, 0.05, yellow, cx, y, cz + 0.35); const d1 = box(g, 1.0, 0.04, 0.04, yellow, cx, y + 0.5, cz - 0.35); d1.rotation.z = 0.9; }
+  const top = new THREE.Group(); top.position.set(cx, mastH, cz); g.add(top); top.userData.crane = true;
+  box(top, 1.0, 0.9, 1.0, yellow, 0, 0.45, 0);
+  box(top, 0.7, 0.5, 0.05, mat(0x9fd3ff, { roughness: 0.1 }), 0, 0.55, 0.52);
+  box(top, 9, 0.35, 0.5, yellow, -3.4, 1.1, 0);
+  box(top, 3, 0.35, 0.5, yellow, 2.4, 1.1, 0);
+  box(top, 1.2, 1.0, 1.0, mat(0x6a6e74), 3.4, 0.6, 0);
+  box(top, 0.3, 1.8, 0.3, yellow, 0, 2.0, 0);
+  const hook = new THREE.Group(); hook.position.set(-6.5, 1.0, 0); top.add(hook); hook.userData.swing = true;
+  cyl(hook, 0.025, 0.025, 4.2, dark, 0, -2.1, 0, 5);
+  box(hook, 1.4, 0.6, 0.9, mat(0xd9483b), 0, -4.5, 0);
+  for (let i = 0; i < 3; i++) box(hook, 1.5, 0.12, 0.12, plank, 0, -4.1, -0.3 + i * 0.3);
+  const lamp = ball(top, 0.15, glow(0xff3b30, 2), -7.8, 1.35, 0); lamp.userData.blink = 0;
+  const mx = -5.2, mz = 3.2;
+  box(g, 3.2, 0.9, 1.5, mat(0xf4f1ea), mx, 0.85, mz); box(g, 1.1, 1.0, 1.4, mat(0x3f6f8f), mx + 2.0, 1.25, mz);
+  box(g, 0.6, 0.5, 1.3, mat(0x9fd3ff, { roughness: 0.1 }), mx + 2.3, 1.5, mz);
+  for (const wx of [-1, 0.2, 2]) for (const wz of [-0.8, 0.8]) { const w = cyl(g, 0.38, 0.38, 0.3, dark, mx + wx, 0.38, mz + wz, 12); w.rotation.x = Math.PI / 2; }
+  const drum = new THREE.Group(); drum.position.set(mx - 0.3, 1.95, mz); drum.rotation.z = 1.25; g.add(drum);
+  const spin = new THREE.Group(); drum.add(spin); spin.userData.drum = true;
+  cyl(spin, 0.5, 0.85, 2.4, orange, 0, 0, 0, 14);
+  for (let i = 0; i < 4; i++) { const st = box(spin, 0.12, 2.2, 0.06, mat(0xf4f1ea), Math.cos(i * Math.PI / 2) * 0.72, 0, Math.sin(i * Math.PI / 2) * 0.72); st.rotation.y = i * Math.PI / 2; }
+  const ex = 3.2, ez = 3.0;
+  box(g, 2.2, 0.5, 1.6, dark, ex, 0.3, ez); box(g, 1.8, 1.0, 1.4, yellow, ex, 1.05, ez); box(g, 0.8, 0.8, 0.9, mat(0x9fd3ff, { roughness: 0.1 }), ex + 0.4, 1.7, ez);
+  const arm = new THREE.Group(); arm.position.set(ex - 0.8, 1.4, ez); g.add(arm); arm.userData.arm = true;
+  const a1 = box(arm, 2.2, 0.3, 0.3, yellow, -1.0, 0.6, 0); a1.rotation.z = -0.55; const a2 = box(arm, 1.6, 0.25, 0.25, yellow, -2.1, 0.4, 0); a2.rotation.z = 0.9;
+  box(arm, 0.6, 0.5, 0.7, steel, -2.5, -0.3, 0);
+  for (let i = 0; i < 9; i++) box(g, 0.5, 0.25, 0.25, mat(0xb5603a), -5.6 + (i % 3) * 0.52, 0.13 + Math.floor(i / 3) * 0.26, -3.6);
+  for (let i = 0; i < 5; i++) { const p = cyl(g, 0.16, 0.16, 3, steel, -2.5, 0.18 + (i % 2) * 0.28, -4.3 + (i - 2) * 0.33, 10); p.rotation.z = Math.PI / 2; }
+  for (const [x, z] of [[-6.4, -0.6], [-6.4, 1.2], [6.2, 0.6], [6.2, -0.8]]) { part(g, new THREE.ConeGeometry(0.26, 0.7, 12), orange, x, 0.35, z); box(g, 0.5, 0.05, 0.5, orange, x, 0.025, z); }
+  for (const x of [-6.4, 6.2]) { box(g, 0.2, 1.4, 0.2, steel, x, 0.7, 4.6); const l = ball(g, 0.2, glow(0xffa21a, 2), x, 1.55, 4.6); l.userData.blink = x > 0 ? 0.5 : 0; }
+  const bc = document.createElement('canvas'); bc.width = 768; bc.height = 384; const x2 = bc.getContext('2d');
+  if (x2?.fillText) {
+    x2.fillStyle = '#1b3a2f'; x2.fillRect(0, 0, 768, 384); x2.fillStyle = '#f2b01e'; x2.fillRect(0, 0, 768, 70); x2.fillRect(0, 314, 768, 70);
+    x2.fillStyle = '#1b1b1b';
+    for (let i = -2; i < 18; i++) { x2.beginPath(); x2.moveTo(i * 48, 70); x2.lineTo(i * 48 + 24, 70); x2.lineTo(i * 48 + 48, 0); x2.lineTo(i * 48 + 24, 0); x2.fill(); x2.beginPath(); x2.moveTo(i * 48, 384); x2.lineTo(i * 48 + 24, 384); x2.lineTo(i * 48 + 48, 314); x2.lineTo(i * 48 + 24, 314); x2.fill(); }
+    x2.fillStyle = '#fff4d6'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.font = '900 64px sans-serif'; x2.fillText('\u{1F6A7} ひみつの こうじ', 384, 150, 720);
+    x2.fillStyle = '#ffb066'; x2.font = '800 50px sans-serif'; x2.fillText('なにが できるかな？', 384, 240, 720);
+  }
+  const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.8 })); board.position.set(0, 3.0, 5.12); g.add(board);
+  for (const x of [-2.6, 2.6]) box(g, 0.2, 4.4, 0.2, plank, x, 2.2, 5.0);
+  box(g, 6.1, 3.1, 0.08, dark, 0, 3.0, 5.05);
+  return g;
+}
+function animateSite(g, t) {
+  // うごく ものの 一覧は 1 回だけ 作る（まいフレーム 全部を たどらない）
+  const list = g.userData.moving ||= (() => { const a = []; g.traverse((o) => { const u = o.userData; if (u.crane || u.swing || u.drum || u.arm || u.blink !== undefined) a.push(o); }); return a; })();
+  list.forEach((o) => {
+    if (o.userData.crane) o.rotation.y = Math.sin(t * 0.18) * 1.1;
+    if (o.userData.swing) o.rotation.x = Math.sin(t * 1.3) * 0.08;
+    if (o.userData.drum) o.rotation.y = t * 2.2;
+    if (o.userData.arm) o.rotation.z = Math.sin(t * 0.7) * 0.25;
+    if (o.userData.blink !== undefined) o.visible = ((t + o.userData.blink) % 1) < 0.55;
+  });
 }
 
 // ---- 完成した 形（章ごと）----
@@ -195,11 +266,11 @@ export function createIslandStory({ scene, rpg, player, talk = null, toast = () 
     for (const ch of STORY) {
       const root = new THREE.Group(); root.position.set(o.x + ch.at[0], 0, o.z + ch.at[1]);
       if (ch.n === 4) root.rotation.y = 0;
-      const before = construction(ch.n === 2 ? 6 : ch.n === 7 ? 3 : 4, ch.n === 7 ? 5 : 3.2);
+      const before = ch.big ? bigSite() : construction(ch.n === 2 ? 6 : ch.n === 7 ? 3 : 4, ch.n === 7 ? 5 : 3.2);
       const after = new THREE.Group(); BUILT[ch.n](after);
       after.visible = false; before.visible = false;
       root.add(before, after); scene.add(root);
-      sites.set(ch.n, { root, before, after });
+      sites.set(ch.n, { root, before, after, big: !!ch.big });
     }
     built = true;
     paint();
@@ -320,6 +391,7 @@ export function createIslandStory({ scene, rpg, player, talk = null, toast = () 
     const onMain = !!island?.visible;
     for (const s of sites.values()) s.root.visible = onMain;
     if (onMain) animate(t);
+    hintTick(onMain);
     for (let i = bursts.length - 1; i >= 0; i--) {
       const b = bursts[i], st = b.userData.burst; st.age += dt;
       const a = b.geometry.attributes.position;
@@ -335,8 +407,10 @@ export function createIslandStory({ scene, rpg, player, talk = null, toast = () 
   }
   function animate(t) {
     for (const s of sites.values()) {
+      if (s.big && s.before.visible) animateSite(s.before, t);
       if (!s.after.visible) continue;
-      s.after.traverse((o) => {
+      const moving = s.after.userData.moving ||= (() => { const a = []; s.after.traverse((o) => { const u = o.userData; if (u.spin || u.beam || u.bell || u.bob !== undefined || u.water || u.fireworks) a.push(o); }); return a; })();
+      moving.forEach((o) => {
         if (o.userData.spin) o.rotation.y = t * 0.8;
         if (o.userData.beam) { o.parent.rotation.y = t * 0.6; }
         if (o.userData.bell) o.rotation.z = Math.sin(t * 2.2) * 0.12;
@@ -359,6 +433,43 @@ export function createIslandStory({ scene, rpg, player, talk = null, toast = () 
     }
   }
 
+  // ---- 工事中の 場所に 近づくと「なにを すれば いい？」（2026-11） ----
+  // いちばん 近い こうじちゅうの 場所（6m 以内）。いまの 章なら その 章の やること、先の 章なら「まえの しょうを おえてね」。
+  let hint = null, hintN = 0, hintKey = '';
+  function hintTick(onMain) {
+    let near = 0;
+    if (onMain && !cut && free() && player) {
+      let best = Infinity;
+      for (const ch of STORY) {
+        const s = sites.get(ch.n); if (!s?.before.visible) continue;
+        const d = Math.hypot(player.position.x - s.root.position.x, player.position.z - s.root.position.z) - (ch.big ? 10 : 6);
+        if (d > 0) continue;
+        if (d < best) { best = d; near = ch.n; }
+      }
+    }
+    const key = near ? `${near}:${done}:${JSON.stringify(data?.tasks?.map((x) => x.have) || [])}` : '';
+    if (key === hintKey) return;
+    hintKey = key; hintN = near;
+    if (!near) { if (hint) hint.hidden = true; return; }
+    if (!hint) {
+      hint = document.createElement('div'); hint.className = 'story-hint'; hint.setAttribute('translate', 'no'); hint.setAttribute('role', 'status');
+      hint.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-sh]'); if (!b) return;
+        if (b.dataset.sh === 'book') openBook(hintN - 1);
+        if (b.dataset.sh === 'go') onOpenBook?.('walk');
+      });
+      document.body.append(hint);
+    }
+    const ch = STORY[near - 1], now = near === (done ?? 0) + 1;
+    const tasks = now && data?.tasks?.length ? data.tasks : [];
+    hint.innerHTML = `<div class="sh-top"><span class="sh-ic">🚧</span><div><small>CHAPTER ${ch.n} ・ しょう ${ch.n}</small><b>${escapeHtml(ch.place.ja)}</b><i>${escapeHtml(ch.place.en)}</i></div></div>
+      <p class="sh-q">${now ? 'ここを なおすには…' : 'もう すこし あとで はじまるよ'}</p>
+      ${now ? (tasks.length ? `<ul class="sh-tasks">${tasks.map((x) => `<li class="${x.have >= x.need ? 'ok' : ''}"><span>${x.have >= x.need ? '✅' : '⬜'}</span>${escapeHtml(x.ja)}<em>${Math.min(x.have, x.need)}/${x.need}</em></li>`).join('')}</ul>` : `<p class="sh-line">${escapeHtml(ch.start[1].ja)}</p>`)
+        : `<p class="sh-line">${ch.big ? 'なにが できるかは おたのしみ！ ' : ''}しょう ${ch.n - 1} まで おえると、ここの こうじが はじまるよ。</p>`}
+      <div class="sh-row">${now ? '<button type="button" class="sh-go" data-sh="go">▶ つぎの やることへ</button>' : ''}<button type="button" class="sh-book" data-sh="book">📖 ものがたり</button></div>`;
+    hint.hidden = false;
+  }
+
   // ---- 📖 しまの ものがたり ----
   let book = null, page = 0;
   function openBook(at = null) {
@@ -369,39 +480,78 @@ export function createIslandStory({ scene, rpg, player, talk = null, toast = () 
         if (e.target === book) { book.close(); return; }
         const b = e.target.closest('[data-story]'); if (!b) return;
         if (b.dataset.story === 'close') book.close();
-        if (b.dataset.story === 'prev') { page = Math.max(0, page - 1); paintBook(); }
-        if (b.dataset.story === 'next') { page = Math.min(STORY.length - 1, page + 1); paintBook(); }
+        if (b.dataset.story === 'prev') { if (page > 0) { page -= 1; flip = 'flip-prev'; paintBook(); } }
+        if (b.dataset.story === 'next') { if (page < STORY.length - 1) { page += 1; flip = 'flip-next'; paintBook(); } }
         if (b.dataset.story === 'go') { book.close(); onOpenBook?.('walk'); }
-        if (b.dataset.story.startsWith('p')) { page = Number(b.dataset.story.slice(1)); paintBook(); }
+        if (b.dataset.story.startsWith('p') && b.dataset.story !== 'prev') { const to = Number(b.dataset.story.slice(1)); flip = to > page ? 'flip-next' : to < page ? 'flip-prev' : ''; page = to; paintBook(); }
       });
     }
     page = at ?? Math.min(STORY.length - 1, done ?? 0);
     paintBook();
     if (!book.open) book.showModal();
   }
-  function paintBook() {
+  // 本の 絵：完成した 場所の 3D を 1 回だけ 絵に（先の 章は シルエット・いまの 章は 工事の 足場を かさねる）。
+  const shots = {};
+  let shotsAsked = false;
+  function askShots() {
+    if (shotsAsked) return; shotsAsked = true;
+    import('./food-real.js').then(({ renderShots, fitUnit }) => renderShots(STORY.map((c) => `c${c.n}`), (key) => {
+      const g = new THREE.Group(); BUILT[Number(key.slice(1))](g);
+      const out = fitUnit(g); out.traverse = () => {};   // 島の 形と 材質を 共有 して いるので 捨てさせない
+      return out;
+    }, { size: 420, look: 0.42, turn: -0.45 })).then((s) => { if (s) { Object.assign(shots, s); if (book?.open) paintBook(true); } }).catch(() => {});
+  }
+  function paintBook(keep = false) {
+    askShots();
     const ch = STORY[page]; const d = done ?? 0;
     const state = ch.n <= d ? 'done' : ch.n === d + 1 ? 'now' : 'later';
     const c = data?.chapter;
-    const prog = state === 'now' && c ? `<div class="sb-prog"><i style="width:${Math.round(((c.done || 0) / Math.max(1, c.size || 1)) * 100)}%"></i></div><p class="sb-count">${c.done} / ${c.size} ・ <b>🪙 ${c.reward || 0}</b></p>` : '';
-    const tasks = state === 'now' && data?.tasks?.length ? `<ul class="sb-tasks">${data.tasks.map((x) => `<li><span>${x.have >= x.need ? '✅' : '⬜'}</span>${escapeHtml(x.ja)}</li>`).join('')}</ul>` : '';
+    const pct = state === 'done' ? 100 : state === 'now' && c ? Math.round(((c.done || 0) / Math.max(1, c.size || 1)) * 100) : 0;
+    const img = shots[`c${ch.n}`];
+    const pic = img ? `<img src="${img}" alt="" draggable="false">` : `<span class="sb2-emo">${ch.icon}</span>`;
+    const stamp = state === 'done' ? '<span class="sb2-stamp ok">COMPLETE<br><small>かんせい！</small></span>' : state === 'now' ? '<span class="sb2-stamp now">UNDER<br>REPAIR<br><small>こうじちゅう</small></span>' : '<span class="sb2-stamp lock">🔒</span>';
+    const lines = state === 'later' ? '' : (state === 'done' ? [...ch.start, ch.done] : ch.start).map((l, i) => `<p class="sb2-line${i === 0 ? ' first' : ''}"><b>${escapeHtml(l.en)}</b><span>${escapeHtml(l.ja)}</span></p>`).join('');
+    const tasks = state === 'now' && data?.tasks?.length ? `<div class="sb2-todo"><h4>やること <small>TO DO</small></h4><ul>${data.tasks.map((x) => `<li class="${x.have >= x.need ? 'ok' : ''}"><i>${x.have >= x.need ? '✔' : ''}</i><span>${escapeHtml(x.ja)}</span><em>${Math.min(x.have, x.need)}/${x.need}</em></li>`).join('')}</ul></div>` : '';
+    const prog = state === 'later' ? '' : `<div class="sb2-prog"><div class="sb2-bar"><i style="width:${pct}%"></i></div><span>${state === 'done' ? '★ CLEAR' : `${pct}%`}</span>${state === 'now' && c ? `<b class="sb2-reward">🪙 ${c.reward || 0}</b>` : ''}</div>`;
+    const old = book.querySelector('.sb2-spread');
     book.innerHTML = `
-      <header class="sb-head"><div><small>ISLAND STORY</small><h2>📖 しまの ものがたり</h2></div>
-        <span class="sb-stars" aria-label="しまの ほし ${d} / ${STORY.length}">${STORY.map((x) => `<em class="${x.n <= d ? 'on' : ''}">★</em>`).join('')}</span>
-        <button type="button" class="sb-x" data-story="close" aria-label="とじる">✕</button></header>
-      <nav class="sb-tabs">${STORY.map((x, i) => `<button type="button" data-story="p${i}" class="${i === page ? 'on' : ''} ${x.n <= d ? 'done' : x.n === d + 1 ? 'now' : 'later'}" aria-label="しょう ${x.n}">${x.n <= d || x.n === d + 1 ? x.icon : '🔒'}</button>`).join('')}</nav>
-      <section class="sb-page ${state}">
-        <div class="sb-pic"><span>${state === 'later' ? '🔒' : ch.icon}</span><small>${state === 'done' ? '✨ できた！' : state === 'now' ? '🚧 こうじちゅう' : '？？？'}</small></div>
-        <div class="sb-text">
-          <p class="sb-ch">CHAPTER ${ch.n} ・ しょう ${ch.n}</p>
-          <h3>${state === 'later' ? '？？？' : `${escapeHtml(ch.place.ja)}`}<small>${state === 'later' ? '' : escapeHtml(ch.place.en)}</small></h3>
-          ${state === 'later' ? '<p class="sb-lock">まえの しょうを おえると ひらくよ。</p>' : (state === 'done' ? [...ch.start, ch.done] : ch.start).map((l) => `<p class="sb-line"><b>${escapeHtml(l.en)}</b><span>${escapeHtml(l.ja)}</span></p>`).join('')}
-          ${prog}${tasks}
-          ${state === 'now' ? '<button type="button" class="sb-go" data-story="go">▶ つぎの やることへ</button>' : ''}
+      <div class="sb2-book ${state}">
+        <header class="sb2-head">
+          <div class="sb2-title"><small>ISLAND STORY</small><h2>しまの ものがたり</h2></div>
+          <div class="sb2-medals" aria-label="しまの ほし ${d} / ${STORY.length}">${STORY.map((x) => `<em class="${x.n <= d ? 'on' : ''}">★</em>`).join('')}</div>
+          <button type="button" class="sb2-x" data-story="close" aria-label="とじる">✕</button>
+        </header>
+        <div class="sb2-body">
+          <span class="sb2-ribbon" aria-hidden="true"></span>
+          <div class="sb2-spread ${keep ? '' : flip}">
+            ${!keep && flip ? `<div class="sb2-leafturn ${flip}" aria-hidden="true"></div>` : ''}
+            <i class="sb2-corner tl"></i><i class="sb2-corner tr"></i><i class="sb2-corner bl"></i><i class="sb2-corner br"></i>
+            <section class="sb2-leaf sb2-left">
+              <p class="sb2-chap">CHAPTER <b>${ch.n}</b></p>
+              <div class="sb2-frame ${state}"><div class="sb2-photo">${pic}${state === 'done' ? '<span class="sb2-shine"></span>' : ''}</div>${stamp}${state === 'done' ? '<span class="sb2-seal" aria-hidden="true">★</span>' : ''}</div>
+              <p class="sb2-place">${state === 'later' ? '？？？' : escapeHtml(ch.place.en)}</p>
+            </section>
+            <section class="sb2-leaf sb2-right">
+              <p class="sb2-kicker">しょう ${ch.n}</p>
+              <h3>${state === 'later' ? 'まだ ひみつ' : escapeHtml(ch.place.ja)}</h3>
+              <p class="sb2-orn" aria-hidden="true">✦ ❦ ✦</p>
+              ${state === 'later' ? `<p class="sb2-lock">🔒 しょう ${ch.n - 1} まで おえると、この ページが ひらくよ。</p><p class="sb2-tease"><small>ヒント</small>${escapeHtml(ch.start[0].ja)}</p>` : lines}
+              ${prog}${tasks}
+              ${state === 'now' ? '<button type="button" class="sb2-go" data-story="go">▶ つぎの やることへ</button>' : ''}
+              <span class="sb2-folio">${page + 1}</span>
+            </section>
+          </div>
+          <nav class="sb2-tabs" aria-label="しょう">${STORY.map((x, i) => `<button type="button" data-story="p${i}" class="${i === page ? 'on' : ''} ${x.n <= d ? 'done' : x.n === d + 1 ? 'now' : 'later'}" aria-label="しょう ${x.n}"><span>${x.n <= d || x.n === d + 1 ? x.icon : '🔒'}</span></button>`).join('')}</nav>
         </div>
-      </section>
-      <footer class="sb-foot"><button type="button" data-story="prev" ${page === 0 ? 'disabled' : ''}>‹ まえ</button><span>${page + 1} / ${STORY.length}</span><button type="button" data-story="next" ${page === STORY.length - 1 ? 'disabled' : ''}>つぎ ›</button></footer>`;
+        <footer class="sb2-foot">
+          <button type="button" class="sb2-turn prev" data-story="prev" ${page === 0 ? 'disabled' : ''} aria-label="まえの ページ">‹</button>
+          <span class="sb2-dots">${STORY.map((x, i) => `<i class="${i === page ? 'on' : ''}"></i>`).join('')}</span>
+          <button type="button" class="sb2-turn next" data-story="next" ${page === STORY.length - 1 ? 'disabled' : ''} aria-label="つぎの ページ">›</button>
+        </footer>
+      </div>`;
+    void old; flip = '';
   }
+  let flip = '';
   const escapeHtml = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   addEventListener('uspeak:story-open', () => openBook());
 

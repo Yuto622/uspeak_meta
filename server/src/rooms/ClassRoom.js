@@ -125,7 +125,8 @@ import { sanitizeLog as sanitizeWhGifts, grantWord as whGrantWord, grantBonus as
 import { sanitizeRecent, recentForSave, takeRecent, pickRecent, noteAsked, noteResult as noteRecent } from '../game/recent.js';
 import { BAKERY, BAKERY_DOOR, ALL_SHOPS as FOOD_ALL_SHOPS, learnFromPhrase, knows as knowsFood } from '../game/food.js';
 import { stepAt as lessonStepAt } from '../game/lesson-talk.js';
-import { STALLS, SHOPS as FOOD_SHOPS, BAG_MAX as FOOD_BAG_MAX, sanitizeFood, resume as resumeFood, pause as pauseFood, forSave as foodForSave, foodPayload, menuPayload, buy as buyFood, addToBag, eat as eatFood, give as giveFood, visitHome, HEARTS_MAX, FoodError } from '../game/food.js';
+import { STALLS, SHOPS as FOOD_SHOPS, BAG_MAX as FOOD_BAG_MAX, sanitizeFood, resume as resumeFood, pause as pauseFood, forSave as foodForSave, foodPayload, menuPayload, buy as buyFood, addToBag, eat as eatFood, give as giveFood, visitHome, HEARTS_MAX, FoodError, cook as cookFood, recipesPayload } from '../game/food.js';
+import { KITCHEN_TIER } from '../game/town.js';
 import { deviceOf } from '../usage/usage.js';
 import { ask as askLesson, LessonError, MAX_HEARD as LESSON_MAX_HEARD, THANKS as LESSON_THANKS, newRun as newLessonRun, thanksVerdict, sanitizeThanks } from '../game/lesson-talk.js';
 import { grantFirst } from '../game/grants.js';
@@ -404,6 +405,9 @@ export class ClassRoom extends Room {
     this.onMessage('order:answer', (client, msg) => this.onOrderAnswer(client, msg));
     this.onMessage('order:quit', (client) => { const priv = this.priv.get(client.sessionId); if (priv) priv.order = null; });
     this.onMessage('food:eat', (client, msg) => this.onFoodEat(client, msg));
+    // じぶんの いえの キッチン（増築した へや・2026-11）：りょうりの 一覧と、つくる。
+    this.onMessage('food:recipes', (client) => client.send('food:recipes', { recipes: recipesPayload() }));
+    this.onMessage('food:cook', (client, msg) => this.onFoodCook(client, msg));
     this.onMessage('food:give', (client, msg) => this.onFoodGive(client, msg));
     this.onMessage('vtalk:ask', (client, msg) => this.onVillagerAsk(client, msg));
     this.onMessage('vtalk:answer', (client, msg) => this.onVillagerAnswer(client, msg));
@@ -4090,6 +4094,7 @@ export class ClassRoom extends Room {
   // 屋台は メインの島に 3 つ。買うときだけ その屋台の前に 立っているかを見る。たべるのは どこでも。
   atStall(sessionId, shop) {
     if (shop === 'bakery') return this.atBakery(sessionId);
+    if (shop === 'super') return this.atMainShop(sessionId, 'super_shop');   // メインの島の スーパー（の 中＝in:main:supermarket）
     const stall = STALLS.stalls.get(shop);
     return !!stall && this.atPlace(sessionId, STALLS.island, stall);
   }
@@ -4178,7 +4183,7 @@ export class ClassRoom extends Room {
     if (shop === 'food') {
       const stall = typeof msg?.stall === 'string' ? msg.stall : '';
       const s = FOOD_ALL_SHOPS[stall];
-      if (!s || (!STALLS.stalls.has(stall) && stall !== 'bakery')) throw new OrderError('no such shop');
+      if (!s || (!STALLS.stalls.has(stall) && stall !== 'bakery' && stall !== 'super')) throw new OrderError('no such shop');
       if (!this.atStall(sessionId, stall)) throw new OrderError('too far');
       const it = s.items.find((x) => x.id === id);
       if (!it) throw new OrderError('not sold here');
@@ -4402,6 +4407,25 @@ export class ClassRoom extends Room {
       case 'prop': return this.onPropBuy(client, { id: o.id });
       case 'weapon': case 'bike': return this.onEconomy(client, { op: 'buy', id: o.id });
       default: return false;
+    }
+  }
+
+  // キッチンは じぶんの へやの 中・ひろい へや（tier 2）から。ざいりょうを へらして りょうりを かばんへ。コインも XP も うごかない。
+  onFoodCook(client, msg) {
+    const priv = this.priv.get(client.sessionId);
+    if (!priv) return;
+    const now = Date.now();
+    if (now - (priv.cookAt || 0) < 800) { client.send('food:error', { reason: 'too fast' }); return; }
+    priv.cookAt = now;
+    if (!this.inRoom(client.sessionId)) { client.send('food:error', { reason: 'no kitchen' }); return; }
+    if ((priv.room?.tier || 1) < KITCHEN_TIER) { client.send('food:error', { reason: 'no kitchen' }); return; }
+    try {
+      const d = cookFood(priv.food, typeof msg?.id === 'string' ? msg.id : '');
+      this.persist(client.sessionId);
+      client.send('food:cooked', { id: d.id, en: d.en, ja: d.ja, icon: d.icon, ...foodPayload(priv.food) });
+    } catch (err) {
+      if (!(err instanceof FoodError)) throw err;
+      client.send('food:error', { reason: err.message, ...(err.missing ? { missing: err.missing } : {}) });
     }
   }
 

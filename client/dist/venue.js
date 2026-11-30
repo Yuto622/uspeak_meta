@@ -41,6 +41,12 @@ export const VENUES = {
     rooms: [{ x0: -7.9, x1: 7.9, z0: -6.3, z1: 6.0, top: 5.0 }],
     exit: { x: 0, z: 6.0, r: 1.5 }, light: { sky: 0xfff0e0, ground: 0x4a4a5a, hemi: 1.7, sun: 1.0 }, bg: 0x101420, fov: 62,
   },
+  super: {
+    icon: '🛒', en: 'SUPERMARKET', ja: 'スーパー', where: ['SUPERMARKET', 'スーパー'], spotKind: 'super_shop', space: 'in:main:supermarket',
+    load: async () => (await import('./shop-rooms.js')).buildShopRoom('super'),
+    rooms: [{ x0: -7.9, x1: 7.9, z0: -6.3, z1: 6.0, top: 5.0 }],
+    exit: { x: 0, z: 6.0, r: 1.5 }, light: { sky: 0xffffff, ground: 0xc9d2c4, hemi: 2.3, sun: 1.3 }, bg: 0x20302a, fov: 62,
+  },
   furniture: {
     icon: '🛋', en: 'ROYAL HOME', ja: 'ROYAL HOME かぐの おみせ', where: ['ROYAL HOME', 'かぐの おみせ'], space: 'in:main:furniture',
     load: async () => (await import('./shop-rooms.js')).buildShopRoom('furniture'),

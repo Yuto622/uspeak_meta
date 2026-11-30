@@ -415,6 +415,8 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
     if (['mall', 'aquarium', 'boutique', 'furniture'].includes(spot.kind)) { shops[spot.kind]?.enter(); return true; }
     // ふくや：お店の 中に 入る（2026-11・どうぶつの森の ように マネキンを 見て 買う。店員の Mimi は 中の カウンター）。
     if (spot.kind === 'wear_shop' && shops.clothes) { shops.clothes.enter(); return true; }
+    // スーパー：中に 入って たなの ざいりょうを 見て 買う（shop-rooms.js の super）。
+    if (spot.kind === 'super_shop' && shops.super) { shops.super.enter(); return true; }
     if (spot.kind === 'level_sign') {
       const next = toggleEasyLevel();
       toast(tr('レベルを {lv} に かえたよ', { lv: LEVEL_LABEL[next][0] }));
@@ -453,6 +455,7 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
     fish_buy: (sp) => clerkLabel(sp, tr('🐟 さかなを うる')),
     food_shop: (sp) => clerkLabel(sp, tr('🛒 たべものを かう')),
     wear_shop: (sp) => clerkLabel(sp, tr('👕 ふくを 見る')),
+    super_shop: () => (isJa() ? '🛒 スーパーに はいる' : '🛒 Go into the supermarket'),
     block_shop: (sp) => clerkLabel(sp, tr('🧱 ブロックを 見る')),
     land_shop: (sp) => clerkLabel(sp, tr('🏠 いえを 見る')),
     land_ferry: () => tr('⛵ じぶんの しまへ いく'),

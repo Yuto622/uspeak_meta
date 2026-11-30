@@ -366,7 +366,10 @@ export function createVoice({ send, toast, roomLabel = () => '', onGoToHall = nu
 
   function render() {
     renderRailButton();
-    panel.hidden = !openHere();
+    // 2026-11：お店・家の 中では 左の パネルを 出しっぱなしに しない（じゃま）。📹 で 通話に 入った ときと、だれかが はなしかけて きた ときだけ。
+    // みんなで はなす しま（大広間）は いままでどおり いつも 出す。
+    const quiet = !isTalkSpace(state.space) && !state.joined && !state.log.some((l) => !l.mine);
+    panel.hidden = !openHere() || quiet;
     if (panel.hidden) { if (state.full) setFull(false); return; }
     $('#voice-room', panel).textContent = `🎧 ${roomLabel(state.space) || 'この部屋'}`;
     const people = [...state.peers.values()];

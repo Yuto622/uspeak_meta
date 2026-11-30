@@ -5,6 +5,8 @@
 //   部屋に つながって いない ときは ボタンを 出さない。
 // - 正しいか どうかは この 画面は 知らない：`onPick(i)` / `onSaid(text)` が { correct, close?, pick? } を 返す。
 // 中身は 学習の ことば（訳さない）なので 入れ物は translate="no"。ボタンの 名前は .en / .ja を CSS が えらぶ。
+import { quizPic, hasQuizPic } from './quiz-pics.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const bi = (en, ja) => `<b class="en">${en}</b><i class="ja">${ja}</i>`;
 export const REVEAL_AFTER = 2;   // この 回数 まちがえたら 日本語を 出す
@@ -25,7 +27,7 @@ export function mountTalk(root, item, { speak, onPick, onSaid, onDone, micAllowe
   const sayText = pic ? String(item.say).slice(0, picM.index).trim() : item.say;
   root.innerHTML = `<div class="tc" translate="no" data-revealed="0">
     <div class="tc-head"><span class="npc-tag">${esc(item.tag || '')}</span><h2>${esc(item.who || '')}</h2></div>
-    <div class="tc-prompt">${pic ? `<div class="tc-pic" aria-hidden="true">${esc(pic)}</div>` : ''}<div class="tc-line"><strong class="tc-say">${esc(sayText)}</strong>
+    <div class="tc-prompt">${pic ? `<div class="tc-pic" aria-hidden="true"><span>${esc(pic)}</span></div>` : ''}<div class="tc-line"><strong class="tc-say">${pic ? `${esc(sayText)}` : `${esc(item.say)}`}</strong>
       <button type="button" class="tc-sp tc-sp-say" aria-label="Listen">🔊</button></div>
       <p class="tc-ja tc-say-ja">${esc(item.ja)}</p></div>
     <div class="tc-tools">
@@ -37,6 +39,11 @@ export function mountTalk(root, item, { speak, onPick, onSaid, onDone, micAllowe
     <p class="tc-feedback" role="status"></p>
     <div class="tc-next"></div>
   </div>`;
+  // 3D の 本物の 絵が ある 品は それに かえる（quiz-pics.js）。描けるまでは 大きな 絵文字。
+  if (pic) {
+    const box = root.querySelector('.tc-pic');
+    if (box && hasQuizPic(pic)) { box.classList.add('loading'); quizPic(pic).then((url) => { if (!box.isConnected) return; box.classList.remove('loading'); if (url) { box.innerHTML = `<img src="${url}" alt="">`; box.classList.add('real'); } }); }
+  }
   const $ = (s) => root.querySelector(s);
   const box = $('.tc');
   const feedback = $('.tc-feedback');
@@ -167,7 +174,7 @@ export function paintGift(root, gift, { speak } = {}) {
     box.querySelector('.tc-gift-icon').hidden = true;
   };
   try {
-    if (gift.kind === 'food') import('./food-real.js').then((m) => m.foodShots()).then((s) => put(s?.[gift.id])).catch(() => {});
+    if (gift.kind === 'food') import('./food-real.js').then((m) => m.foodShots([gift.id])).then((s) => put(s?.[gift.id])).catch(() => {});
     else if (gift.kind === 'furniture' && gift.item) import('./furniture-real.js').then((m) => m.furnitureShot(gift.item)).then(put).catch(() => {});
   } catch { /* 絵文字の まま */ }
 }

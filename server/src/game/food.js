@@ -1,3 +1,4 @@
+import { SUPER_ITEMS } from '../../../client/dist/super-data.js';
 // おなか（空腹ゲージ）と メインの島の 3 つの屋台 — マインクラフトの おなかと同じ考え。
 //
 // ・おなかは 0〜20 点（画面は 🍗 10 こ。1 こ＝2 点）。**クラスに つながっている間だけ** 減る（RATE_MS ごとに 1 点）。
@@ -45,11 +46,42 @@ export const BAKERY = { en: 'Sunny Bakery', ja: 'サニー ベーカリー', ico
   { id: 'bread', icon: '🍞', en: 'bread', ja: 'しょくパン', price: 6, fill: 3, unit: 'loaf' },
   { id: 'cake', icon: '🍰', en: 'cake', ja: 'ケーキ', price: 18, fill: 9 },
 ] };
-// 屋台と パンやを あわせた お店の 表（買う・メニュー）。屋台の 場所の 検査（loadStalls）は SHOPS だけ。
-export const ALL_SHOPS = { ...SHOPS, bakery: BAKERY };
+// メインの島の スーパー（2026-11）：りょうりの ざいりょう。屋台とは べつ（すきな たべもの・屋台の 場所の 検査は かえない）。
+// 場所は main_island.json の kind 'super_shop'（id 'supermarket'）と その 中（venue.js の space `in:main:supermarket`）。
+export const SUPER = { en: 'Supermarket', ja: 'スーパー', icon: '🛒', items: SUPER_ITEMS.map((it) => ({ ...it })) };
+// じぶんの いえの キッチン（増築した へや）で つくる りょうり。売って いない（つくる だけ）。住民に あげると ふつうの 2 ばい なかよし。
+export const DISHES = [
+  { id: 'sandwich', icon: '🥪', en: 'sandwich', ja: 'サンドイッチ', fill: 8, needs: ['bread', 'egg', 'lettuce'] },
+  { id: 'pancake', icon: '🥞', en: 'pancakes', ja: 'パンケーキ', fill: 8, needs: ['flour', 'egg', 'milk'] },
+  { id: 'pizza', icon: '🍕', en: 'pizza', ja: 'ピザ', fill: 10, needs: ['flour', 'tomato', 'cheese'] },
+  { id: 'curry', icon: '🍛', en: 'curry and rice', ja: 'カレーライス', fill: 12, needs: ['rice', 'carrot', 'potato'] },
+  { id: 'salad', icon: '🥗', en: 'salad', ja: 'サラダ', fill: 6, needs: ['lettuce', 'tomato', 'carrot'] },
+  { id: 'omelet', icon: '🍳', en: 'omelet', ja: 'オムレツ', fill: 7, needs: ['egg', 'milk', 'cheese'] },
+];
+export const DISH_GIFT_POINTS = 2;   // てりょうりの なかよし（ふつうは 1）
+// 屋台と パンやと スーパーを あわせた お店の 表（買う・メニュー）。屋台の 場所の 検査（loadStalls）は SHOPS だけ。
+export const ALL_SHOPS = { ...SHOPS, bakery: BAKERY, super: SUPER };
 // 屋台の 品（前からの 順）→ パンやだけの 品。ケーキは 屋台の まま（shop: 'sweets'）。
 const STALL_ITEMS = Object.entries(SHOPS).flatMap(([shop, s]) => s.items.map((it) => [it.id, { ...it, shop }]));
 export const ITEMS = new Map([...STALL_ITEMS, ...BAKERY.items.filter((it) => !STALL_ITEMS.some(([id]) => id === it.id)).map((it) => [it.id, { ...it, shop: 'bakery' }])]);
+for (const it of SUPER.items) if (!ITEMS.has(it.id)) ITEMS.set(it.id, { ...it, shop: 'super' });
+for (const d of DISHES) ITEMS.set(d.id, { id: d.id, icon: d.icon, en: d.en, ja: d.ja, fill: d.fill, shop: 'kitchen', dish: true });
+export const RECIPES = new Map(DISHES.map((d) => [d.id, d]));
+
+// キッチンで つくる：ざいりょうを 1 こずつ つかって りょうりを 1 こ。
+export function cook(f, dishId) {
+  const d = RECIPES.get(String(dishId || ''));
+  if (!d) throw new FoodError('no such recipe');
+  const missing = d.needs.filter((id) => !(f.bag[id] > 0));
+  if (missing.length) { const e = new FoodError('missing'); e.missing = missing; throw e; }
+  if ((f.bag[d.id] || 0) >= BAG_MAX) throw new FoodError('bag full');
+  for (const id of d.needs) { f.bag[id] -= 1; if (f.bag[id] <= 0) delete f.bag[id]; }
+  f.bag[d.id] = (f.bag[d.id] || 0) + 1;
+  return d;
+}
+export function recipesPayload() {
+  return DISHES.map((d) => ({ id: d.id, icon: d.icon, en: d.en, ja: d.ja, fill: d.fill, needs: d.needs.map((id) => { const it = ITEMS.get(id); return { id, icon: it.icon, en: it.en, ja: it.ja }; }) }));
+}
 // パンやの 場所：U-Speak島（willow）の Sunny Bakery の 戸口（client/dist/buildings.js の bakery と 同じ）と その 中（in:bakery）。
 export const BAKERY_DOOR = { island: 'willow', x: -12, z: -0.85, reach: 4, inside: 'in:bakery' };
 
@@ -197,7 +229,7 @@ export function give(f, island, spot, id, now = Date.now()) {
   if (!f.friends[key] && Object.keys(f.friends).length >= FRIENDS_MAX) throw new FoodError('too many friends');
   const favourite = favouriteOf(key) === id;
   const before = cur.p;
-  cur.p = Math.min(FRIEND_CAP, cur.p + (favourite ? FAVOURITE_POINTS : 1));
+  cur.p = Math.min(FRIEND_CAP, cur.p + (favourite ? FAVOURITE_POINTS : it.dish ? DISH_GIFT_POINTS : 1));   // てりょうりは 2
   cur.n += 1;
   if (favourite) cur.f = 1;
   f.friends[key] = cur;

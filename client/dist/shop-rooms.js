@@ -13,6 +13,8 @@ import { itemModel } from './wardrobe-models.js';
 import { fullFurniture } from './furniture-data.js';
 import { furnitureModel } from './furniture-real.js';
 import { buildFolkAvatar } from './avatar-folk.js';
+import { realFood } from './food-real.js';
+import { SUPER_ITEMS } from './super-data.js';
 import { showFolkNear } from './avatar-vrm-game.js';
 
 // へやの 大きさ（venue.js の rooms・exit と そろえる）。前の かべが z = FRONT、戸口は x = 0。
@@ -30,6 +32,10 @@ const THEMES = {
   boutique: {
     floor: ['#f3f0ea', '#24242c', null], wainscot: 0x1f2b4a, trim: 0xd6b25e, wall: ['#2a3a62', '#24345a'], wallDot: '#d6b25e',
     rug: ['#7a1f2e', '#d6b25e', '#4a1420'], table: 0x1d1d24, tableTop: 0xf3f0ea, stand: 0x101016, metal: 0xd6b25e, clerk: 'f-boutique', clerkName: 'Madame Rose',
+  },
+  super: {
+    floor: ['#f4f2ec', '#dcd8cc', null], wainscot: 0x3fa66b, trim: 0xffffff, wall: ['#f7f6ef', '#eef3ea'], wallDot: '#bfe2c8',
+    rug: ['#3fa66b', '#f7f6ef', '#2f8a56'], table: 0xd9a86a, tableTop: 0xf4efe2, stand: 0x8a6a45, metal: 0xb8bcc2, clerk: 'f-tom', clerkName: 'Tom',
   },
   furniture: {
     floor: ['#a94a3a', '#c9654e', '#f0c27a'], wainscot: 0x8a5a34, trim: 0xd9a86a, wall: ['#c98b55', '#b97a46'], wallDot: '#8a5a34',
@@ -53,6 +59,10 @@ function floorTex(theme) {
     for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? b : a; g.fillRect(x * 128, y * 128, 128, 128); }
     const r = rnd(7); g.globalAlpha = 0.18; g.strokeStyle = '#9a9aa6';
     for (let i = 0; i < 14; i++) { g.beginPath(); let px = r() * w, py = r() * h; g.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (r() - 0.5) * 60; py += r() * 40; g.lineTo(px, py); } g.stroke(); }
+  }, [8, 6.5]);
+  if (theme === 'super') return tex(256, 256, (g, w, h) => { // しろい タイル
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? b : a; g.fillRect(x * 64, y * 64, 64, 64); }
+    g.strokeStyle = '#c9c5b8'; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); }
   }, [8, 6.5]);
   if (theme === 'furniture') return tex(256, 256, (g, w, h) => { // 花もようの じゅうたん（どうぶつの森の かぐやの ゆか）
     g.fillStyle = a; g.fillRect(0, 0, w, h);
@@ -203,7 +213,47 @@ export async function buildShopRoom(theme = 'clothes') {
   const tags = [];
   const tagAt = (label, price, x, y, z) => { const s = tagSprite(label, `◈ ${price}`); s.position.set(x, y, z); group.add(s); tags.push(s); return s; };
 
-  if (theme === 'furniture') {
+  if (theme === 'super') {
+    // スーパー：まえに やさいの 木箱、まんなかに たな、おくに れいぞうこ。品は 本物の 3D（food-real.js）を いくつか ならべる。
+    const items = SUPER_ITEMS;
+    const pile = (id, x, y, z, n, size, spread) => {
+      for (let k = 0; k < n; k++) {
+        const m = realFood(id); if (!m) return;
+        m.scale.setScalar(size); m.position.set(x + ((k % 3) - 1) * spread, y + Math.floor(k / 3) * size * 0.35, z + (Math.floor(k / 3) % 2 ? 0.12 : -0.08));
+        m.rotation.y = k * 1.3; group.add(m);
+      }
+    };
+    const crate = (x, z) => { box(1.5, 0.7, 1.0, mat(0xb98450), x, 0.35, z); box(1.6, 0.06, 1.1, mat(0x8a6a45), x, 0.71, z); block(x, z, 0.85, 0.6); };
+    const shelf = (x, z, w = 3.2) => {
+      for (const sx of [-w / 2, w / 2]) box(0.08, 2.0, 0.7, mat(0xdcdfe3), x + sx, 1.0, z);
+      for (const y of [0.25, 0.95, 1.65]) box(w, 0.06, 0.7, mat(0xe8eaed), x, y, z);
+      box(w, 2.0, 0.04, mat(0xf4f4f2), x, 1.0, z - 0.33);
+      block(x, z, w / 2 + 0.05, 0.42);
+    };
+    const fridge = (x, z, w = 3.4) => {
+      box(w, 2.2, 0.9, mat(0xeef3f6), x, 1.1, z);
+      for (const y of [0.55, 1.15, 1.75]) box(w - 0.2, 0.05, 0.75, mat(0xd6dde3), x, y, z + 0.05);
+      const glass = box(w - 0.1, 2.0, 0.04, new THREE.MeshPhysicalMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false }), x, 1.1, z + 0.46); glass.renderOrder = 2;
+      box(w, 0.25, 0.92, mat(0x3fa66b), x, 2.3, z);
+      block(x, z, w / 2, 0.55);
+    };
+    const spot = { egg: [-5.6, 'fridge'], milk: [-4.4, 'fridge'], cheese: [-3.2, 'fridge'], bread: [-1.6, 'shelf'], flour: [-0.4, 'shelf'], rice: [0.8, 'shelf'], tomato: [-3.2, 'crate'], lettuce: [-1.2, 'crate'], carrot: [1.2, 'crate'], potato: [3.2, 'crate'] };
+    fridge(-4.4, -5.6); shelf(-0.4, -2.6, 3.8);
+    for (const x of [-3.2, -1.2, 1.2, 3.2]) crate(x, 1.8);
+    for (const it of items) {
+      const [x, where] = spot[it.id] || [0, 'shelf'];
+      let y, z, size, n, tz;
+      if (where === 'fridge') { y = 1.2; z = -5.45; size = 0.42; n = 3; tz = -4.55; }
+      else if (where === 'shelf') { y = 1.0; z = -2.55; size = 0.5; n = 3; tz = -1.7; }
+      else { y = 0.74; z = 1.8; size = 0.38; n = 6; tz = 2.7; }
+      pile(it.id, x, y, z, n, size, where === 'crate' ? 0.4 : 0.32);
+      tagAt(it.ja, it.price, x, where === 'crate' ? 1.55 : where === 'fridge' ? 2.0 : 2.25, where === 'crate' ? z + 0.55 : z + 0.5).scale.set(0.78, 0.29, 1);
+      displays.push({ x, z: tz, kind: 'food', stall: 'super', id: it.id, ja: it.ja, en: it.en, price: it.price, icon: it.icon });
+    }
+    // かいものかごの つみかさね（いりぐちの よこ）
+    for (let k = 0; k < 4; k++) { box(0.6, 0.3, 0.42, mat(0x3fa66b), -3.4, 0.15 + k * 0.26, R.front - 1.0); }
+    block(-3.4, R.front - 1.0, 0.35, 0.3);
+  } else if (theme === 'furniture') {
     // 本物の かぐ 12 こ（日がわり・たなごとに 1 つずつ から）
     let all = [];
     try { const raw = await (await fetch('./town.json')).json(); all = fullFurniture(raw.furniture || []).filter((f) => f.price > 0 && (f.w || 1) <= 2 && (f.d || 1) <= 2); } catch { all = []; }

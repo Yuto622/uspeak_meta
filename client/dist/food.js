@@ -109,10 +109,13 @@ export function createFoodUI({ send, toast, speak, isOnline, onCoins = () => {},
 
   // たべものの 絵：リアルな 3D モデルを 1 回だけ 絵に して（food-real.js）、絵文字と 入れかえる。作れない 端末は 絵文字の まま。
   let pics = null;
+  let busyPics = false;
   function realPictures() {
     const todo = dialog.querySelectorAll('.fd-emoji[data-food]:not(.real)'); if (!todo.length) return;
-    if (!pics) { foodShots().then((s) => { pics = s || {}; realPictures(); }); return; }
-    for (const el of todo) { const src = pics[el.dataset.food]; if (!src) continue; el.classList.add('real'); el.innerHTML = `<img src="${src}" alt="" draggable="false">`; }
+    // 画面に ある 品だけ 描く（2026-11：24 しゅるいを ぜんぶ 描かない）
+    const ids = [...todo].map((el) => el.dataset.food);
+    if (!pics || ids.some((id) => !(id in pics))) { if (busyPics) return; busyPics = true; foodShots(ids).then((s) => { pics = s || {}; busyPics = false; realPictures(); }); return; }
+    for (const el of todo) { const src = pics[el.dataset.food]; if (!src) { el.classList.add('real'); continue; } el.classList.add('real'); el.innerHTML = `<img src="${src}" alt="" draggable="false">`; }
   }
   new MutationObserver(realPictures).observe(dialog, { childList: true, subtree: true });
 

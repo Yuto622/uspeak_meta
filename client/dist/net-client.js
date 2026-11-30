@@ -50,6 +50,7 @@ import { createFoodUI } from './food.js';
 import { configureShopOrder, onOrderAsk, onOrderRetry, onOrderDone, onOrderError, askOrder } from './shop-order.js';
 import { createBagUI } from './bag.js';
 import { createFoodGive } from './food-give.js';
+import { createCook } from './cook.js';
 import { createNpcSocial } from './npc-social.js';
 import { createMainIsland } from './main-island.js';
 import { createShopClerk } from './shop-clerk.js';
@@ -542,6 +543,11 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     onBuy: (item) => {
       if (state.mode !== 'online') { toast(tr('オンラインで あそべます。')); return; }
       sendMove();
+      if (item.kind === 'food') {   // スーパーの ざいりょう（いつもの たべものの 英語の 注文）
+        const p = askOrder({ shop: 'food', id: item.id, qty: 1, stall: item.stall || 'super', icon: item.icon || '🛒' });
+        if (!p) plainSend('food:buy', { shop: item.stall || 'super', id: item.id, qty: 1 });
+        return;
+      }
       const p = askOrder({ shop: item.kind === 'prop' ? 'prop' : 'wear', id: item.id, icon: item.icon || '🛍' });
       if (!p) plainSend(item.kind === 'prop' ? 'prop:buy' : 'wear:buy', { id: item.id });
     },
@@ -552,10 +558,12 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
       if (clerk) clerk.start(spot, () => main?.openShop?.(spot)); else main?.openShop?.(spot);
     },
   };
-  for (const id of ['mall', 'aquarium', 'boutique', 'furniture', 'clothes']) {
-    const extra = id === 'aquarium' ? aquarium : id === 'clothes' ? shopRoom : (id === 'boutique' || id === 'furniture') ? { onBuy: shopRoom.onBuy } : {};
+  for (const id of ['mall', 'aquarium', 'boutique', 'furniture', 'clothes', 'super']) {
+    const extra = id === 'aquarium' ? aquarium : id === 'clothes' ? shopRoom : (id === 'boutique' || id === 'furniture' || id === 'super') ? { onBuy: shopRoom.onBuy } : {};
     venues[id] = createVenue(id, { player, camera, toast, rpg, ...extra }); try { rpg.attachVenue?.(venues[id]); } catch { /* 古い rpg.js */ }
   }
+  // キッチンで りょうり（2026-11）。じぶんの へやの キッチンから uspeak:cook-open で ひらく。
+  const cook = createCook({ food, send: plainSend, toast, speak, isOnline: () => state.mode === 'online' });
   const foodGive = createFoodGive({
     player, food, send: plainSend, toast, speak, isOnline: () => state.mode === 'online', onChange: () => bag?.refresh(),
     onTalk: (at) => (clerk?.isTalk(at) ? (sendMove(), main?.walkIn?.(at.spot)) : social.talkTo(at)), onGaveTalk: (m, target) => social.onGave(m, target),
@@ -1045,7 +1053,9 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     r.onMessage('food:menu', (m) => food.onMenu(m));
     r.onMessage('food:bought', (m) => food.onBought(m));
     r.onMessage('food:ate', (m) => food.onAte(m));
-    r.onMessage('food:error', (m) => food.onError(m));
+    r.onMessage('food:error', (m) => (cook.busy ? cook.onError(m) : food.onError(m)));
+    r.onMessage('food:recipes', (m) => cook.onRecipes(m));
+    r.onMessage('food:cooked', (m) => cook.onCooked(m));
     r.onMessage('food:learned', (m) => food.onLearned(m));
     r.onMessage('order:ask', (m) => onOrderAsk(m));
     r.onMessage('order:retry', (m) => onOrderRetry(m));

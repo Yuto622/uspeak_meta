@@ -2386,3 +2386,15 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 - 📖 しまの ものがたり（タスクカードの ボタン・`uspeak:story-open`）：1 しょう 1 ページ。朝の しまニュース：その 日 はじめて・タスクが とどいて 8 びょう・画面が 3.5 びょう あいて いる とき。
 - しらべもの：`uspeak.net.story.preview(n)`（保存は かえない）。期限・カウントダウンは つけない。
 - 問題の 文の おわりの 絵文字（What's this? 🧢）は talk-choice.js が 大きな 絵の カードに する（`.tc-pic`）。
+
+## 2026-11 の おわり その 4（キッチン・スーパー・物語の本・ひこうきの 雑談・海・家の 三人称）
+- **スーパー**（`main_island.json` の `supermarket`・中は `shop-rooms.js` の super・品は `super-data.js`＝部屋の `food.js` の SUPER と 同じ）。
+- **キッチン**：へやが tier 2 から。場所は サーバーの `kitchenCells(tier, furniture)`＝おくの かべに そって 左から さがした はじめの あいた 4 マス（**前から ある かぐは けさない**）。形は `kitchen-model.js`、そばで「🍳 りょうりを する」→ `cook.js`（レシピ → 英語の 指示で ざいりょうを なべへ → `food:cook`）。りょうりを 住民に あげると ♥ 2 ばい（`DISH_GIFT_POINTS`）。
+- **たべものの 絵**は `foodShots(ids)`（いる 品だけ 描いて おぼえる・24 しゅるいを ぜんぶ 描かない）。問題の 絵文字は `quiz-pics.js` で 3D の 絵に。
+- **しまの ものがたり**：工事中の 場所は 道から はずした（`island-story.js` の STORY の `at`）。しょう 9 は 前の BLOCKWILD の 柵の 土地で 大きな 工事（`bigSite()`・クレーン など）。BLOCKWILD の 入口は ゲートの 列（-12, -40.5）。近づくと「なにを すれば いい？」の カード（`.story-hint`）。本は 革の 表紙の 見開き（`.sb2-*`・3D の 写真・スタンプ・しおり・めくれる 紙）。本の `<header>` は `position: static !important`（style.css の header）。
+- **ひこうきの となりの せき**（`flight-chat.js`）：ワープ中 VRoid の 顔の 住民と 英語で 雑談（えらぶ だけ・判定なし）。`rpg.js` の fly が `uspeak:flight` を 出す。ひこうは 24 秒。
+- **VRoid の 体**：メインの島 いがいの 住民・島の あんない役・まるい 体の アバター（きぐるみ・すがたや）も `vroidKeyFor(seed)`（`avatar-vrm-game.js` の VROID_POOL）で 近くは VRoid。
+- **海の 上を 歩けた**：`island-kit.js` の `blocked` は 陸の 形（ground と 同じ だ円・入り江）＋ 歩ける 板（船着き場・`decks`・島どうしの 橋）だけ 歩ける。さんばしを 足したら `decks` に 入れる。
+- **家の 中は 三人称**（どうぶつの森の 形）：手前の かべと 天井の 明かりを かくして 斜め上から。かぐは 目の前の マスに おく（`aimed`）。V で じぶんの め。
+- お店・家の 中の 左の 会話パネルは 通話に 入った とき・話しかけられた ときだけ（`voice.js`）。
+- **動かない 部品を まとめて 描く**（`static-batch.js`）：U-Speak島と テーマパークの 同じ 形・同じ 材質の 部品を InstancedMesh に（見た目は 同じ）。うごかす 部品は skip に。

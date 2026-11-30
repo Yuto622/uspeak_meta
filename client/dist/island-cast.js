@@ -7,6 +7,7 @@
 //   4. 役わりは 道具 1 つで … つりざお・レンチ・本。文字を 読めなくても 何の 島か わかる。
 //   5. 目は 大きく、ひかりを 2 つ … 目が 合う 感じ。口は 小さく 上向き（いつも きげんが いい）。
 // 形は 球・カプセル・円柱・円すい・箱・輪だけ（three だけ・モデルの ファイルなし）。1 人 40〜60 部品。
+import { registerFolkBody, vroidKeyFor } from './avatar-vrm-game.js';
 import * as THREE from './three.module.js';
 
 const G = {
@@ -227,7 +228,7 @@ export function buildCastMember(id, opts = {}) {
   const c = CAST.find((m) => m.id === id); if (!c) return null;
   const group = new THREE.Group();
   const add = maker(group);
-  body(add, c, group);
+  group.userData.limbs = body(add, c, group);
   c.build(add, c, opts);
   group.userData.cast = c;
   return group;
@@ -241,6 +242,8 @@ export function placeHost(parent, islandId, x, z, { scale = 1.12, face = 0 } = {
   const group = buildCastMember(castIdOf(islandId)); if (!group) return null;
   group.position.set(x, 0, z); group.scale.setScalar(scale); group.rotation.y = face;
   parent.add(group);
+  // 島の あんない役も 近くでは VRoid の 体（ゆぴちゃんの ような 人で ない 子は 島に 立たないので みんな 人）。
+  if (castIdOf(islandId) !== 'yupi') registerFolkBody(group, vroidKeyFor(`host:${castIdOf(islandId)}`));
   let seen = 0;
   return {
     group, cast: group.userData.cast, x, z,
@@ -249,8 +252,9 @@ export function placeHost(parent, islandId, x, z, { scale = 1.12, face = 0 } = {
       const d = Math.hypot(px - x, pz - z), near = d < 9;
       seen += ((near ? 1 : 0) - seen) * 0.08;
       if (d < 16) { const want = Math.atan2(px - x, pz - z); let diff = want - group.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); group.rotation.y += diff * 0.12; }
-      group.position.y = Math.abs(Math.sin(t * (2.2 + seen * 3.2) + x)) * (0.05 + seen * 0.16);
-      group.rotation.z = Math.sin(t * 1.7 + z) * 0.03;
+      const round = !group.userData.folk || group.userData.folk.mode === 'round';   // VRoid の 体は はねない（人が とびはねて 見える）
+      group.position.y = round ? Math.abs(Math.sin(t * (2.2 + seen * 3.2) + x)) * (0.05 + seen * 0.16) : 0;
+      group.rotation.z = round ? Math.sin(t * 1.7 + z) * 0.03 : 0;
       return d;
     },
   };

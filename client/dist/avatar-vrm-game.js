@@ -21,6 +21,14 @@ const DIR = { near: 'faces/vrm-game', far: 'faces/vrm-far' };
 let loading = false;
 let frame = 0;
 
+// メインの島 いがいの 島の 人（つり島・おつかい島…の 住民と 島の あんない役）も VRoid の 体に（2026-11）。
+// きまった 人（RESIDENT_LOOKS の 18 人）とは かぶらない 町の 人・お店の 人の 体から、たね（seed）で 1 人 きめる＝同じ 人は いつも 同じ 体。
+export const VROID_POOL = ['aquarium', 'bike_shop', 'blocks', 'books', 'boutique', 'build_gate', 'burger', 'clothes', 'electronics', 'fish_buy', 'fishing_pier', 'furniture', 'gate_build', 'gate_fishing', 'gate_park', 'gate_race', 'gate_rpg', 'hut_easy', 'hut_hard', 'hut_medium', 'land_boat', 'level_sign', 'library', 'mall', 'mansion', 'my_home', 'phones', 'pier_g2', 'pier_g3', 'pier_g4', 'pier_g5', 'pier_gp1', 'pier_gp2', 'pizza', 'planetarium', 'shop_food0', 'shop_food2', 'shop_food3', 'weapons'];
+export function vroidKeyFor(seed) {
+  let h = 2166136261; for (const ch of String(seed || '')) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return VROID_POOL[h % VROID_POOL.length];
+}
+
 export function registerFolkBody(group, key) {
   group.userData.folk = { key, lod: { near: null, far: null }, failed: { near: false, far: false }, mode: 'round', idle: 0, hidden: [], anchorHome: null, handHome: null };
   live.add(group);

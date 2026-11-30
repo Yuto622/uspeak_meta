@@ -554,7 +554,7 @@
    },
    {
     "x": -6,
-    "z0": -33,
+    "z0": -42.5,
     "z1": 16,
     "w": 4
    },
@@ -967,6 +967,25 @@
     "character": "Realtor",
     "en": "House Shop",
     "ja": "いえの おみせ"
+   },
+   {
+    "_": "スーパー（2026-11）：りょうりの ざいりょう（たまご・こむぎこ・トマト…）。お店の 通りの 東の はし。中は venue.js の super（shop-rooms.js）。じぶんの いえの キッチン（増築）で りょうりに する。",
+    "id": "supermarket",
+    "kind": "super_shop",
+    "x": 50,
+    "z": 8,
+    "path": {
+     "x": 50,
+     "z": 16
+    },
+    "color": 15855577,
+    "roof": 3836493,
+    "w": 10,
+    "d": 7,
+    "icon": "🛒",
+    "character": "Kenta",
+    "en": "Supermarket",
+    "ja": "スーパー"
    },
    {
     "id": "weapons",
@@ -1484,11 +1503,11 @@
    {
     "id": "build_gate",
     "kind": "blockwild",
-    "x": 9,
-    "z": -13.4,
+    "x": -12,
+    "z": -40.5,
     "path": {
-     "x": 9,
-     "z": -7
+     "x": -6,
+     "z": -40.5
     },
     "color": 11886650,
     "character": "BLOCKWILD",
@@ -1678,10 +1697,11 @@
     "w": 14,
     "d": 12,
     "color": 13220234,
-    "icon": "🏗",
-    "en": "Build Area · BLOCKWILD",
-    "ja": "たてる ばしょ・BLOCKWILD",
-    "scenery": true
+    "icon": "🚧",
+    "en": "Secret Construction",
+    "ja": "ひみつの こうじ",
+    "scenery": true,
+    "story": 9
    },
    {
     "id": "arena2",

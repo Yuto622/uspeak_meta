@@ -7,6 +7,7 @@
 //
 // Furniture here, blocks on the plaza (plaza-world.js). A room is somewhere to live in,
 // not a quarry, so what goes in it is bought at the かぐ屋 and stands on the floor.
+import { buildKitchen } from './kitchen-model.js';
 import * as THREE from './three.module.js';
 import { SPACE_BG, addStars } from './cosmic-kit.js';
 import { say, live } from './canvas-say.js';
@@ -78,6 +79,21 @@ export function createRoom({ player, camera, view, send, toast, speak, learn, on
   shopBtn.id = 'room-shop'; shopBtn.type = 'button'; shopBtn.hidden = true; shopBtn.setAttribute('translate', 'no');
   shopBtn.innerHTML = '<span class="en">🖥 Shop online</span><span class="ja">🖥 かいものを する</span>';
   let onShopRequest = null;
+  // ---- キッチンで りょうり（2026-11）：キッチンの まえで「🍳 りょうりを する」→ cook.js の 画面。
+  const cookBtn = document.createElement('button');
+  cookBtn.id = 'room-cook'; cookBtn.type = 'button'; cookBtn.hidden = true; cookBtn.setAttribute('translate', 'no');
+  cookBtn.innerHTML = '<span class="en">🍳 Cook</span><span class="ja">🍳 りょうりを する</span>';
+  function kitchenNear() {
+    const k = state.room?.kitchen; if (!k?.length) return false;
+    const cx = (k[0].x + k[k.length - 1].x) / 2, cz = k[0].z + 1;
+    return Math.abs(player.position.x - cx) < k.length / 2 + 0.8 && Math.abs(player.position.z - cz) < 1.4;
+  }
+  function openCook() {
+    if (!state.active || sleeping || !kitchenNear() || document.querySelector('dialog[open]')) return false;
+    try { document.exitPointerLock?.(); } catch { /* */ }
+    dispatchEvent(new CustomEvent('uspeak:cook-open'));
+    return true;
+  }
   function pcNear() {
     let best = null, bd = 2.2;
     for (const entry of state.props.values()) {
@@ -97,8 +113,10 @@ export function createRoom({ player, camera, view, send, toast, speak, learn, on
     const css = document.createElement('style');
     css.textContent = `
 #room-shop{position:fixed;left:50%;bottom:178px;transform:translateX(-50%);z-index:30;min-height:48px;padding:10px 26px;border-radius:999px;border:2px solid #8ff0c8;background:#1b3a2f;color:#fff4d6;font:800 18px/1.2 inherit;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-#room-shop[hidden]{display:none}
-body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping] #room-shop,body[data-sleeping] #fp-hud{display:none!important}
+#room-shop[hidden],#room-cook[hidden]{display:none}
+#room-cook{position:fixed;left:50%;bottom:238px;transform:translateX(-50%);z-index:30;min-height:52px;padding:10px 28px;border-radius:999px;border:0;background:linear-gradient(180deg,#ffb066,#e27a2d);color:#1b2a1f;font:800 19px/1.2 inherit;cursor:pointer;box-shadow:0 4px 0 #a9541b,0 8px 20px #0005}
+html[data-lang=ja] #room-cook .en,html:not([data-lang=ja]) #room-cook .ja{display:none}
+body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping] #room-shop,body[data-sleeping] #room-cook,body[data-sleeping] #fp-hud{display:none!important}
 @media (max-height:560px){#room-shop{bottom:auto;top:64px}#room-sleep{bottom:auto!important;top:118px}}
 #room-sleep{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:30;min-height:48px;padding:10px 26px;border-radius:999px;border:2px solid #ffb066;background:#1b3a2f;color:#fff4d6;font:800 18px/1.2 inherit;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #room-sleep[hidden],#room-sleep-cover[hidden]{display:none}
@@ -110,9 +128,10 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
 @keyframes rs-in{from{opacity:0}to{opacity:1}}
 @keyframes rs-z{0%,100%{transform:translateY(0);opacity:.75}50%{transform:translateY(-10px);opacity:1}}
 @media (prefers-reduced-motion:reduce){#room-sleep-cover,#room-sleep-cover .rs-z{animation:none}}`;
-    document.head.append(css); document.body.append(sleepBtn, sleepCover, shopBtn);
+    document.head.append(css); document.body.append(sleepBtn, sleepCover, shopBtn, cookBtn);
+    cookBtn.addEventListener('click', () => openCook());
     shopBtn.addEventListener('click', () => openShop());
-    for (const el of [sleepBtn, sleepCover, shopBtn]) for (const ev of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(ev, (e) => e.stopPropagation());
+    for (const el of [sleepBtn, sleepCover, shopBtn, cookBtn]) for (const ev of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(ev, (e) => e.stopPropagation());
     sleepBtn.addEventListener('click', () => sleep());
     sleepCover.querySelector('.rs-up').addEventListener('click', () => wake());
   } catch { /* 検査（DOM の ない ところ）では ボタンなし */ }
@@ -141,7 +160,7 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
     document.body.classList.remove('first-person');
     document.body.dataset.sleeping = '1';
     if (ceilingLight) ceilingLight.visible = false;
-    sleepBtn.hidden = true; shopBtn.hidden = true; sleepCover.hidden = false; ghost.visible = false;
+    sleepBtn.hidden = true; shopBtn.hidden = true; cookBtn.hidden = true; sleepCover.hidden = false; ghost.visible = false;
     lie();
     return true;
   }
@@ -180,9 +199,12 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
     if (sleepBtn.hidden === show) sleepBtn.hidden = !show;
     const shop = state.active && !open && !!pcNear();
     if (shopBtn.hidden === shop) shopBtn.hidden = !shop;
+    const cook = state.active && !open && kitchenNear();
+    if (cookBtn.hidden === cook) cookBtn.hidden = !cook;
   }
 
   const key = (x, z) => `${x},${z}`;
+  const isKitchen = (x, z) => !!state.room?.kitchen?.some((c) => c.x === x && c.z === z);
   const sized = (id) => state.palette.get(id) || { w: 1, d: 1, h: 1, color: 0xaaaaaa, shape: 'box' };
   // A quarter turn swaps the two sides. That is all rotation means here, and the server
   // works it out the same way from the same number.
@@ -248,8 +270,10 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
   // ---- the room ----------------------------------------------------------------------
 
   // The shell is rebuilt whenever the room changes size, which is when a child moves.
+  const frontWalls = [];   // 手前の かべ（三人称では かくす）
   function buildShell(room) {
     shell.clear();
+    frontWalls.length = 0;
     const half = room.grid / 2;
     // マスは 整数の 座標が まんなか（-half 〜 half-1）なので、おくと 左の れつは -half-0.5 まで ある。
     // 前は かべが -half に 立って いて、おくの れつに 置いた かぐの うしろ半分（ベッドの ヘッドボード・パソコンの 画面）が かべに うまった。
@@ -284,13 +308,16 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
     for (const side of [-1, 1]) {
       const piece = new THREE.Mesh(new THREE.BoxGeometry(half - 1, wallH, 0.3), mat(0x143a2c, 0.2));
       piece.position.set(side * (half + 1) / 2, wallH / 2, half);
+      frontWalls.push(piece);
       shell.add(piece);
     }
     const corner = new THREE.Mesh(new THREE.BoxGeometry(0.8, wallH, 0.3), mat(0x143a2c, 0.2));   // 手前の かべを 左の かべまで つなぐ
     corner.position.set(-half - 0.4, wallH / 2, half);
+    frontWalls.push(corner);
     shell.add(corner);
     const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.6, wallH - 2.4, 0.3), mat(0x143a2c, 0.2));
     lintel.position.set(0, wallH - (wallH - 2.4) / 2, half);
+    frontWalls.push(lintel);
     shell.add(lintel);
     const rail = new THREE.Mesh(new THREE.BoxGeometry(room.grid + 0.5, 0.18, 0.16), mat(0x8ff0c8, 0.5));
     rail.position.set(-0.25, 1.15, back + 0.02);
@@ -309,6 +336,8 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
       trim.position.set(dx, wallH - 0.2, dz);
       shell.add(trim);
     }
+    // キッチン（増築した へや＝tier 2 から・2026-11）。マスは 部屋が きめる（room.kitchen）。
+    if (room.kitchen?.length) shell.add(buildKitchen({ x0: -half - 0.5, zBack: back, cells: room.kitchen.length, wallH }));
   }
 
   function enter(payload, furniture) {
@@ -327,16 +356,16 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
     player.position.set(0, 0, half - 1.4);
     player.rotation.y = 0;                 // facing into the room, not back out of it
     state.active = true;
+    state.camSet = false;
     cooldown = 1;
     document.body.classList.add('in-room');
     // Furnishing is done down a crosshair, so the view goes to the child's own eyes, and
     // whatever they were using outside is put back when they leave.
     wasFirstPerson = !!view?.firstPerson;
-    if (view) view.firstPerson = true;
-    document.body.classList.add('first-person');
-    // Look into the room and a little down, so the very first thing under the crosshair
-    // is a piece of floor something can stand on.
-    view?.look?.(0, -0.42);
+    // 2026-11：どうぶつの森の ように 前の かべを はずして 斜め上から 見る 三人称で 入る（V で じぶんの めにも できる）。
+    // かぐは じぶんの 目の前の マスに おく（aimed）。
+    if (view) view.firstPerson = false;
+    document.body.classList.remove('first-person');
     const where = document.querySelector('.location');
     if (where) where.innerHTML = `<span>✦</span> ${esc(payload.en || 'YOUR ROOM')} <small>${esc(payload.name)} · 屋内</small>`;
     const mapTitle = document.querySelector('.map-panel>div b');
@@ -348,7 +377,7 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
     if (!state.active) return false;
     wake();
     state.active = false;
-    sleepBtn.hidden = true; shopBtn.hidden = true;
+    sleepBtn.hidden = true; shopBtn.hidden = true; cookBtn.hidden = true;
     (parent || null)?.add(player);
     document.body.classList.remove('in-room');
     if (view) view.firstPerson = wasFirstPerson;
@@ -368,9 +397,15 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
   // that is already there to take away.
   function aimed() {
     if (!state.active || !state.room) return null;
-    raycaster.setFromCamera(centre, camera);
-    const hits = raycaster.intersectObjects([floor, ...built.children].filter(Boolean), true);
-    const hit = hits[0];
+    let hit = null;
+    if (view && !view.firstPerson) {
+      // 三人称：むいて いる 方の 1.6 マス 先（どうぶつの森と 同じ「目の前に おく」）
+      const ry = player.rotation.y, fx = player.position.x - Math.sin(ry) * 1.6, fz = player.position.z - Math.cos(ry) * 1.6;
+      hit = { point: new THREE.Vector3(fx, 0, fz) };
+    } else {
+      raycaster.setFromCamera(centre, camera);
+      hit = raycaster.intersectObjects([floor, ...built.children].filter(Boolean), true)[0];
+    }
     if (!hit) return null;
     const cell = { x: Math.round(hit.point.x), z: Math.round(hit.point.z) };
     const on = propAt(cell.x, cell.z);
@@ -380,7 +415,7 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
     // Anchored at the square under the crosshair, so a child sees where the near corner
     // of the sofa is going and the rest follows to the right and away.
     const fits = state.hand && cell.x >= -half && cell.z >= -half && cell.x + w <= half && cell.z + d <= half
-      && !cellsOf({ f: state.hand, x: cell.x, z: cell.z, r: state.rot }).some((c) => propAt(c.x, c.z));
+      && !cellsOf({ f: state.hand, x: cell.x, z: cell.z, r: state.rot }).some((c) => propAt(c.x, c.z) || isKitchen(c.x, c.z));
     return { place: fits ? cell : null, at: cell, dig: on ? on.prop : null, point: hit.point };
   }
 
@@ -456,6 +491,7 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
     // The doorway is the one gap in the walls; walking into it leaves.
     if (Math.abs(x) > half - 0.4 || z < -half + 0.4) return true;
     if (z > half + 0.6) return true;
+    if (isKitchen(Math.round(x), Math.round(z))) return true;   // キッチンの 前まで
     // A rug is walked over; a sofa is walked round.
     const on = propAt(Math.round(x), Math.round(z));
     return !!on && (sized(on.prop.f).h || 1) > 0.35;
@@ -463,7 +499,7 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
 
   function update(t, dt) {
     cooldown = Math.max(0, cooldown - dt);
-    if (!state.active) { ghost.visible = false; if (!sleepBtn.hidden) sleepBtn.hidden = true; if (!shopBtn.hidden) shopBtn.hidden = true; return; }
+    if (!state.active) { ghost.visible = false; if (!sleepBtn.hidden) sleepBtn.hidden = true; if (!shopBtn.hidden) shopBtn.hidden = true; if (!cookBtn.hidden) cookBtn.hidden = true; return; }
     tickSleep();
     if (sleeping) { ghost.visible = false; return; }
     const at = aimed();
@@ -504,15 +540,18 @@ body[data-sleeping] #room-acts,body[data-sleeping] #room-hud,body[data-sleeping]
         player.position.z - Math.cos(yaw) * Math.cos(pitch) * 10,
       );
     } else {
-      // Pull back further than the world's camera: a room is small, and a child needs to
-      // see the wall they are furnishing as well as the chair in front of them.
-      const big = Math.max(1, (state.room?.grid || 16) / 16);   // 16 より 大きい へや（増築）は その 分 ひいて 見る
-      const distance = THREE.MathUtils.clamp(zoom * 0.62 * big, 13, 24 * big);
-      const focus = new THREE.Vector3(player.position.x * 0.35, 1.2, player.position.z * 0.35);
-      const desired = new THREE.Vector3(focus.x + Math.sin(yaw) * distance, 1 + distance * 0.78, focus.z + Math.cos(yaw) * distance);
-      camera.position.lerp(desired, 1 - Math.exp(-dt * 6));
+      // どうぶつの森の 家：手前（戸口の がわ）の 上から、へや ぜんたいを 斜めに 見おろす。向きは かえない（見やすさ ＞ 自由）。
+      // 子どもに すこし ついて いく（左右 4 わり・おく 3 わり）。ホイール・ピンチで 近く／遠く。
+      const g = state.room?.grid || 16;
+      const distance = g * THREE.MathUtils.clamp(0.8 * (zoom / 30), 0.62, 1.15);   // ふだんは へやの 0.8 ばい（ホイールで 近く／遠く）
+      const focus = new THREE.Vector3(player.position.x * 0.45, 0.8, player.position.z * 0.45 - g * 0.04);
+      const desired = new THREE.Vector3(focus.x, distance * 0.84, focus.z + distance * 0.56);
+      if (!state.camSet) { camera.position.copy(desired); state.camSet = true; } else camera.position.lerp(desired, 1 - Math.exp(-dt * 5));
       camera.lookAt(focus);
     }
+    // 手前の かべは 三人称では 見せない（へやの 中が 見える ように）。じぶんの めの ときは もどす。
+    for (const w of frontWalls) w.visible = !!firstPerson;
+    if (ceilingLight) ceilingLight.visible = !!firstPerson;   // 天井の ない 三人称では 宙に うく ので かくす
     return true;
   }
 

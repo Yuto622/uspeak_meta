@@ -5,6 +5,7 @@ import * as THREE from './three.module.js';
 import {t as tr, onLangChange, isJa} from './i18n.js';
 import {buildPremiumAvatar,isPremiumAvatar} from './avatar-bodies.js';
 import {buildChibiAvatar,isChibiAvatar} from './avatar-chibi.js';
+import {registerFolkBody,vroidKeyFor} from './avatar-vrm-game.js';
 import {buildFolkAvatar,isFolkAvatar} from './avatar-folk.js';
 import {FOLK,RECOMMENDED} from './avatar-folk-list.js';
 import {folkVrm} from './avatar-vrm-preview.js';
@@ -37,7 +38,7 @@ export const AVATARS=[
 // 一覧は avatar-folk-list.js（部屋の 名簿 AVATAR_IDS も 同じ ものを 読む）。
 AVATARS.push(...FOLK.map(f=>({id:f.id,name:f.ja,en:f.en,icon:f.icon,type:f.group==='plaza'?'ひろばの なかま':'まちの ひと',style:f.role,en2:f.roleEn,folk:f.group})));
 const geometry=new THREE.BoxGeometry(),materials=new Map();const material=c=>{if(!materials.has(c))materials.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.7}));return materials.get(c)};
-export function buildAvatar(config){if(isFolkAvatar(config?.id))return buildFolkAvatar(config.id,{skin:config.skin,shirt:config.shirt});if(isChibiAvatar(config?.id))return buildChibiAvatar(config.id,{skin:config.skin,shirt:config.shirt});if(isPremiumAvatar(config?.id))return buildPremiumAvatar(config.id);const a=AVATARS.find(a=>a.id===config.id)||AVATARS[0],skin=config.skin??a.skin,shirt=config.shirt??a.shirt,g=new THREE.Group();
+export function buildAvatar(config){if(isFolkAvatar(config?.id))return buildFolkAvatar(config.id,{skin:config.skin,shirt:config.shirt});/* 2026-11：まるい 体・すがたやの 体も 島の 上では VRoid の 体（どの 端末でも・id から きまる 町の 人の 体） */if(isChibiAvatar(config?.id)){const g=buildChibiAvatar(config.id,{skin:config.skin,shirt:config.shirt});if(g)registerFolkBody(g,vroidKeyFor('avatar:'+config.id));return g}if(isPremiumAvatar(config?.id)){const g=buildPremiumAvatar(config.id);if(g)registerFolkBody(g,vroidKeyFor('avatar:'+config.id));return g}const a=AVATARS.find(a=>a.id===config.id)||AVATARS[0],skin=config.skin??a.skin,shirt=config.shirt??a.shirt,g=new THREE.Group();
  function b(x,y,z,w,h,d,c,parent=g){const m=new THREE.Mesh(geometry,material(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
  const kigu=a.cut==='kigu',feet=kigu?(a.kigu==='penguin'||a.kigu==='chick'?0xf2a03c:a.belly):0x35454b;
  const limbs=[];for(const side of[-1,1]){const leg=new THREE.Group();leg.position.set(side*.23,.91,0);g.add(leg);b(0,-.34,0,.34,.72,.43,kigu?shirt:a.cut==='space'?0xd0dadb:0x43515c,leg);b(0,-.75,.07,.39,.2,.57,feet,leg);limbs.push(leg)}

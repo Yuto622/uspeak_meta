@@ -4,6 +4,7 @@
 // same layered terrain, the same dock, the same signposting, the same collision and the
 // same "am I standing at a place" question. Only the buildings and what happens at them
 // differ, so that is all each island module writes.
+import { LINKS, onDeck as onBridgeDeck } from './bridges-data.js';
 import { registerSign } from './sign-fit.js';
 import { registerFolkBody } from './avatar-vrm-game.js';
 import * as THREE from './three.module.js';
@@ -571,7 +572,7 @@ export function createIsland({ scene, build, seed = 20250910, size = null, power
     if (built || !data) return;
     built = true;
     ground(data);
-    build({ island: data, B, D, sprite, person, house, path, tree, resident, door, ground, scatter, rand, obstacles,
+    build({ island: data, B, D, sprite, person, house, path, tree, resident, door, ground, scatter, rand, obstacles, decks,
       shade, lamp, bush, flowers, rock, barrel, crate, bench, fence, bunting, root });
     makeBeacon();
     flushDeco();
@@ -631,11 +632,26 @@ export function createIsland({ scene, build, seed = 20250910, size = null, power
     return best;
   }
 
+  // 2026-11：海の 上を 歩けた（島は だ円・角の 丸い 四角・入り江 なのに、当たり判定は 四角だった）。
+  // 陸の マス（ground() と 同じ 形）か、歩ける 板（船着き場・さんばし＝decks）の 上だけ 歩ける。
+  const decks = [];   // { x0, x1, z0, z1 }（島の 中の 座標）。build が さんばしを 足す
+  function onLandLocal(lx, lz) {
+    if (inAnnex(lx, lz, 0.9)) return true;
+    const RX = HX + 1, RZ = HZ + 1;
+    if (Math.abs(lx / RX) ** power + Math.abs(lz / RZ) ** power > 1.06) return false;
+    if (land && !land(Math.round(lx / 2) * 2, Math.round(lz / 2) * 2) && !land(lx, lz)) return false;
+    return true;
+  }
+  function onDeck(lx, lz) {
+    if (Math.abs(lx - DOCK.x) <= 3.6 && lz >= DOCK.z - 1.5 && lz <= DOCK.z + 8) return true;
+    return decks.some((d) => lx >= d.x0 && lx <= d.x1 && lz >= d.z0 && lz <= d.z1);
+  }
   function blocked(x, z) {
     if (!built) return false;   // nothing to collide with until the island exists
     const lx = x - root.position.x;
     const lz = z - root.position.z;
     if ((Math.abs(lx) > HX || Math.abs(lz) > HZ) && !inAnnex(lx, lz, 0.9)) return true;
+    if (!onLandLocal(lx, lz) && !onDeck(lx, lz) && !LINKS.some((l) => onBridgeDeck(l, x, z))) return true;   // 島どうしの 橋の 板も 歩ける
     return obstacles.some((o) => Math.abs(lx - o.x) < o.w + 0.35 && Math.abs(lz - o.z) < o.d + 0.35);
   }
 
@@ -694,6 +710,7 @@ export function createIsland({ scene, build, seed = 20250910, size = null, power
     return c;
   }
   const KIND_ICON = {
+    super_shop: '🛒',
     plaza: '⛲', library: '📚', planetarium: '🔭', abc: '🔤', shop: '🛒', hut: '📖', gym: '💪', booth: '💬', avatar: '🦸', hat: '🎩', face: '👓', back: '🎒', chest: '🏅',
     puyo: '🟢', suika: '🍉', barn: '🐄', field: '🌱', kitchen: '🍳', ship: '🚢', ferry: '⛵', board: '📋', office: '🏠',
     pond: '🎣', river: '🎣', sea: '🎣', interview: '🎤', speaking: '🗣', writing: '✏️', reading: '📖', listening: '🎧',
@@ -777,6 +794,7 @@ export function createIsland({ scene, build, seed = 20250910, size = null, power
     asPeer(on) { peer = !!on; },
     setTarget, update, nearest, blocked, drawMap, doorNear, setNight,
     // 島の 歩ける わく（四角＋annex。annex は blocked と 同じく 0.9 内がわ。m で ひろげる）の 中か（世界の 座標）。橋の 検査（tests/regression.mjs）が「ほかの 島の 上を 通らない」に 使う。
+    onLand: (x, z) => onLandLocal(x - root.position.x, z - root.position.z) || onDeck(x - root.position.x, z - root.position.z),
     footprint: (x, z, m = 0) => { const lx = x - root.position.x, lz = z - root.position.z; return (Math.abs(lx) <= HX + m && Math.abs(lz) <= HZ + m) || inAnnex(lx, lz, 0.9 - m); },
     setHouseLit: (x, z, on) => houses.setLit(x, z, on),
     get doors() { return doors.map((d) => ({ id: d.def.id, x: d.x, z: d.z })); },

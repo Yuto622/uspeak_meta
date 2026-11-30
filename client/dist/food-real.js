@@ -6,6 +6,7 @@
 //   （WebGL を 持ちつづけない）。うつりこみは 自前の 部屋（PMREM）。失敗したら null ＝ 絵文字の まま。
 // ・`realFood(id)` は かばんの 3D プレビュー（bag-preview.js）も 使う。
 import * as THREE from './three.module.js';
+import { moreFoods } from './food-more.js';
 
 function tex(size, paint, repeat = false) {
   try {
@@ -146,6 +147,10 @@ const BUILD = {
   },
 };
 
+// スーパーの ざいりょうと キッチンの りょうり（food-more.js・2026-11）。同じ 道具で つくる。
+const STALL_FOODS = Object.keys(BUILD);   // 屋台の 9 しゅるい（foodShots の はじめの 1 まとめ）
+Object.assign(BUILD, moreFoods({ THREE, P, mesh, lathe, tex }));
+
 // 1 つの たべもの。高さ・はばを 1 くらいに そろえ、底を y = 0 に 置く。envMap が あれば つやに うつす。
 export function realFood(id, { envMap = null } = {}) {
   const make = BUILD[id]; if (!make) return null;
@@ -206,8 +211,16 @@ export function fitUnit(inner, envMap = null) {
 }
 
 // たべもの 9 まいの 絵（data URL）。1 回だけ 描いて おぼえる。
-let shots = null;
-export function foodShots() {
-  if (!shots) shots = renderShots(REAL_FOODS, (id, env) => realFood(id, { envMap: env }));
-  return shots;
+// 2026-11：品が 24 しゅるいに ふえたので、いる ものだけ 描く（ids を わたす）。わたさない ときは 屋台の 9 しゅるい。
+// 1 回 描いた 絵は おぼえて、たりない ぶんだけ まとめて 描く（レンダラーは 1 回に 1 つ）。返すのは これまでの ぜんぶの 絵。
+const shotMap = {};
+let shotJob = Promise.resolve();
+export function foodShots(ids = STALL_FOODS) {
+  const want = [...new Set(ids)].filter((id) => BUILD[id]);
+  shotJob = shotJob.then(async () => {
+    const todo = want.filter((id) => !(id in shotMap));
+    if (todo.length) { const s = await renderShots(todo, (id, env) => realFood(id, { envMap: env })); for (const id of todo) shotMap[id] = s?.[id] || null; }
+    return shotMap;
+  });
+  return shotJob;
 }

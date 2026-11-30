@@ -133,6 +133,21 @@ export const ROOMS = TOWN.rooms;
 export const STARTER_BLOCKS = TOWN.starters;
 export const STARTER_PROPS = TOWN.propStarters;
 
+// キッチン（2026-11）：ひろい へや（tier 2）から、おくの かべに そって 4 マス（左から さがして はじめに あいて いる ところ）。
+// 前から おいて ある かぐは けさない（増築した 子の かぐが きえない ように）：かぐの ない 4 マスに キッチンが できる。
+// あいて いる ところが なければ キッチンは まだ ない（かぐを うごかすと できる）。キッチンの マスには あたらしく かぐを おけない。
+export const KITCHEN_TIER = 2;
+export function kitchenCells(tier, furniture = []) {
+  if (tier < KITCHEN_TIER) return [];
+  const half = roomOfTier(tier).grid / 2;
+  const used = new Set(furniture.flatMap((p) => propCells(p).map((c) => `${c.x},${c.z}`)));
+  for (let x0 = -half; x0 + 4 <= half; x0 += 1) {
+    const cells = [0, 1, 2, 3].map((i) => ({ x: x0 + i, z: -half }));
+    if (cells.every((c) => !used.has(`${c.x},${c.z}`))) return cells;
+  }
+  return [];
+}
+const onKitchen = (tier, prop, furniture) => { const k = kitchenCells(tier, furniture); return k.length > 0 && propCells(prop).some((c) => k.some((q) => q.x === c.x && q.z === c.z)); };
 export const roomOfTier = (tier) => ROOMS.find((r) => r.tier === tier) || ROOMS[0];
 export const nextRoom = (tier) => ROOMS.find((r) => r.tier === tier + 1) || null;
 
@@ -409,6 +424,7 @@ export function roomPayload(state, owned) {
     furniture: state.furniture.map((p) => ({ ...p })),
     owned: [...owned],
     next: nextRoom(room.tier),
+    kitchen: kitchenCells(room.tier, state.furniture),   // キッチンの マス（ここには かぐを おけない・page の room-world が キッチンを たてる）
   };
 }
 
@@ -426,6 +442,7 @@ export function placeProp(state, owned, msg) {
   if (x < -half || z < -half || x + w > half || z + d > half) throw new TownError('outside the room');
   const prop = { f, x, z, r };
   if (state.furniture.some((other) => overlaps(other, prop))) throw new TownError('something is there');
+  if (onKitchen(state.tier, prop, state.furniture)) throw new TownError('kitchen is there');
   state.furniture.push(prop);
   return prop;
 }

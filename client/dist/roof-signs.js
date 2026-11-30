@@ -18,6 +18,16 @@ const lathe = (pts, seg = 32) => new THREE.LatheGeometry(pts.map(([r, y]) => new
 const post = (g, h = 0.5) => { add(g, new THREE.CylinderGeometry(0.09, 0.11, h, 10), P({ color: 0x5a4632, roughness: 0.8 }), 0, h / 2, 0); return h; };
 
 const SIGN = {
+  super_shop(g) {                                            // スーパー：かいものかご（カート）と トマト・パン
+    const y = post(g, 0.5) + 0.9, metal = P({ color: 0x3fa66b, roughness: 0.3, metalness: 0.5, clearcoat: 0.6 });
+    add(g, new THREE.BoxGeometry(1.8, 1.0, 1.0), P({ color: 0x3fa66b, roughness: 0.35, clearcoat: 0.5, transparent: true, opacity: 0.85 }), 0, y, 0);
+    add(g, new THREE.BoxGeometry(1.9, 0.1, 1.1), metal, 0, y + 0.52, 0);
+    add(g, new THREE.CylinderGeometry(0.04, 0.04, 1.4, 8), metal, -1.1, y + 0.75, 0).rotation.z = 0.6;
+    for (const sx of [-0.6, 0.6]) add(g, new THREE.TorusGeometry(0.16, 0.06, 8, 20), P({ color: 0x2b2b30, roughness: 0.6 }), sx, y - 0.62, 0.45);
+    add(g, new THREE.SphereGeometry(0.3, 20, 16), P({ color: 0xd8331f, roughness: 0.2, clearcoat: 0.9 }), -0.35, y + 0.6, 0);
+    add(g, new THREE.BoxGeometry(0.55, 0.4, 0.35), P({ color: 0xe0a45a, roughness: 0.7 }), 0.35, y + 0.65, 0);
+    add(g, new THREE.SphereGeometry(0.22, 16, 12), P({ color: 0x6fb14a, roughness: 0.6 }), 0.05, y + 0.72, 0.2);
+  },
   fish_buy(g) {                                              // つやの ある さかな
     const y = post(g, 0.6) + 0.75, skin = P({ color: 0x4f9bd8, roughness: 0.22, clearcoat: 1, metalness: 0.25 });
     add(g, new THREE.SphereGeometry(0.5, 32, 20), skin, 0, y, 0).scale.set(2.5, 1.25, 0.8);

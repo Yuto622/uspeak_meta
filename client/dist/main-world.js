@@ -75,7 +75,7 @@ export function createMainWorld({ scene }) {
     hills: CITY.hills,   // 丘は まちの 公園の 中（前は (-46, -32, r 7)。もりあがる マスの 数は 同じ＝島の 乱数は ずれない）
     land: (x, z) => !inBay(x, z),
     annex: PLAZA.annex,   // 東の ひろば：島の 形の 外へ つき出す 土地（island-kit.js）
-    build({ island: data, B, D, sprite, house, path, resident, door, tree, bush, flowers, rock, bench, lamp, fence, bunting, obstacles, rand, root }) {
+    build({ island: data, B, D, sprite, house, path, resident, door, tree, bush, flowers, rock, bench, lamp, fence, bunting, obstacles, rand, root, decks }) {
       const boxD = D;
       const gates = [];
       spinGates = (t) => { for (const g of gates) g.userData.spin(t); };
@@ -121,6 +121,7 @@ export function createMainWorld({ scene }) {
           obstacles.push({ x: cx, z: cz, w: (xs[i + 1] - xs[i]) / 2, d: (zs[j + 1] - zs[j]) / 2 });
         }
       }
+      decks?.push(...walk.map((w) => ({ x0: w.x0 - margin, x1: w.x1 + margin, z0: w.z0 - margin, z1: w.z1 + margin })));   // 海の 上で 歩ける 板（island-kit の blocked）
       keep((bay.minX + bay.maxX) / 2, bay.minZ + 10, bw / 2 + 1, 11);
 
       // 道：Roblox の 町の 灰色の道。東西の大通りと、ゲートの列にそう 南北の道。
@@ -210,7 +211,7 @@ export function createMainWorld({ scene }) {
           // 幅は さんばしの 間（5）より せまく。入口は 文字の ない 級の 色の 柱 2 本（遠くから 色で どの さんばしか わかる）。
           const ez = (data.eikenPiers?.z || 28.5) + 1.4;
           for (const sx of [-1.25, 1.25]) { D(def.x + sx, 0.9, ez, 0.22, 1.4, 0.22, color, 0.2); D(def.x + sx, 1.7, ez, 0.36, 0.2, 0.36, 0xf7f1e1); }
-        } else if (def.kind === 'wear_shop' || def.kind === 'block_shop' || def.kind === 'land_shop' || def.kind === 'weapon_shop' || def.kind === 'bike_shop' || def.kind === 'talk_shop' || def.kind === 'homework') {
+        } else if (def.kind === 'super_shop' || def.kind === 'wear_shop' || def.kind === 'block_shop' || def.kind === 'land_shop' || def.kind === 'weapon_shop' || def.kind === 'bike_shop' || def.kind === 'talk_shop' || def.kind === 'homework') {
           // 専用の島と 同じ お店（中に入ると その島の 3D の メニュー）。
           house(def.x, def.z - 1.1 - def.d / 2, def.w, def.d, color, Number(def.roof), { en: `${def.icon} ${def.en}`, ja: `${def.icon} ${def.ja}` });
           facade(def.decor || def.kind, def.x, def.z - 1.1 - def.d / 2, def.w, def.d, color);
@@ -227,11 +228,16 @@ export function createMainWorld({ scene }) {
           try { carpenter = buildCarpenterYard({ root, def, hz, D, sprite, obstacles, keep }); } catch (err) { console.warn('[carpenter] 建てられない', err); }
         } else if (def.kind === 'blockwild') {
           // たてる ばしょの 入口：ブロックの アーチ。くぐると BLOCKWILD（ブロックの 世界）へ。
-          for (const sx of [-1.8, 1.8]) for (let y = 0; y < 4; y += 1) D(def.x + sx, 0.5 + y, def.z - 0.9, 1, 1, 1, y % 2 ? 0x8a9a4a : 0xb5603a);
-          for (let i = -2; i <= 2; i += 1) D(def.x + i * 0.9, 4.5, def.z - 0.9, 0.9, 1, 1, i % 2 ? 0x6fa8dc : 0xf3c33a);
-          for (const sx of [-1.8, 1.8]) obstacles.push({ x: def.x + sx, z: def.z - 0.9, w: 0.5, d: 0.5 });
-          sprite({ en: `${def.icon} BLOCKWILD`, ja: `${def.icon} BLOCKWILD で たてる` }, def.x, 5.8, def.z - 0.9, { width: 6.5 });
-          keep(def.x, def.z - 0.9, 2.6, 1);
+          // 2026-11：ゲートの 列（x -12）に ならべた。道（東）を むいて 立つ（ゲートと 同じ 向き）。
+          const ew = def.path.x > def.x;   // 東から 入る
+          const ax = ew ? def.x - 1.2 : def.x, az = ew ? def.z : def.z - 0.9;
+          const at = (u, y, c, sz = 1) => (ew ? D(ax, y, az + u, 1, sz, 1, c) : D(ax + u, y, az, 1, sz, 1, c));
+          for (const u of [-1.8, 1.8]) for (let y = 0; y < 4; y += 1) at(u, 0.5 + y, y % 2 ? 0x8a9a4a : 0xb5603a);
+          for (let i = -2; i <= 2; i += 1) at(i * 0.9, 4.5, i % 2 ? 0x6fa8dc : 0xf3c33a);
+          for (const u of [-1.8, 1.8]) obstacles.push(ew ? { x: ax, z: az + u, w: 0.5, d: 0.5 } : { x: ax + u, z: az, w: 0.5, d: 0.5 });
+          D(def.x, 0.18, def.z, 3.4, 0.12, 3.4, 0xe0d6bd, 0, true);
+          sprite({ en: `${def.icon} BLOCKWILD`, ja: `${def.icon} BLOCKWILD で たてる` }, ax, 5.8, az, { width: 6.5 });
+          keep(ax, az, 2.6, 2.6);
         } else if (def.kind === 'food_shop') {
           // 屋台（買える）：しましまの屋根と カウンター。戸口（def）は 道がわ、屋台は その 南。
           const kz = def.z + 2.6;
@@ -545,9 +551,10 @@ export function createMainWorld({ scene }) {
           D(dec.x, 0.17, dec.z, dec.w, 0.12, dec.d, color, 0, true);
           fence(dec.x - dec.w / 2, dec.z - dec.d / 2, Math.round(dec.w / 2), 'x');
           fence(dec.x - dec.w / 2, dec.z + dec.d / 2, Math.round(dec.w / 2), 'x');
-          for (const [bx, bz, h] of [[-3, -2, 1], [-2, -2, 2], [2, 1, 1]]) D(dec.x + bx, 0.2 + h / 2, dec.z + bz, 1, h, 1, 0xb5603a);
+          // しまの ものがたりの 大きな 工事（dec.story）：中身は island-story.js が 建てる（クレーン・足場）。名札も あちら。
+          if (!dec.story) for (const [bx, bz, h] of [[-3, -2, 1], [-2, -2, 2], [2, 1, 1]]) D(dec.x + bx, 0.2 + h / 2, dec.z + bz, 1, h, 1, 0xb5603a);
           obstacles.push({ x: dec.x, z: dec.z, w: dec.w / 2, d: dec.d / 2 });
-          sprite(name, dec.x, 3, dec.z, { width: 7 });
+          if (!dec.story) sprite(name, dec.x, 3, dec.z, { width: 7 });
           keep(dec.x, dec.z, dec.w / 2 + 1, dec.d / 2 + 1);
         } else {
           // 屋台：しましまの屋根と カウンター。
@@ -746,10 +753,10 @@ export function createMainWorld({ scene }) {
       tile(dec.x, dec.z, dec.w || 3, dec.d || 2.4, '#e9dcc0');
     }
     // 入れる場所：建物の タイル ＋ 色の まるに 絵。
-    const COLORS = { mall: '#d9668d', aquarium: '#1f8ab6', boutique: '#a8865a', furniture: '#3a3a44', land_ferry: '#1f8aa6', word_house: '#e27a2d', level_sign: '#1b3a2f', fish_buy: '#2f9e8f', fishing: '#1f8aa6', gate: '#7a5cc8', food_shop: '#e0a526', wear_shop: '#d9668d', block_shop: '#8a9a4a', land_shop: '#5a7fb0', weapon_shop: '#6b4c9c', bike_shop: '#e27a2d', talk_shop: '#4fae6b', blockwild: '#b5603a', homework: '#d9763a', my_home: '#d9483b', library: '#a9532c', planetarium: '#2f6f8f' };
+    const COLORS = { super_shop: '#3fa66b', mall: '#d9668d', aquarium: '#1f8ab6', boutique: '#a8865a', furniture: '#3a3a44', land_ferry: '#1f8aa6', word_house: '#e27a2d', level_sign: '#1b3a2f', fish_buy: '#2f9e8f', fishing: '#1f8aa6', gate: '#7a5cc8', food_shop: '#e0a526', wear_shop: '#d9668d', block_shop: '#8a9a4a', land_shop: '#5a7fb0', weapon_shop: '#6b4c9c', bike_shop: '#e27a2d', talk_shop: '#4fae6b', blockwild: '#b5603a', homework: '#d9763a', my_home: '#d9483b', library: '#a9532c', planetarium: '#2f6f8f' };
     const DECOR_COLORS = { yupi: '#f06fa5' };   // ゆぴちゃんの おはなしルームは ピンク（ほかの 英会話の お店は みどり）
     const GATE = { park: '🎡', ride: '🏁', town: '🧱', meadow: '🏰', fishworld: '🌊' };
-    const ICON = { mall: '🛍', aquarium: '🐋', boutique: '👗', furniture: '🛋', land_ferry: '⛵', bike_shop: '🚲', word_house: '📖', level_sign: '🔁', fish_buy: '🐟', fishing: '🎣', eiken_pier: '🎣', homework: '📚', library: '🏛', planetarium: '🔭' };
+    const ICON = { super_shop: '🛒', mall: '🛍', aquarium: '🐋', boutique: '👗', furniture: '🛋', land_ferry: '⛵', bike_shop: '🚲', word_house: '📖', level_sign: '🔁', fish_buy: '🐟', fishing: '🎣', eiken_pier: '🎣', homework: '📚', library: '🏛', planetarium: '🔭' };
     for (const sp of d.spots) {
       if (sp.kind === 'word_house') tile(sp.x, sp.z - 4.6, 8.4, 6.4, '#f2b98a');
       else if (sp.w && sp.d) tile(sp.x, sp.z - 1.1 - sp.d / 2, sp.w, sp.d, '#efe2c6');

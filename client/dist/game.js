@@ -1,6 +1,8 @@
 import * as THREE from './three.module.js';
 import './matrix-skip.js';   // 描かれない 物の 位置の 計算を とばす（見た目は かわらない）
-import {buildVillager} from './villager.js';
+import {buildVillager} from './villager.js'
+import {createFlightChat} from './flight-chat.js'
+import {batchStatic} from './static-batch.js';
 import {placeHost} from './island-cast.js';
 import {createAtmosphere} from './atmosphere.js';
 import {createDetailLod} from './detail-lod.js';
@@ -43,7 +45,7 @@ function toast(s){const t=$('#toast'),top=[...document.querySelectorAll('dialog[
 // 読み上げは speech.js が1か所で持つ。**日本語と英語で声と速さを変え、日本語からは
 // 声に出てしまう記号（？ ！ 「」 …）を落とす。** 前はどんな文も英語の声で読んでいて、
 // 日本語がロボットのように聞こえ、「？」まで読み上げていた。
-configureSfx({isMuted:()=>muted});const speak=createSpeech({isMuted:()=>muted,onUnavailable:()=>toast(tr('この ブラウザでは おとが ならせません'))});
+/* 動かない 部品を まとめて 描く（見た目は 同じ・static-batch.js）：U-Speak島の 地面の 上の 部品。なみの あわは うごくので のぞく */setTimeout(()=>batchStatic(scene,{skip:[...foam,water]}),5000);createFlightChat({isMuted:()=>muted});configureSfx({isMuted:()=>muted});const speak=createSpeech({isMuted:()=>muted,onUnavailable:()=>toast(tr('この ブラウザでは おとが ならせません'))});
 function renderQuests(){$('#quests').innerHTML=lessons.map((q,i)=>`<button class="quest ${selected===i?'selected':''}" data-quest="${i}"><span class="num">${done.includes(i)?'✓':q.icon}</span><span><strong>${q.title}</strong><small>${q.name} · ${done.includes(i)?tr('おわった'):i===selected?tr('いま やってる · +100 XP'):'+100 XP'}</small></span><span class="arrow">›</span></button>`).join('');document.querySelectorAll('[data-quest]').forEach(b=>b.onclick=()=>{selected=+b.dataset.quest;const q=lessons[selected];player.position.set(q.x+2,0,q.z+3);renderQuests();toast(tr('{who} の 近くに いどうしました。E か「はなす」で 話しかけよう。',{who:q.name}))});$('#count').textContent=`${done.length} / 4`;$('#progress').style.width=done.length*25+'%';$('#xp').textContent=done.length*100+rpg.store.state.xp;$('#level').textContent=1+Math.floor((done.length*100+rpg.store.state.xp)/100)}
 function openDialog(html){$('#dialog-content').innerHTML=html;if(!dialog.open)dialog.showModal();keys.clear()}
 $('.close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});

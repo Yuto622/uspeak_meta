@@ -500,7 +500,7 @@ test('the carpenter: when the day has passed the room is the bigger one, and the
   assert.equal(pay.grid, ROOMS[1].grid);
   assert.equal(pay.cap, ROOMS[1].props);
   // 大きく なった へやの はしに 置ける（前の へやでは 外だった）。
-  placeProp(state, owned, { f: 'table', x: -6, z: -6, r: 0 });
+  placeProp(state, owned, { f: 'table', x: -6, z: 4, r: 0 });   // おくの かべ（z -6）は キッチン
   // 保存して 読みなおしても 同じ（しらせも のこる）。
   const again = sanitizeRoom(JSON.parse(JSON.stringify(state)), owned);
   assert.equal(again.tier, 2);
@@ -538,4 +538,17 @@ test('the carpenter: saved rooms from before, and saved jobs that could not be t
   assert.equal(settleBuild(state, 100), true);
   assert.equal(state.tier, 2);
   assert.ok(state.furniture.length >= 5, 'with the starter set where it was put');
+});
+
+test('the kitchen: a wider room has one along the back wall, never on top of furniture the child already had', () => {
+  const owned = sanitizeProps(['sofa', 'bed', 'table']);
+  const small = sanitizeRoom({ tier: 1, furniture: [] }, owned);
+  assert.deepEqual(roomPayload(small, owned).kitchen, [], 'no kitchen before the room grows');
+  const wide = sanitizeRoom({ tier: 2, furniture: [{ f: 'sofa', x: -6, z: -6, r: 0 }] }, owned);
+  assert.equal(wide.furniture.length, 1, 'furniture standing where the kitchen goes is kept');
+  const k = roomPayload(wide, owned).kitchen;
+  assert.equal(k.length, 4);
+  const sofa = new Set(propCells(wide.furniture[0]).map((c) => `${c.x},${c.z}`));
+  assert.ok(k.every((c) => c.z === -6 && !sofa.has(`${c.x},${c.z}`)), 'the kitchen moves along the wall to free squares');
+  assert.throws(() => placeProp(wide, owned, { f: 'table', x: k[0].x, z: -6, r: 0 }), /kitchen is there/);
 });

@@ -98,3 +98,7 @@
 #ntk .ntk-reply .tc-prompt:has(.tc-pic) { display: flex; align-items: center; gap: 14px; }
 #ntk .ntk-reply .tc-prompt:has(.tc-pic) .tc-pic { margin: 0; flex: none; }
 #ntk .ntk-reply .tc-prompt:has(.tc-pic) .tc-line { flex: 1 1 auto; }
+.tc-pic.real { background: #fffdf6; }
+.tc-pic img { width: 100%; height: 100%; object-fit: contain; border-radius: 18px; }
+.tc-pic.loading span { opacity: .35; }
+#ntk .ntk-reply .tc-prompt:has(.tc-pic) .tc-pic { width: 110px; height: 110px; }

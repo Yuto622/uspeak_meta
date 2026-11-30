@@ -1,0 +1,62 @@
+/* キッチンで りょうり（cook.js）。ブランドの 深緑・オレンジ・クリーム。 */
+#cook-dialog { width: min(820px, 94vw); max-height: 90vh; padding: 0; border: 0; border-radius: 26px; overflow: hidden; background: #fffbef; color: #1b3a2f; box-shadow: 0 20px 60px #0008; }
+#cook-dialog[open] { display: flex; flex-direction: column; }
+#cook-dialog::backdrop { background: #0c241ccc; }
+html[data-lang=ja] #cook-dialog .en, html:not([data-lang=ja]) #cook-dialog .ja { display: none; }
+.ck-head { display: flex; align-items: center; gap: 14px; padding: 14px 16px 12px 20px; background: linear-gradient(110deg, #1b3a2f, #2c5a46); color: #fff4d6; flex: none; }
+.ck-head small { display: block; font-size: 11px; letter-spacing: .16em; opacity: .8; font-weight: 800; }
+.ck-head h2 { margin: 0; font-size: 22px; color: #fff4d6; }
+.ck-hat { font-size: 34px; }
+.ck-x { margin-left: auto; width: 42px; height: 42px; border: 0; border-radius: 50%; background: linear-gradient(180deg, #ffb066, #e27a2d); color: #1b2a1f; font: 800 18px/1 inherit; cursor: pointer; box-shadow: 0 3px 0 #a9541b; }
+.ck-tip { margin: 0; padding: 10px 20px; background: #f4ecd8; font-weight: 700; font-size: 14px; color: #5d4a2c; flex: none; }
+.ck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 16px 18px 20px; overflow: auto; }
+.ck-card { display: grid; justify-items: center; gap: 4px; padding: 12px 10px 12px; border: 0; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 2px #eadfc4, 0 3px 0 #e2d5b5; cursor: pointer; font: inherit; color: inherit; transition: transform .12s; }
+.ck-card:hover { transform: translateY(-2px); }
+.ck-card.ok { box-shadow: inset 0 0 0 3px #e27a2d, 0 4px 0 #c96a22; }
+.ck-pic { display: grid; place-items: center; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 50% 42%, #fff4d6, #f2dca8); }
+.ck-pic img { width: 116px; height: 116px; object-fit: contain; }
+.ck-pic.big { width: 200px; height: 200px; } .ck-pic.big img { width: 196px; height: 196px; }
+.ck-emo { font-size: 56px; line-height: 1; }
+.ck-name { font-size: 19px; } .ck-ja { color: #6a7a6e; font-weight: 700; }
+.ck-needs { display: flex; gap: 6px; margin: 4px 0; }
+.ck-needs i { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: #f6f0e0; font-style: normal; }
+.ck-needs i img { width: 42px; height: 42px; object-fit: contain; } .ck-needs i .ck-emo { font-size: 24px; }
+.ck-needs i.no { opacity: .45; filter: grayscale(.8); }
+.ck-needs em { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; font: 900 11px/18px inherit; font-style: normal; text-align: center; color: #fff; background: #5aa572; }
+.ck-needs i.no em { background: #c0453a; }
+.ck-go { margin-top: 2px; padding: 6px 16px; border-radius: 999px; background: #ece4cf; font-weight: 800; font-size: 14px; color: #7a6a4e; }
+.ck-card.ok .ck-go { background: linear-gradient(180deg, #ffb066, #e27a2d); color: #1b2a1f; }
+.ck-wait { grid-column: 1 / -1; text-align: center; font-size: 30px; }
+.ck-stage { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; padding: 20px 24px 8px; }
+.ck-pot { position: relative; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; gap: 2px; width: 170px; height: 120px; padding: 10px; border-radius: 12px 12px 70px 70px; background: linear-gradient(180deg, #e0564a, #b5302a); box-shadow: inset 0 10px 0 #ffffff33, 0 8px 0 #7d1f1a; }
+.ck-pot i img { width: 46px; height: 46px; } .ck-pot i .ck-emo { font-size: 30px; }
+.ck-pot i { animation: ck-drop .45s cubic-bezier(.3, 1.5, .5, 1) both; }
+.ck-pot.mix { animation: ck-mix .5s ease-in-out infinite; }
+.ck-steam { position: absolute; left: 50%; top: -34px; width: 40px; height: 30px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(#fff9 30%, transparent 70%); animation: ck-steam 1.6s ease-in-out infinite; }
+.ck-order { display: grid; gap: 6px; padding: 16px 18px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 3px #e27a2d; position: relative; }
+.ck-order b { font-size: clamp(22px, 3.2vw, 30px); }
+.ck-order small { font-weight: 700; color: #6a7a6e; font-size: 14px; }
+.ck-say { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #1b3a2f; color: #fff; font-size: 20px; cursor: pointer; }
+.ck-choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 14px 24px; }
+.ck-ch { display: grid; place-items: center; aspect-ratio: 1; border: 0; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 2px #eadfc4, 0 4px 0 #e2d5b5; cursor: pointer; }
+.ck-ch img { width: 86%; height: 86%; object-fit: contain; } .ck-ch .ck-emo { font-size: 52px; }
+.ck-ch.bad { animation: ck-shake .4s; box-shadow: inset 0 0 0 3px #c0453a; }
+.ck-ch.good { transform: scale(1.08); box-shadow: inset 0 0 0 4px #5aa572, 0 4px 0 #3c7f52; }
+.ck-back { align-self: center; margin: 4px 0 16px; padding: 8px 18px; border: 0; border-radius: 12px; background: #ece4cf; font: 800 14px/1.2 inherit; color: #5d4a2c; cursor: pointer; }
+.ck-done { position: relative; display: grid; justify-items: center; gap: 8px; padding: 30px 24px 24px; text-align: center; }
+.ck-done h2 { margin: 6px 0 0; font-size: 30px; }
+.ck-done p { margin: 0; font-weight: 700; color: #4f6a5a; }
+.ck-gift { padding: 8px 16px; border-radius: 14px; background: #fff4e6; color: #b0561a !important; }
+.ck-burst { position: absolute; top: 24px; width: 260px; height: 260px; border-radius: 50%; background: repeating-conic-gradient(#ffd34d55 0 10deg, transparent 10deg 20deg); animation: ck-spin 8s linear infinite; z-index: 0; }
+.ck-done > :not(.ck-burst) { position: relative; z-index: 1; }
+.ck-row { display: flex; gap: 10px; margin-top: 8px; }
+.ck-row button { min-height: 48px; padding: 8px 22px; border: 0; border-radius: 14px; font: 800 16px/1.2 inherit; cursor: pointer; }
+.ck-more { background: linear-gradient(180deg, #ffb066, #e27a2d); color: #1b2a1f; box-shadow: 0 3px 0 #a9541b; }
+.ck-close { background: #1b3a2f; color: #fff4d6; }
+@keyframes ck-drop { from { transform: translateY(-60px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ck-mix { 50% { transform: rotate(-4deg) translateY(-3px); } }
+@keyframes ck-steam { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); } 50% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -20px) scale(1.3); } }
+@keyframes ck-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes ck-spin { to { transform: rotate(360deg); } }
+@media (max-width: 640px), (max-height: 560px) { .ck-stage { grid-template-columns: 1fr; justify-items: center; padding-top: 10px; } .ck-pot { width: 140px; height: 90px; } .ck-choices { gap: 8px; padding: 8px 14px; } .ck-pic { width: 90px; height: 90px; } .ck-pic img { width: 86px; height: 86px; } }
+@media (prefers-reduced-motion: reduce) { .ck-pot i, .ck-pot.mix, .ck-steam, .ck-burst { animation: none; } }

@@ -6,7 +6,7 @@
 import { chibiMaker, chibiBody } from './island-cast.js';
 import { FEAT } from './avatar-chibi.js';
 import { residentLookOf, residentKeyOf, dressResident } from './resident-looks.js';
-import { registerFolkBody } from './avatar-vrm-game.js';
+import { registerFolkBody, vroidKeyFor } from './avatar-vrm-game.js';
 
 const SKIN = [0xf1c9a2, 0xe8c39a, 0xdba57e, 0xc68d65, 0xa9714d, 0x865738];
 const HAIR = [0x2b2622, 0x4a3426, 0x73604b, 0xa9744a, 0xd9b36a, 0xc3c9cb, 0x8a3b2a, 0x39445e];
@@ -59,5 +59,7 @@ export function buildVillager(box, g, { color, seed, face = null }) {
   else if (ex === 'bag') FEAT.bag(add, c, 0xb89962);
   else if (ex === 'bow') { for (const s of [-1, 1]) add('K', 0xd9534f, [s * 0.16, 1.26, 0.4], [0.24, 0.3, 0.12], [0, 0, s * Math.PI / 2]); add('S', 0xd9534f, [0, 1.26, 0.42], [0.12, 0.12, 0.1]); }
   g.scale.set(L.wide, L.tall, L.wide);
+  // 島の 上で 近くに いると VRoid の 体（たねで きまる 町の 人の 体・2026-11：メインの島 いがいの 島の 人も）。
+  if (!face) registerFolkBody(g, vroidKeyFor(seed));
   return g;
 }

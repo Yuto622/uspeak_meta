@@ -152,7 +152,12 @@ export function createFoodGive({ player, food, send, toast, speak = null, isOnli
     const fav = fr?.favourite ? `<p class="gv-fav">${L('Loves', 'だいすき')}：<span translate="no">${esc(fr.favourite)}</span></p>` : '';
     const talkBtn = canTalk ? `<button type="button" class="gv-talk">💬 <span>${isJa() ? `${who(name)} と はなす` : `Talk to ${who(name)}`}</span><kbd>T</kbd></button>` : '';
     if (!state.id && !fr && talkBtn) act = '';        // まだ なにも あげて いない 住民：はなす だけ
-    panel.innerHTML = `${fr ? `<div class="gv-friend"><span class="gv-title">${isJa() ? `${who(name)} と なかよし` : `Friends with ${who(name)}`}</span>${meter(fr.points)}</div>${fav}` : ''}<div class="gv-row">${act}${talkBtn}</div>`;
+    // あげると なにが おきるか（2026-11）：♥ が ふえる → ♥3 で いえに よんで くれる。てりょうりは 2 ばい。
+    const hearts = fr?.hearts || 0;
+    const why = full ? '' : `<p class="gv-why">${hearts < 3
+      ? L('🎁 Give food → ♥ goes up! At ♥3 they invite you home. 🍳 Home-cooked = ×2', '🎁 あげると ♥ が ふえる → ♥3 で おうちに よんで くれるよ！ 🍳 てりょうりは 2 ばい')
+      : L('🎁 Give food → ♥ goes up. Talk to visit their home! 🍳 Home-cooked = ×2', '🎁 あげると ♥ が ふえるよ。はなすと おうちに いけるよ！ 🍳 てりょうりは 2 ばい')}</p>`;
+    panel.innerHTML = `${fr ? `<div class="gv-friend"><span class="gv-title">${isJa() ? `${who(name)} と なかよし` : `Friends with ${who(name)}`}</span>${meter(fr.points)}</div>${fav}` : ''}${why}<div class="gv-row">${act}${talkBtn}</div>`;
     panel.hidden = false;
     const btn = panel.querySelector('.gv-btn');
     if (btn) btn.onclick = give;
