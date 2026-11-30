@@ -1,6 +1,7 @@
 // Multiplayer client layer. Owns the Colyseus room, the 20 Hz position stream, remote
 // avatars, reconnection (iPad background / lock / reload), server-authoritative wallet
 // mirroring, chat and teacher commands. Offline mode = this module stays idle.
+import { createIslandStory } from './island-story.js';
 import { setClockSkew, setClassOpen } from './shop-hours.js';
 import { NET, STORAGE_KEYS, resolveServerUrl, defaultClassCode, storage } from './net-config.js';
 import { createIslandPick } from './mini-pick.js';
@@ -516,6 +517,8 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     answer: (key, p) => villagerWait('res', key, () => room.send('vtalk:answer', { key, ...p })),
   };
   social = createNpcSocial({ player, camera, rpg, food, send: plainSend, toast, speak, isOnline: () => state.mode === 'online', give: (info, id) => foodGive.giveTo(info, id), reply: villagerTalk });
+  // 島の ものがたり（island-story.js）：「はじめの100」の 9 章で メインの島が なおって いく。案内人は キャプテン・マリン。
+  const story = createIslandStory({ scene, rpg, player, talk: social.talk, toast, onOpenBook: () => { try { dispatchEvent(new CustomEvent('uspeak:task-walk')); } catch { /* */ } } });
   clerk = createShopClerk({ send: (t, m) => { sendMove(); plainSend(t, m); }, social, toast, isOnline: () => state.mode === 'online', onFood: (m) => food?.apply(m), onWallet: (w) => applyWallet(w) });
   // としょかんの 中（library.js）：ほんだな＝よみもの島の 本だな、つくえ＝しゅくだい・ふくしゅう・たんごちょう（どれも 前から ある 画面）。
   library = createLibrary({
@@ -1491,6 +1494,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
 
   function update(t, dt, { moving = false, running = false } = {}) {
     petBuddy.update(dt, moving);
+    story.update(t, dt);
     foodGive.update(t, dt);
     bikeRide.update(t, dt);
     taskGuide.update(t);
@@ -1583,6 +1587,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     get mode() { return state.mode; },
     get sessionId() { return state.sessionId; },
     get room() { return room; },
+    story,
     get shops() { return { planetarium, library, ...venues }; },   // 検査・実機の しらべもの用（プラネタリウム・すいぞくかん など 中の 画面）
     get wallet() { return state.wallet; },
     get remotes() { return remotes; },

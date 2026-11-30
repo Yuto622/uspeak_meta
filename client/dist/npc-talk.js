@@ -9,7 +9,7 @@
 // ・なかよしの ❤（food.state.friends）を いっしょに 出す。❤ が たりると「いえに いく」（きめるのは 部屋＝home:visit）。
 import * as THREE from './three.module.js';
 import { buildVillager } from './villager.js';
-import { chibiMaker, CHIBI_INK } from './island-cast.js';
+import { chibiMaker, CHIBI_INK, buildCastMember } from './island-cast.js';
 import { isJa, onLangChange } from './i18n.js';
 import { phaseAt } from './world-clock.js';
 import { seasonNow } from './main-seasons.js';
@@ -117,6 +117,20 @@ function builtShots(who) {
   if (portraitsEnabled()) return Promise.resolve(portraitSet(who));   // 【2D の 立ち絵】ひょうじょう 8 まい（SVG）
   // 島の キャラクター（spot.cast。いまは ゆぴちゃん だけ）は その 子の 絵（yupi.js）。
   if (who?.cast === 'yupi') return import('./yupi.js').then((m) => m.yupiPortraits()).catch(() => null);
+  // ほかの 島の キャラクター（キャプテン・マリン など・island-cast.js）：その 子の 3D を そのまま（ひょうじょうは かえない）。
+  if (who?.cast) {
+    const id = `cast:${who.cast}`;
+    if (!shots.has(id)) {
+      shots.set(id, import('./food-real.js').then(({ renderShots }) => renderShots(EXPRESSIONS, () => {
+        const body = buildCastMember(who.cast); if (!body) return new THREE.Group();
+        const k = 0.76, outer = new THREE.Group(), tilt = new THREE.Group();
+        body.scale.multiplyScalar(k); body.position.y = -1.7 * k; tilt.add(body); tilt.rotation.x = -0.2; tilt.position.y = 0.6; outer.add(tilt);
+        outer.traverse = (fn) => { const seen = new Set(); THREE.Object3D.prototype.traverse.call(outer, (o) => { for (const m of [].concat(o.material || [])) seen.add(m); }); for (const m of seen) fn({ material: m }); };
+        return outer;
+      }, { size: 320, look: 0.52, turn: -0.2 })).catch(() => null));
+    }
+    return shots.get(id);
+  }
   const id = `${who.seed}|${who.color}`;
   if (!shots.has(id)) {
     shots.set(id, import('./food-real.js')
@@ -280,7 +294,7 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
     ui.acts.innerHTML = acts;
     // もって いる たべものを そのまま あげる（2026-11：「話してるときに 食べ物 もってたら 簡単に あげれるように」）。おすと 1 こ わたす。きめるのは 部屋。
     let items = []; try { items = (bag() || []).filter((b) => b && b.id && b.n > 0).slice(0, 6); } catch { items = []; }
-    const giftOn = !!onGive && items.length > 0 && !state.choice && !clerkNow && !gateNow;
+    const giftOn = !!onGive && items.length > 0 && !state.choice && !clerkNow && !gateNow && info0(state).mode !== 'story';
     const frNow = friendOf(who.key); let rr = null; try { rr = rules(); } catch { rr = null; }
     const capped = giftOn && frNow && (Number(frNow.left) <= 0 || Number(frNow.hearts) >= (Number(rr?.max) || 10));
     ui.gift.hidden = !giftOn;
@@ -380,13 +394,13 @@ export function createNpcTalk({ speak = null, friends = () => ({}), rules = () =
       if (mode === 'thanks' && info.reaction?.en) lines = [{ en: info.reaction.en, ja: info.reaction.ja, mood: info.reaction.kind === 'love' ? 'love' : info.reaction.kind === 'dislike' ? 'shy' : 'happy' }];
       else if (mode === 'thanks') lines = [info.favourite ? set.favourite : set.thanks];
       else if (mode === 'welcome') lines = [set.welcome];
-      else if (mode === 'clerk' || mode === 'gate') lines = (info.lines || []).slice();
+      else if (mode === 'clerk' || mode === 'gate' || mode === 'story') lines = (info.lines || []).slice();   // story＝島の ものがたりの 案内人（island-story.js）
       else if (mode === 'home') { lines = homeTalk({ personality: who.personality, turn, hearts }); turns.set(who.key, turn + 1); }
       else { lines = conversation({ personality: who.personality, hearts, phase, season, turn, extra: who.lines }); turns.set(who.key, turn + 1); }
       state.variant = mode === 'home' || mode === 'welcome' || info.inHome ? 'home' : 'talk';
       // はじめて ❤ が たりた とき：さそいの ことばと 2 つの ボタン。
       state.choice = false;
-      if (state.variant !== 'home' && mode !== 'clerk' && mode !== 'gate' && fr?.invited && !invitedSet().has(who.key)) {
+      if (state.variant !== 'home' && mode !== 'clerk' && mode !== 'gate' && mode !== 'story' && fr?.invited && !invitedSet().has(who.key)) {
         lines = lines.concat([set.invite]); state.choice = true; markInvited(who.key);
       }
       state.who = who; state.lines = lines; state.at = 0; state.pics = null; state.open = true;

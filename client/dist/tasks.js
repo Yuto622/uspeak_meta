@@ -41,6 +41,7 @@ export function createTaskCard({ send = () => {}, isOnline = () => false, guide 
   };
 
   function render() {
+    try { dispatchEvent(new CustomEvent('uspeak:tasks', { detail: data })); } catch { /* 古い ブラウザ */ }   // 島の ものがたり（island-story.js）
     const hw = data?.homework || null;
     const on = !!data && isOnline() && (!data.all || !!hw || data.skipped > 0);
     // 光の 道は 宿題が あれば しゅくだいの いえへ（1 わくめ と 同じ）。
@@ -72,6 +73,7 @@ export function createTaskCard({ send = () => {}, isOnline = () => false, guide 
         <span class="task-fold" aria-hidden="true">${folded ? '▾' : '▴'}</span>
       </button>
       <div class="task-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      <button type="button" class="task-story-btn">📖 ${tr('しまの ものがたり')}</button>
       ${folded && (hw || first) ? `<div class="task-mini">
         <span class="task-mini-text">${hw ? `📝 ${esc(hw.title)}` : `🎯 ${esc(text(first))}`}</span>
         ${hw ? `<b>${hw.answered}/${hw.total}</b>` : (first.need > 1 ? `<b>${first.have}/${first.need}</b>` : '')}
@@ -101,7 +103,9 @@ export function createTaskCard({ send = () => {}, isOnline = () => false, guide 
       ${data.skipped > 0 ? `<button type="button" class="task-unskip-btn">↩ ${tr('スキップした {0}こ を もどす', [data.skipped])}</button>` : ''}`;
   }
 
+  addEventListener('uspeak:task-walk', () => { if (!guide?.walking) guide?.walk(); render(); });   // 📖 しまの ものがたりの「つぎの やることへ」
   card.addEventListener('click', (e) => {
+    if (e.target.closest('.task-story-btn')) { dispatchEvent(new CustomEvent('uspeak:story-open')); return; }
     if (e.target.closest('.task-walk-btn')) { guide?.walk(); render(); return; }
     if (e.target.closest('.task-guide-btn')) { guide?.toggle(); render(); return; }
     if (e.target.closest('.task-hw-go')) { openHomework?.(); return; }

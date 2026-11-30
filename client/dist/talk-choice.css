@@ -93,3 +93,8 @@
   #ntk .ntk-reply .tc-opts{gap:4px}
   #ntk .ntk-reply .tc-opt{min-height:36px;padding:4px 10px}
 }
+/* 問題の 絵（文の おわりの 絵文字を 大きく・talk-choice.js） */
+.tc-pic { display: grid; place-items: center; width: 92px; height: 92px; margin: 2px auto 8px; border-radius: 22px; background: #fffdf6; box-shadow: 0 4px 0 #e6c563, inset 0 0 0 3px #e27a2d; font-size: 60px; line-height: 1; }
+#ntk .ntk-reply .tc-prompt:has(.tc-pic) { display: flex; align-items: center; gap: 14px; }
+#ntk .ntk-reply .tc-prompt:has(.tc-pic) .tc-pic { margin: 0; flex: none; }
+#ntk .ntk-reply .tc-prompt:has(.tc-pic) .tc-line { flex: 1 1 auto; }

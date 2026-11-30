@@ -19,9 +19,13 @@ export function mountTalk(root, item, { speak, onPick, onSaid, onDone, micAllowe
   const Speech = speechRecognitionCtor();
   const mic = !!(micAllowed && Speech && onSaid);
   const letters = 'ABCD';
+  // 「What's this? 🧢」の ように 文の おわりの 絵文字は、小さいと なにか わからない（2026-11）。大きな 絵の カードに して 文から 外す。
+  const picM = String(item.say || '').match(/\s*((?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*\s*)+)$/u);
+  const pic = picM ? picM[1].trim() : '';
+  const sayText = pic ? String(item.say).slice(0, picM.index).trim() : item.say;
   root.innerHTML = `<div class="tc" translate="no" data-revealed="0">
     <div class="tc-head"><span class="npc-tag">${esc(item.tag || '')}</span><h2>${esc(item.who || '')}</h2></div>
-    <div class="tc-prompt"><div class="tc-line"><strong class="tc-say">${esc(item.say)}</strong>
+    <div class="tc-prompt">${pic ? `<div class="tc-pic" aria-hidden="true">${esc(pic)}</div>` : ''}<div class="tc-line"><strong class="tc-say">${esc(sayText)}</strong>
       <button type="button" class="tc-sp tc-sp-say" aria-label="Listen">🔊</button></div>
       <p class="tc-ja tc-say-ja">${esc(item.ja)}</p></div>
     <div class="tc-tools">
