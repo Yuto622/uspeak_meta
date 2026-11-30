@@ -13,6 +13,7 @@
 //   門の 手前までは 歩けて、むこう半分は 当たり判定。ぶつかったら いつもの お知らせ。
 // ・**描く 回数**：橋 1 本＝ 木と 石を まとめた 1 回 ＋ あかり 1 回（＋ 道しるべの 札 2 まい）。長さは 関係ない。
 //   あかりは 夜に emissive だけ 強く する（光源は 足さない）。
+import { registerSign } from './sign-fit.js';
 import * as THREE from './three.module.js';
 import { LINKS, linksOf, otherEnd, project, onDeck, deckY, pointAt, drawBridgeStubs, REST_HALF, REST_WIDE } from './bridges-data.js';
 import { REGION_BY_ID } from './rpg-data.js';
@@ -57,6 +58,7 @@ export function createBridges({ scene, player, camera, rpg, park, atmosphere, to
     };
     s.userData.repaint();
     s.position.set(x, y, z); s.scale.set(width, width / 7.68, 1); s.renderOrder = 1;
+    registerSign(s);   // 近いと 画面を ふさがない（sign-fit.js）
     parent.add(s); signs.push(s);
     return s;
   }

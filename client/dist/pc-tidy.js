@@ -13,6 +13,18 @@ if (rail) {
   view.setAttribute('aria-expanded', 'false');
   view.onclick = () => { const on = document.body.classList.toggle('pc-view-open'); view.setAttribute('aria-expanded', String(on)); };
   rail.append(view);
+  // 2026-11：人気ゲーム（どうぶつの森の スマホ・原神の すみの アイコン）の ように、右の ボタンは「📱 メニュー」1 つに しまう。
+  // いつも 出すのは ちず・もちもの・メニュー だけ。おすと ならび、どれかを おすか ほかを さわると しまう。
+  const menu = document.createElement('button');
+  menu.type = 'button';
+  menu.className = 'pc-menu-toggle';
+  menu.innerHTML = '<span aria-hidden="true">📱</span><b class="en">Menu</b><i class="ja">メニュー</i>';
+  menu.setAttribute('aria-expanded', 'false');
+  const setMenu = (on) => { document.body.classList.toggle('pc-menu-open', on); menu.setAttribute('aria-expanded', String(on)); };
+  menu.addEventListener('click', (e) => { e.stopPropagation(); setMenu(!document.body.classList.contains('pc-menu-open')); });
+  rail.append(menu);
+  rail.addEventListener('click', (e) => { const b = e.target.closest('button, a'); if (b && b !== menu && !b.classList.contains('pc-view-toggle') && !b.closest('.scenery-controls') && !b.closest('#hunger')) setMenu(false); });
+  document.addEventListener('pointerdown', (e) => { if (document.body.classList.contains('pc-menu-open') && !rail.contains(e.target)) setMenu(false); });
   const tidy = () => {
     rail.classList.toggle('pc-tidy', pc.matches);
     const dock = document.querySelector('main > .top-dock');

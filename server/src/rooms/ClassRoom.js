@@ -1823,9 +1823,9 @@ export class ClassRoom extends Room {
       // left. Same unit as the value in all three, so "あと4分" and "あと7問" mean what
       // they say without the child converting anything.
       cards: [
-        { id: 'time', ja: '総学習時間', en: 'Study time', value: minutes, unit: '分', per: 5, toNext: 5 - (minutes % 5) },
-        { id: 'answers', ja: '総正解数', en: 'Answers right', value: priv.stats.correct, unit: '問', per: 25, toNext: 25 - (priv.stats.correct % 25) },
-        { id: 'days', ja: '総学習日数', en: 'Days studied', value: priv.study.days, unit: '日', per: 30, toNext: 30 - (priv.study.days % 30) },
+        { id: 'time', ja: 'ぜんぶの じかん', en: 'Study time', value: minutes, unit: 'ふん', per: 5, toNext: 5 - (minutes % 5) },
+        { id: 'answers', ja: 'せいかいの かず', en: 'Answers right', value: priv.stats.correct, unit: 'もん', per: 25, toNext: 25 - (priv.stats.correct % 25) },
+        { id: 'days', ja: 'べんきょうした 日', en: 'Days studied', value: priv.study.days, unit: '日', per: 30, toNext: 30 - (priv.study.days % 30) },
       ],
       accuracy: answers ? Math.round((priv.stats.correct / answers) * 100) : null,
       attempts: answers,
@@ -3518,7 +3518,7 @@ export class ClassRoom extends Room {
     const item = PROPS.get(String(msg?.id || ''));
     if (!item) return fail('no such furniture');
     // かぐ屋の 前か、じぶんの へやの 中（パソコンの オンライン ショップ・2026-11）。ほかの 場所からは 買えない。
-    if (!this.atTownSpot(client.sessionId, 'furniture') && !this.inRoom(client.sessionId)) return fail('too far', { spot: this.townSpotPayload('furniture') });
+    if (!this.atFurnitureShop(client.sessionId) && !this.inRoom(client.sessionId)) return fail('too far', { spot: this.townSpotPayload('furniture') });
     if (priv.props.includes(item.id)) return fail('already yours');
     if (priv.wallet.coins < item.price) return fail('not enough coins', { need: item.price, coins: priv.wallet.coins });
     // かぐ屋の 前では 英語で たのんだ あとだけ。へやの パソコンの ネットショップ（in:room）は ウェブの お店なので 前の まま。
@@ -3554,6 +3554,11 @@ export class ClassRoom extends Room {
 
   // Furniture goes in when the child is inside their own room. Rooms are not shared, so
   // there is nobody else's sofa to stand on.
+  // かぐ屋：まちづくり島の かぐ屋の 前、または メインの島の ROYAL HOME の 中（venue.js の space `in:main:furniture`・2026-11：品の まえで 買う）。
+  atFurnitureShop(sessionId) {
+    return this.atTownSpot(sessionId, 'furniture') || this.state.players.get(sessionId)?.space === 'in:main:furniture';
+  }
+
   inRoom(sessionId) {
     const player = this.state.players.get(sessionId);
     return !!player && player.space === 'in:room';
@@ -4202,7 +4207,7 @@ export class ClassRoom extends Room {
     if (shop === 'prop') {
       const f = PROPS.get(id);
       if (!f) throw new OrderError('no such furniture');
-      if (!this.atTownSpot(sessionId, 'furniture')) throw new OrderError('too far');
+      if (!this.atFurnitureShop(sessionId)) throw new OrderError('too far');
       if (priv.props.includes(f.id)) throw new OrderError('already yours');
       afford(f.price);
       // 1,200 しゅるい いじょう：まぎらわしく ない ように 名前の ちがう 品を いくつか ひろう。

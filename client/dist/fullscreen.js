@@ -113,6 +113,19 @@ if (offer) {
   button.addEventListener('click', (e) => { e.stopPropagation(); press(); });
   document.body.append(button);
   applyDom(button);
+  // 2026-11：まんなかの 大きな ボタンは さいしょの 12 びょう だけ。そのあとは 上の バーの 小さな ⛶（せっていの ような 場所）。
+  // ずっと まんなかに あると、お知らせや 建物の「そとへ」に 重なった（人気ゲームは 全画面を 1 回 きくか せっていの 中）。
+  let compact = false;
+  const tuck = () => {
+    if (compact) return;
+    const stats = document.querySelector('header .stats');
+    if (!stats) return;
+    compact = true;
+    button.classList.add('fs-compact');
+    button.setAttribute('aria-label', 'ぜんがめんに する'); button.title = 'ぜんがめんに する';
+    stats.insertBefore(button, stats.querySelector('.more-button'));
+  };
+  setTimeout(tuck, 12000);
 
   // アカウントを 作る 画面（すがた えらび）の ボタン。ダイアログは 島の ボタンより 上に 出るので、中にも 置く。
   // 右の ボタンの 列は いっぱいなので、左の すがたの 下に 置く。

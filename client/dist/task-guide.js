@@ -111,8 +111,8 @@ export function createTaskGuide({ scene, player, rpg }) {
   }
   // 画面の ボタンを おす タスク（go.ui）：道の かわりに その ボタンを 光らせる。名前は 部屋の engine.js の GO_RULES と そろえる。
   const UI = {
-    worldmap: '#mapbtn, #flight-button, #rail-toggle', wordbook: '#journal', fishdex: '.fw-dexdock, #fishing-button', fishing: '#fishing-button',
-    bag: '#hunger', ranking: '#rank-button', dash: '#record-button', buddy: '#rpg-buddy-button, #rpg-seek',
+    worldmap: '#mapbtn, #flight-button, #rail-toggle', wordbook: '#journal', fishdex: '.fw-dexdock, #fishing-button, .pc-menu-toggle', fishing: '#fishing-button, .pc-menu-toggle',
+    bag: '#hunger', ranking: '#rank-button, .pc-menu-toggle', dash: '#record-button, #me-button', buddy: '#rpg-buddy-button, #rpg-seek, .pc-menu-toggle',
   };
   let uiOn = '';
   function glowUi(name) {

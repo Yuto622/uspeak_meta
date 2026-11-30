@@ -220,7 +220,7 @@ export function tickFolkBodies(dt, { scene, center, own, light }) {
   const here = [], world = new THREE.Vector3();
   for (const g of live) {
     const r = rootOf(g);
-    if (r !== scene) {
+    if (r !== scene && !(g === own && r?.isScene)) {   // じぶんの 体は 建物の 中（べつの シーン）でも VRoid
       // シーンから 外れた 体（作りなおし・出て いった 子）。すがた えらびの プレビューは べつの シーンなので さわらない
       thaw(g);
       if (!r.isScene && !g.parent) { g.userData.folk.idle += dt; if (g.userData.folk.idle > 2) { dropLod(g, 'near'); dropLod(g, 'far'); live.delete(g); } }

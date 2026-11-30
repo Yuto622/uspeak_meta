@@ -249,3 +249,6 @@ body[data-arcade] .fs-button, body[data-race] .fs-button, body[data-gp] .fs-butt
 /* 建物の 中の「そとへ」の 帯（#lib-bar・#plan-bar・#home-bar・.venue-bar）と 同じ 場所に 重なって、
    「そとへ」が おせなかった（水族館から 出にくい）。帯が 出て いる あいだは ⛶ を 下へ。 */
 body:has(#lib-bar:not([hidden]), #plan-bar:not([hidden]), #home-bar:not([hidden]), .venue-bar:not([hidden])) .fs-button { top: calc(env(safe-area-inset-top, 0px) + 126px); }
+/* 12 びょう たったら 上の バーの 小さな ⛶（fullscreen.js の tuck）。 */
+.fs-button.fs-compact { position: static; transform: none; z-index: auto; width: 32px; height: 32px; min-height: 0; padding: 0; justify-content: center; border: 0; border-radius: 10px; background: #e5e9dc; color: #1b3a2f; box-shadow: none; }
+.fs-button.fs-compact span:not([aria-hidden]) { display: none; }

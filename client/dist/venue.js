@@ -26,23 +26,32 @@ export const VENUES = {
     rooms: [{ x0: -12.6, x1: 12.6, z0: -24.6, z1: 15.2, top: 11.5 }, { x0: -7.6, x1: 7.6, z0: 14.8, z1: 24.6, top: 4.6 }, { x0: 13, x1: 19.6, z0: -20.6, z1: 11.6, top: 3.1 }],
     exit: { x: 0, z: 24.1, r: 2.6 }, light: { sky: 0x9fd6ff, ground: 0x0d2a3a, hemi: 0.9, sun: 0.25 }, bg: 0x000000, fov: 60,
   },
+  // 2026-11：ふくや・MAISON U・ROYAL HOME は どうぶつの森の お店の ように（shop-rooms.js）。
+  // マネキン・台の 品は 本物の 品で、近づくと カードが 出て 買える（displays）。店員さんにも 話しかけられる（clerk）。
+  // space＝部屋に つたえる 場所の 名前（`in:main:<spot>`＝部屋の atPlace が「その お店の 中」と みとめる）。
+  clothes: {
+    icon: '👕', en: 'U-SPEAK CLOTHES', ja: 'ふくや', where: ['CLOTHES SHOP', 'ふくや'], spotKind: 'wear_shop', space: 'in:main:clothes', clerkSpot: 'clothes',
+    load: async () => (await import('./shop-rooms.js')).buildShopRoom('clothes'),
+    rooms: [{ x0: -7.9, x1: 7.9, z0: -6.3, z1: 6.0, top: 5.0 }],
+    exit: { x: 0, z: 6.0, r: 1.5 }, light: { sky: 0xfff4e0, ground: 0x9a7a55, hemi: 2.0, sun: 1.1 }, bg: 0x2a2018, fov: 62,
+  },
   boutique: {
-    icon: '👗', en: 'MAISON U', ja: 'MAISON U ふくの おみせ', where: ['MAISON U', 'ふくの おみせ'],
-    load: async () => (await import('./boutique-real.js')).buildBoutique(),
-    rooms: [{ x0: -7.3, x1: 7.3, z0: -6.3, z1: 6.2, top: 7.2 }],
-    exit: { x: -4.6, z: 6.75, r: 1.5 }, light: { sky: 0xfff2e0, ground: 0x8f8a80, hemi: 1.9, sun: 1.3 }, bg: 0x1a2230, fov: 62,
+    icon: '👗', en: 'MAISON U', ja: 'MAISON U ふくの おみせ', where: ['MAISON U', 'ふくの おみせ'], space: 'in:main:boutique',
+    load: async () => (await import('./shop-rooms.js')).buildShopRoom('boutique'),
+    rooms: [{ x0: -7.9, x1: 7.9, z0: -6.3, z1: 6.0, top: 5.0 }],
+    exit: { x: 0, z: 6.0, r: 1.5 }, light: { sky: 0xfff0e0, ground: 0x4a4a5a, hemi: 1.7, sun: 1.0 }, bg: 0x101420, fov: 62,
   },
   furniture: {
-    icon: '🛋', en: 'ROYAL HOME', ja: 'ROYAL HOME かぐの おみせ', where: ['ROYAL HOME', 'かぐの おみせ'],
-    load: async () => (await import('./boutique-real.js')).buildFurnitureShowroom(),
-    rooms: [{ x0: -8.3, x1: 8.3, z0: -6.3, z1: 6.2, top: 5.3 }],
-    exit: { x: 0, z: 6.75, r: 1.5 }, light: { sky: 0xfff2e0, ground: 0x8f8a80, hemi: 1.9, sun: 1.3 }, bg: 0x1a2230, fov: 62,
+    icon: '🛋', en: 'ROYAL HOME', ja: 'ROYAL HOME かぐの おみせ', where: ['ROYAL HOME', 'かぐの おみせ'], space: 'in:main:furniture',
+    load: async () => (await import('./shop-rooms.js')).buildShopRoom('furniture'),
+    rooms: [{ x0: -7.9, x1: 7.9, z0: -6.3, z1: 6.0, top: 5.0 }],
+    exit: { x: 0, z: 6.0, r: 1.5 }, light: { sky: 0xfff2e0, ground: 0x8f6a50, hemi: 1.9, sun: 1.1 }, bg: 0x2a1a14, fov: 62,
   },
 };
 
 // catches＝すいぞくかんで およぐ さかなの 一覧を かえす 関数（Promise でも よい・aquarium-catch.js）。入る たびに よんで、
 // 中の 形の setCatch() に わたす（その あいだに 図鑑が ふえて いても 入りなおすと ふえる）。onEnter＝入った ときに 1 回（部屋に 最新を たのむ）。
-export function createVenue(id, { player, camera, toast = () => {}, rpg = null, catches = null, onEnter = null }) {
+export function createVenue(id, { player, camera, toast = () => {}, rpg = null, catches = null, onEnter = null, onBuy = null, onClerk = null }) {
   const V = VENUES[id];
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(V.bg);
@@ -61,11 +70,35 @@ export function createVenue(id, { player, camera, toast = () => {}, rpg = null, 
     for (const ev of ['pointerdown', 'touchstart', 'mousedown']) bar.addEventListener(ev, (e) => e.stopPropagation());
   } catch { bar = null; }
 
+  // 品の カード（2026-11：どうぶつの森の ように 品の まえに 立つと「これは なに・いくら・かう」）。店員さんの まえでは「はなす」。
+  let card = null, cardKey = '';
+  try {
+    card = document.createElement('div'); card.className = 'venue-look'; card.hidden = true; card.setAttribute('translate', 'no');
+    document.body.appendChild(card);
+    for (const ev of ['pointerdown', 'touchstart', 'mousedown']) card.addEventListener(ev, (e) => e.stopPropagation());
+    card.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b || !card.item) return;
+      if (b.dataset.do === 'buy') onBuy?.(card.item);
+      if (b.dataset.do === 'talk') onClerk?.(card.item);
+    });
+  } catch { card = null; }
+  const esc2 = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function showCard(item) {
+    if (!card) return;
+    const key = item ? `${item.kind}:${item.id || item.key}` : '';
+    if (key === cardKey) return;
+    cardKey = key; card.item = item;
+    if (!item) { card.hidden = true; return; }
+    card.innerHTML = item.kind === 'clerk'
+      ? `<span class="vl-icon">💬</span><div class="vl-text"><b>${esc2(item.name)}</b><small>${bi('Talk to the clerk', 'てんいんさんと はなす')}</small></div><button type="button" class="vl-go" data-do="talk">${bi('Talk', 'はなす')}</button>`
+      : `<span class="vl-icon">${esc2(item.icon || '🛍')}</span><div class="vl-text"><b>${esc2(item.ja)}</b><small>${esc2(item.en)}</small></div><span class="vl-price"><i>◈</i> ${item.price}</span><button type="button" class="vl-go" data-do="buy">🛍 ${bi('Buy', 'かう')}</button>`;
+    card.hidden = false;
+  }
   const dialogOpen = () => { try { return !!document.querySelector('dialog[open]'); } catch { return false; } };
 
   // 外の 戸口の すぐ 前（世界の 座標）。
   function outside() {
-    const main = rpg?.main, sp = main?.data?.spots?.find((s) => s.kind === id);
+    const main = rpg?.main, sp = main?.data?.spots?.find((s) => s.kind === (V.spotKind || id));
     if (sp && typeof main.origin === 'function') { const o = main.origin(); return { x: o.x + sp.x, z: o.z + sp.z + 2.2, r: 0 }; }
     return null;
   }
@@ -134,6 +167,7 @@ export function createVenue(id, { player, camera, toast = () => {}, rpg = null, 
       if (where && whereWas !== null && restore) where.innerHTML = whereWas;
       whereWas = null;
       if (bar) bar.hidden = true;
+      showCard(null);
     } catch { /* */ }
     return true;
   }
@@ -155,6 +189,14 @@ export function createVenue(id, { player, camera, toast = () => {}, rpg = null, 
     built.update?.(t);
     const n = Math.round((rpg?.main?.night ?? 0) * 20) / 20;
     if (n !== night) { night = n; built.setNight?.(n); }
+    // 品・店員さんの まえ：カード
+    if (built.displays || built.clerk) {
+      let best = null, bd = 1.7;
+      for (const d of built.displays || []) { const dd = Math.hypot(player.position.x - d.x, player.position.z - d.z); if (dd < bd) { bd = dd; best = d; } }
+      const c = built.clerk;
+      if (c && onClerk && Math.hypot(player.position.x - c.x, player.position.z - (c.z + 1.6)) < 1.6) best = { kind: 'clerk', key: c.key, name: c.name };
+      showCard(dialogOpen() || document.body.dataset.npcTalk ? null : best);
+    }
     const ex = V.exit;
     if (!cooldown && !dialogOpen() && Math.abs(player.position.x - ex.x) < ex.r && player.position.z > ex.z) leave();
   }
@@ -210,7 +252,7 @@ export function createVenue(id, { player, camera, toast = () => {}, rpg = null, 
   }
 
   return {
-    id, scene, state, enter, leave, blocked, update, updateCamera, minimap, refresh,
+    id, scene, state, enter, leave, blocked, update, updateCamera, minimap, refresh, space: V.space || '',
     get catchReady() { return lastCatch; },
     get active() { return state.active; },
     get built() { return built; },

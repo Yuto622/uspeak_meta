@@ -1,0 +1,28 @@
+/* メニューの わくを 1 つに（2026-11）。人気ゲーム（どうぶつの森・ポケモン）の ように、どの メニューも
+   同じ 頭の 色（ブランドの 深緑）・同じ ✕（右上の オレンジの まる）。中身の 色は それぞれの まま。
+   対象：きせかえ・マイページ・もちもの・ランキング・ロードマップ。足す ときは 下の 2 つの 一覧に。 */
+:is(#wear-close, #dash-close, #bag-dialog .fd-x, #daily-close, #roadmap-dialog .rm-close) {
+  width: 40px !important; height: 40px !important; min-width: 40px; min-height: 40px; padding: 0 !important; display: grid !important; place-items: center;
+  border: 0 !important; border-radius: 50% !important; background: linear-gradient(180deg, #ffb066, #e27a2d) !important; color: #1b2a1f !important;
+  font: 800 20px/1 inherit !important; box-shadow: 0 3px 0 #a9541b !important; cursor: pointer; }
+:is(#wear-close, #dash-close, #bag-dialog .fd-x, #daily-close, #roadmap-dialog .rm-close):hover { filter: brightness(1.05); }
+:is(#wear-close, #dash-close, #bag-dialog .fd-x, #daily-close, #roadmap-dialog .rm-close):focus-visible { outline: 3px solid #8ff0c8; outline-offset: 2px; }
+#wear-close, #dash-close { position: absolute !important; top: 12px !important; right: 14px !important; left: auto !important; }
+#bag-dialog .fd-x { margin-left: auto; order: 9; }
+
+/* 頭：深緑の 帯に クリームの 字 */
+#wear-dialog .wear-head { background: linear-gradient(110deg, #1b3a2f, #2c5a46) !important; color: #fff4d6; }
+#dash-dialog { padding-top: 0; }
+#dash-dialog .dash-head { margin: 0 -24px 16px; padding: 18px 76px 14px 24px; background: linear-gradient(110deg, #1b3a2f, #2c5a46); color: #fff4d6; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+#dash-dialog .dash-head :is(h2, small, span, b, p, div) { color: inherit; }
+@media (max-width: 640px) { #dash-dialog .dash-head { margin: 0 -18px 14px; padding: 14px 66px 12px 18px; } }
+
+/* マイページの 入口（topbar.js）：ロゴの となりの 自分の 顔。 */
+.me-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-left: 10px; padding: 4px 14px 4px 4px; border: 1px solid #fff9; border-radius: 999px; background: #fffbebdf; color: #1b3a2f; font: 800 13px/1.2 inherit; cursor: pointer; box-shadow: 0 4px 14px #193c2522; }
+.me-face { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #e5e9dc; box-shadow: inset 0 0 0 2px #e27a2d; font-style: normal; font-size: 22px; }
+.me-face img { width: 100%; height: 100%; object-fit: cover; }
+header { gap: 12px; }
+header .brand + .me-button { margin-right: auto; }
+@media (max-width: 900px) { .me-button b { display: none; } .me-button { padding: 4px; margin-left: 6px; } }
+body[data-arcade] .me-button, body[data-race] .me-button, body[data-gp] .me-button { display: none; }
+#wear-dialog .wear-slots button.on { background: #1b3a2f; box-shadow: 0 4px 0 #0f241c; }

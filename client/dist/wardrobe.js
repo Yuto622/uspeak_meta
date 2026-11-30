@@ -333,7 +333,17 @@ export function createWardrobe({ send, isOnline, toast, avatars }) {
           <span class="wear-price owned">ただ</span>
         </button>`;
     }).join('') + '<h4 class="wear-group">おみせの すがた</h4>';
-    $('#wear-grid', dialog).innerHTML = folkCards + items.map((i) => {
+    // 色ちがいは 1 まいの カードに まとめ、下に 色の まる（2026-11・フォートナイトの スタイル・Roblox の 色ちがいの ように）。
+    // カードに 出すのは ためして いる → きて いる → もって いる → さいしょ の 色。買うのは 色ごと（サーバーは そのまま）。
+    const groups = []; const byKey = new Map();
+    for (const it of items) {
+      const key = it.kind && it.kind !== 'vroid' && slot !== 'avatar' ? `k:${it.kind}` : `i:${it.id}`;
+      if (!byKey.has(key)) { const g = []; byKey.set(key, g); groups.push(g); }
+      byKey.get(key).push(it);
+    }
+    const shown = groups.map((g) => g.find((x) => trying && trying.id === x.id) || g.find((x) => x.worn) || g.find((x) => x.owned) || g[0]);
+    const dots = (g, cur) => (g.length < 2 ? '' : `<span class="wear-dots">${g.map((x) => `<span class="wear-dot ${x.id === cur.id ? 'on' : ''} ${x.owned ? 'owned' : ''}" role="button" tabindex="0" data-variant="${esc(x.id)}" style="--c:#${esc(x.colour)}" title="${esc(x.ja)}" aria-label="${esc(x.ja)}"></span>`).join('')}</span>`);
+    $('#wear-grid', dialog).innerHTML = folkCards + shown.map((i, gi) => {
       const state = i.worn ? '' : i.owned ? 'もっている' : i.locked ? `レベル ${i.level} から`
         : i.afford ? '' : `あと ${(i.price - shop.coins).toLocaleString()} コイン`;
       return `
@@ -342,12 +352,17 @@ export function createWardrobe({ send, isOnline, toast, avatars }) {
           <i class="wear-swatch" style="--c:#${esc(i.colour)}"><img data-shot="${esc(i.id)}" alt="" hidden></i>
           <b>${esc(i.ja)}</b>
           <small>${esc(i.en)}</small>
+          ${dots(groups[gi], i)}
           <span class="wear-price ${i.owned ? 'owned' : ''}">${i.owned ? '✓' : `<i class="coin-face"></i>${i.price}`}</span>
           ${state ? `<em>${esc(state)}</em>` : ''}
         </button>`;
     }).join('') || '<p class="wear-empty">この しゅるいは まだ ありません。</p>';
 
     dialog.querySelectorAll('[data-item]').forEach((b) => { b.onclick = () => pick(b.dataset.item); });
+    dialog.querySelectorAll('[data-variant]').forEach((d) => {
+      const go = (e) => { e.stopPropagation(); e.preventDefault(); const id = d.dataset.variant; trying = table.byId.get(id) || null; render(); redress(); };
+      d.onclick = go; d.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); };
+    });
     dialog.querySelectorAll('[data-folk]').forEach((b) => { b.onclick = () => { const p = FOLK_ITEMS.find((x) => x.id === b.dataset.folk); trying = trying?.id === p.id ? null : p; render(); redress(); }; });
     caption();
     bakeVisible();

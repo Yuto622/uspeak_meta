@@ -413,6 +413,8 @@ export function createMainIsland({ send, toast, isOnline, rpg, fishworld, wordho
     if (spot.kind === 'planetarium') { shops.planetarium?.enter(); return true; }
     // 西の 通り（ビルの まちの 西）：モール・すいぞくかん・ふくや・かぐや。中は 別の シーン（venue.js）。見る だけ＝よるも 入れる。
     if (['mall', 'aquarium', 'boutique', 'furniture'].includes(spot.kind)) { shops[spot.kind]?.enter(); return true; }
+    // ふくや：お店の 中に 入る（2026-11・どうぶつの森の ように マネキンを 見て 買う。店員の Mimi は 中の カウンター）。
+    if (spot.kind === 'wear_shop' && shops.clothes) { shops.clothes.enter(); return true; }
     if (spot.kind === 'level_sign') {
       const next = toggleEasyLevel();
       toast(tr('レベルを {lv} に かえたよ', { lv: LEVEL_LABEL[next][0] }));

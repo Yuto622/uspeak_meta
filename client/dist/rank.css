@@ -103,3 +103,7 @@
   .cos-step.s1 { min-height: 96px; } .cos-step.s2 { min-height: 80px; } .cos-step.s3 { min-height: 70px; }
 }
 @media (prefers-reduced-motion: reduce) { #daily-dialog.cosmic::before, .cos-orb::after, .cos-rise, .cos-new, .cos-burst .cos-orb { animation: none; } }
+/* タブは 3 つ＋もっと（daily.js）。よこスクロールを やめて おりかえす。 */
+.cos .rank-tabs { flex-wrap: wrap; overflow: visible; }
+.cos .rank-tabs button { flex: 1 1 auto; min-height: 40px; }
+.cos .rank-tabs .rank-more { flex: 0 0 auto; background: transparent; color: var(--c-ink); border: 1px dashed #ffffff40; }

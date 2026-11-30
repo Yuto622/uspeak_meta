@@ -150,9 +150,9 @@ export function createDashboard({ send, isOnline, toast, onQuick = null }) {
         <div class="dash-month-head"><h3>${bi(now.label, monthEn(now.label))}</h3>${vs ? `<small>${vs}</small>` : ''}${inARow}</div>
         <ul>
           <li><span>きた日</span><b>${now.days}<em>日</em></b></li>
-          <li><span>もんだい</span><b>${now.answers}<em>問</em></b></li>
+          <li><span>もんだい</span><b>${now.answers}<em>もん</em></b></li>
           ${now.accuracy === null ? '' : `<li><span>せいかい</span><b>${now.accuracy}<em>%</em></b></li>`}
-          <li><span>じかん</span><b>${now.minutes}<em>分</em></b></li>
+          <li><span>じかん</span><b>${now.minutes}<em>ふん</em></b></li>
         </ul>${ago}
       </section>` : '';
 

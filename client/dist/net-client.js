@@ -46,7 +46,7 @@ import { createBikeShop } from './bike-shop.js';
 import { createBikeRide } from './bike-ride.js';
 import { createWordHouseUI } from './wordhouse.js';
 import { createFoodUI } from './food.js';
-import { configureShopOrder, onOrderAsk, onOrderRetry, onOrderDone, onOrderError } from './shop-order.js';
+import { configureShopOrder, onOrderAsk, onOrderRetry, onOrderDone, onOrderError, askOrder } from './shop-order.js';
 import { createBagUI } from './bag.js';
 import { createFoodGive } from './food-give.js';
 import { createNpcSocial } from './npc-social.js';
@@ -534,8 +534,23 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     catches: () => aquariumCatches({ walletDex: state.wallet?.dex ?? fishing.store.state.discovered ?? [], fwDex: state.fwDex || [] }),
     onEnter: () => plainSend('fw:peek'),
   };
-  for (const id of ['mall', 'aquarium', 'boutique', 'furniture']) {
-    const extra = id === 'aquarium' ? aquarium : {};
+  // お店の 中（shop-rooms.js）：品の まえで「かう」＝いつもの 英語の 注文。店員さん（ふくやの Mimi）は いつもの クイズと 買いもの。
+  const shopRoom = {
+    onBuy: (item) => {
+      if (state.mode !== 'online') { toast(tr('オンラインで あそべます。')); return; }
+      sendMove();
+      const p = askOrder({ shop: item.kind === 'prop' ? 'prop' : 'wear', id: item.id, icon: item.icon || '🛍' });
+      if (!p) plainSend(item.kind === 'prop' ? 'prop:buy' : 'wear:buy', { id: item.id });
+    },
+    onClerk: () => {
+      const spot = rpg.main?.data?.spots?.find((x) => x.kind === 'wear_shop');
+      if (!spot) return;
+      sendMove();
+      if (clerk) clerk.start(spot, () => main?.openShop?.(spot)); else main?.openShop?.(spot);
+    },
+  };
+  for (const id of ['mall', 'aquarium', 'boutique', 'furniture', 'clothes']) {
+    const extra = id === 'aquarium' ? aquarium : id === 'clothes' ? shopRoom : (id === 'boutique' || id === 'furniture') ? { onBuy: shopRoom.onBuy } : {};
     venues[id] = createVenue(id, { player, camera, toast, rpg, ...extra }); try { rpg.attachVenue?.(venues[id]); } catch { /* 古い rpg.js */ }
   }
   const foodGive = createFoodGive({
@@ -731,7 +746,7 @@ export function setupNet({ scene, camera, view, player, rpg, fishing, avatars, p
     // としょかんの 中：みんな 同じ 場所（中に いる ともだちが 見える。通話には ならない）。
     if (library?.active) return 'in:library';
     if (planetarium?.active) return 'in:planetarium';
-    for (const v of Object.values(venues)) if (v.active) return `in:${v.id}`;   // in:mall / in:aquarium / in:boutique / in:furniture（みんな 同じ 部屋・通話なし）   // プラネタリウムの 中も 同じ（みんな 同じ 部屋・通話なし）
+    for (const v of Object.values(venues)) if (v.active) return v.space || `in:${v.id}`;   // in:mall / in:aquarium / in:boutique / in:furniture（みんな 同じ 部屋・通話なし）   // プラネタリウムの 中も 同じ（みんな 同じ 部屋・通話なし）
     if (myLand.active) return 'in:land';
     // Inside an island building. The name says which building on which island, and the
     // server checks it against the very place it is being asked about.

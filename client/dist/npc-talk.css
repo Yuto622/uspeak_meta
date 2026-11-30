@@ -148,3 +148,16 @@ dialog .clerk-strip .clerk-say { display: flex; flex-wrap: wrap; align-items: ba
 dialog .clerk-strip .clerk-say b { font-size: 13px; color: #e27a2d; }
 dialog .clerk-strip .clerk-say span { font-weight: 700; }
 dialog .clerk-strip .clerk-say em { font-style: normal; font-size: 13px; font-weight: 800; background: #e27a2d; color: #fff; border-radius: 999px; padding: 2px 10px; }
+
+/* 話せる 人の 頭の 上の 💬（talk-bubble.js）。下の「Enter … と はなす」は 小さな ヒントに。 */
+.talk-bubble { position: fixed; left: 0; top: 0; z-index: 5; display: inline-flex; align-items: center; gap: 6px; max-width: 240px; min-height: 40px; padding: 6px 14px 6px 10px;
+  border: 0; border-radius: 18px 18px 18px 6px; background: #fffdf6; color: #1b3a2f; font: 800 14px/1.2 inherit; cursor: pointer; box-shadow: 0 6px 16px #0005, inset 0 0 0 2px #e27a2d;
+  animation: talk-bubble-bob 1.4s ease-in-out infinite; will-change: transform; touch-action: manipulation; }
+.talk-bubble[hidden] { display: none; }
+.talk-bubble span { font-size: 18px; }
+.talk-bubble b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes talk-bubble-bob { 50% { margin-top: -4px; } }
+@media (prefers-reduced-motion: reduce) { .talk-bubble { animation: none; } }
+body.near-bubble #near { transform: translateX(-50%) scale(.82); transform-origin: 50% 100%; opacity: .85; }
+body[data-arcade] .talk-bubble, body[data-race] .talk-bubble, body[data-gp] .talk-bubble, body[data-warp] .talk-bubble { display: none; }
+body[data-npc-talk] #voice-panel { display: none !important; }   /* お店の 中で 話す とき：通話の 小さな わくが 会話に かさなった */

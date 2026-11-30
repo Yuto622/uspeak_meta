@@ -6,7 +6,7 @@
 // ほかの 島（.on-errand-island で 入れ物が 消える 島）では 入れ物ごと 出して カードだけ 見せる（tasks.css）。
 import { isJa, onLangChange, t as tr } from './i18n.js';
 
-const FOLD_KEY = 'uspeak-tasks-fold-v1';
+const FOLD_KEY = 'uspeak-tasks-fold-v2';   // v2（2026-11）：パソコンも はじめは たたむ（いまの 1 つだけ 1 行）
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function createTaskCard({ send = () => {}, isOnline = () => false, guide = null, openHomework = null } = {}) {
@@ -25,8 +25,9 @@ export function createTaskCard({ send = () => {}, isOnline = () => false, guide 
   // スマホの 横もちは 画面が せまいので、はじめは たたんで 札だけ（ひらけば そのまま 覚える）。
   // スマホの 横もちは 保存を 読まず いつも たたんで はじめる（PC で ひらいた 覚えが スマホに 効くと 画面の 半分が カードに なる）。
   const phone = () => matchMedia('(pointer: coarse) and (orientation: landscape) and (max-height: 1100px)').matches;
-  let folded = phone();
-  if (!folded) { try { const saved = localStorage.getItem(FOLD_KEY); if (saved !== null) folded = saved === '1'; } catch { /* private mode */ } }
+  // 2026-11：パソコンも はじめは たたむ（原神・ゼルダの ように いまの 目的 1 行だけ。ひらいた 子は 覚える）。
+  let folded = true;
+  if (!phone()) { try { const saved = localStorage.getItem(FOLD_KEY); if (saved !== null) folded = saved === '1'; } catch { /* private mode */ } }
 
   const text = (task) => (isJa() ? task.ja : (task.en || task.ja));
 
@@ -71,6 +72,12 @@ export function createTaskCard({ send = () => {}, isOnline = () => false, guide 
         <span class="task-fold" aria-hidden="true">${folded ? '▾' : '▴'}</span>
       </button>
       <div class="task-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      ${folded && (hw || first) ? `<div class="task-mini">
+        <span class="task-mini-text">${hw ? `📝 ${esc(hw.title)}` : `🎯 ${esc(text(first))}`}</span>
+        ${hw ? `<b>${hw.answered}/${hw.total}</b>` : (first.need > 1 ? `<b>${first.have}/${first.need}</b>` : '')}
+        ${guide?.available ? `<button type="button" class="task-walk-btn task-mini-walk" aria-pressed="${!!guide.walking}" aria-label="${guide.walking ? tr('あるくのを とめる') : tr('じどうで あるく')}" title="${guide.walking ? tr('あるくのを とめる') : tr('じどうで あるく')}">${guide.walking ? '⏹' : guide.task?.go?.ui ? '👆' : '🚶'}</button>` : ''}
+      </div>` : ''}
+
       ${cheer ? `<div class="task-cheer">✓ ${esc(cheer)}</div>` : ''}
       ${hw ? `<div class="task-now task-hw${hw.overdue ? ' late' : ''}">
         <span class="task-hw-tag">📝 ${tr('しゅくだい')}${dueText(hw) ? ` · ${esc(dueText(hw))}` : ''}</span>

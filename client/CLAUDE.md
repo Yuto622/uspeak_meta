@@ -2361,3 +2361,19 @@ IAC（アイエイシー英会話）むけ。幼児モードの ホームの 2 �
 - VRoid の 材質は 絵の ない matcap と rim を 0 に（`calmToon`）。消すと 昼に 体が 白く 光る。
 - **描かれない 物の 位置を 計算しない**（`matrix-skip.js`・game.js の いちばん 上で 読む）：three の `updateMatrixWorld` を おきかえ、親から たどる ときに `visible = false` の 子と、detail-lod が「遠いので 描かない」に した まとまり（`userData.lodFar`）の 中を とばす。
   見えるように なった フレームで 描く 前に 計算される。自分で 呼んだ `updateMatrixWorld()` と `getWorldPosition` は いつもどおり。あとから 足された 物（`add`）が ある まとまりは とばすのを やめる（前と 同じ 見え方）。メインの島で 1 フレーム 約 6.3ms → 3.7ms（描く 物 2,177 の 位置は ずれ 0）。
+
+## 人気ゲームに よせた UI（2026-11）
+- **右の ボタンは「📱 メニュー」1 つ**（パソコン・`pc-tidy.js`／`body.pc-menu-open`）。いつも 出すのは ちず・もちもの・メニュー。しまった ボタンが タスクで 光ると メニューも 光る。`task-guide.js` の UI 表に `.pc-menu-toggle` を 足して ある（かわりに おす ＝ まず メニューを ひらく）。
+- **看板の 大きさ**（`sign-fit.js`）：島（island-kit）・橋（bridges.js）・U-Speak島（game.js の label）・地域（rpg-world.js）の 看板は `registerSign()`。じぶんより 手前の 看板は じぶんの 所の 大きさまで・ごく 近いと うすく 消す。
+- **タスクは たたんで 1 行**（`tasks.js` の `.task-mini`・保存は `uspeak-tasks-fold-v2`）。
+- **⛶ は 12 びょうで 上の バーへ**（`fullscreen.js` の tuck・`.fs-compact`）。
+- **話せる 人の 頭の 上に 💬**（`talk-bubble.js`・island-kit の `nearPerson`）。会話中は カメラが 相手へ よって（ズーム 11 まで）、とじると もどる（game.js の talkCam）。
+- **きせかえの 色ちがいは 1 まい＋色の まる**（`wardrobe.js`・kind で まとめる・vroid と すがたは まとめない）。
+- **メニューの わく**（`menu-frame.css`）：深緑の 頭・右上の オレンジの ✕（きせかえ・マイページ・もちもの・ランキング・ロードマップ）。
+- ランキングの タブは 3 つ＋もっと（`daily.js`）。ロードマップは みちを いつも 出す（`roadmap.js`）。マイページの 入口は ロゴの となりの 顔（`topbar.js` の `#me-button`）。
+
+## お店の 中（どうぶつの森 ふう／2026-11）
+- `shop-rooms.js` の `buildShopRoom('clothes' | 'boutique' | 'furniture')`。venue.js の VENUES `clothes`（ふくや＝メインの島の wear_shop・入ると この 中）・`boutique`（MAISON U）・`furniture`（ROYAL HOME）。前の `boutique-real.js` は もう 読まない（のこして ある）。
+- 品は **本物**：きせかえ（ぼうし・かお は 頭の マネキン、せなか・むね は トルソー。ふくやは 110 コイン 未満・MAISON U は 110 以上・顔に かく もの は かざらない）、かぐ（`fullFurniture`・たなごとに 1 つ＋で 12 こ）。**日がわり**（日付で えらぶ）。
+- 品の まえ（1.7m）で venue.js が カード（`.venue-look`）→「かう」＝いつもの 英語の 注文（`askOrder`）。店員さんの まえでは「はなす」（ふくやの Mimi＝いつもの クイズと 割引）。
+- **部屋に つたえる 場所**：ふくや `in:main:clothes`・MAISON U `in:main:boutique`・ROYAL HOME `in:main:furniture`（venue の `space`）。部屋の atPlace が `in:main:<spot>` を その お店の 中と みとめる＝店員さんの クイズが 中でも 通る。かぐは `ClassRoom.atFurnitureShop()`（まちづくり島の かぐ屋の 前 か ROYAL HOME の 中）。

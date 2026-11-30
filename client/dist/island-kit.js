@@ -4,6 +4,7 @@
 // same layered terrain, the same dock, the same signposting, the same collision and the
 // same "am I standing at a place" question. Only the buildings and what happens at them
 // differ, so that is all each island module writes.
+import { registerSign } from './sign-fit.js';
 import { registerFolkBody } from './avatar-vrm-game.js';
 import * as THREE from './three.module.js';
 import { buildVillager, villagerSeed } from './villager.js';
@@ -224,6 +225,7 @@ export function createIsland({ scene, build, seed = 20250910, size = null, power
     s.renderOrder = depthTest ? 1 : 3;
     // 言語が変わったときに 焼き直すための道具を、看板自身に持たせておく。
     if (pair) s.userData.repaint = () => { paint(); tex.needsUpdate = true; };
+    registerSign(s);
     root.add(s);
     labels.push(s);
     s.visible = labelsOn;
@@ -593,14 +595,17 @@ export function createIsland({ scene, build, seed = 20250910, size = null, power
     if (spot) beacon.position.set(spot.x, 0, spot.z);
   }
 
+  let talkNpc = null;   // いちばん 近い 話せる 人（talk-bubble.js が 頭の 上に 💬 を 出す）
   function update(t, player) {
     if (realTrees && root.visible) realTrees.update(t);
     if (tuftsMesh && root.visible) tuftsMesh.userData.update(t);
     if (root.visible) houses.update(t);
     if (!root.visible || !built) return;
     if (host) { const d = host.update(t, player.position.x - root.position.x, player.position.z - root.position.z); if (hostLabel) hostLabel.visible = labelsOn && d < 12; }
+    let nearD = NEAR_DISTANCE; talkNpc = null;
     for (const sp of spots) {
       const dist = Math.hypot(player.position.x - root.position.x - sp.def.x, player.position.z - root.position.z - sp.def.z);
+      if (dist < nearD && sp.npc) { nearD = dist; talkNpc = sp.npc; }
       sp.npc.position.y = Math.sin(t * 1.4 + sp.def.x) * 0.05;
       if (dist < 14) sp.npc.rotation.y = Math.atan2(player.position.x - root.position.x - sp.def.x, player.position.z - root.position.z - sp.def.z);
       // Nameplates fade in as a child walks up to a building — unless the signs are down
@@ -742,6 +747,7 @@ export function createIsland({ scene, build, seed = 20250910, size = null, power
   return {
     get data() { return data; },
     get spots() { return data?.spots || []; },
+    get nearPerson() { return root.visible ? talkNpc : null; },
     get target() { return targetId; },
     get visible() { return root.visible; },
     // Called once the island's data file has arrived.

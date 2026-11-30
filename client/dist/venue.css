@@ -10,3 +10,20 @@ html[data-lang=ja] .venue-bar .ja, html:not([data-lang=ja]) .venue-bar .en { dis
 .venue-bar button { min-height: 36px; padding: 4px 14px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #ffb066, #e27a2d); color: #1b2a1f; font: 800 14px/1.2 inherit; cursor: pointer; touch-action: manipulation; }
 @media (max-height: 560px) { .venue-bar { top: 76px; font-size: 12px; padding: 4px 6px 4px 12px; } .venue-bar button { min-height: 34px; font-size: 12px; } }
 body[data-arcade] .venue-bar, body[data-race] .venue-bar, body[data-gp] .venue-bar, body[data-warp] .venue-bar { display: none; }
+
+/* 品・店員さんの まえの カード（venue.js・shop-rooms.js）。どうぶつの森の ように 品の まえに 立つと 出る。 */
+.venue-look { position: fixed; left: 50%; bottom: calc(118px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 12px; min-width: min(420px, 92vw); max-width: 92vw; padding: 10px 12px 10px 14px;
+  border-radius: 22px; background: #fffdf6; color: #1b3a2f; box-shadow: 0 10px 28px #0006, inset 0 0 0 3px #e27a2d; animation: venue-look-in .18s ease-out both; }
+.venue-look[hidden] { display: none; }
+@keyframes venue-look-in { from { transform: translate(-50%, 10px); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+.venue-look .vl-icon { font-size: 30px; line-height: 1; }
+.venue-look .vl-text { flex: 1 1 auto; min-width: 0; display: grid; }
+.venue-look .vl-text b { font-size: 18px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.venue-look .vl-text small { font-size: 12px; color: #5d6a60; }
+.venue-look .vl-text :is(.en, .ja) { font: inherit; }
+.venue-look .vl-price { flex: none; font-weight: 800; font-size: 17px; color: #c0601c; }
+.venue-look .vl-price i { font-style: normal; }
+.venue-look .vl-go { flex: none; min-height: 46px; padding: 6px 18px; border: 0; border-radius: 16px; background: linear-gradient(180deg, #ffb066, #e27a2d); color: #1b2a1f; font: 800 15px/1.2 inherit; cursor: pointer; box-shadow: 0 3px 0 #a9541b; }
+.venue-look .vl-go:active { transform: translateY(2px); box-shadow: 0 1px 0 #a9541b; }
+@media (prefers-reduced-motion: reduce) { .venue-look { animation: none; } }
+html[data-lang=ja] .venue-look .en, html:not([data-lang=ja]) .venue-look .ja { display: none; }

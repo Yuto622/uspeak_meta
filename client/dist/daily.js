@@ -106,6 +106,7 @@ export function createDailyUI({ send, isOnline }) {
   // 数は ぜんぶ 部屋が 決めて 送る（`server/src/game/rankings.js`）。この 画面は ならべる だけ。
   let lastRank = null;
   let pick = 'week_xp';
+  let moreTabs = false;   // ランキングの タブを ぜんぶ 出すか（「もっと」）
   const SEEN_KEY = 'uspeak-rank-seen-v1';
   const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; } catch { return {}; } };
   const writeSeen = (v) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(v)); } catch { /* 見られなくても だいじょうぶ */ } };
@@ -171,19 +172,22 @@ export function createDailyUI({ send, isOnline }) {
         <p class="cos-target">${target}</p>
       </section>`;
 
+    // 2026-11：タブは 3 つ＋「もっと」（クラッシュ・ロワイヤルの ように 大きな タブ を すこし）。えらんで いる ものは いつも 出す。
+    const tabsShown = moreTabs ? boards : boards.filter((x, i) => i < 3 || x.key === pick);
     body().innerHTML = `<div class="cos">
       <div class="daily-rank-head">
         <div><strong>${bi('クラス', 'Class')} ${esc(m.classCode || '')}</strong><small>${bi(`あと ${m.daysLeft}日で あたらしい しゅう（みんな 0 から）`, `New week in ${m.daysLeft} days (everyone starts at 0)`)}</small></div>
         <span class="daily-season">${esc(m.season?.emoji || '✦')} ${esc(m.season?.ja || '')}</span>
       </div>
       ${selfHtml}${goalHtml}
-      <div class="rank-tabs" role="tablist">${boards.map((x) => `<button type="button" role="tab" data-rank-key="${esc(x.key)}" aria-selected="${x.key === pick}">${esc(x.icon)} ${bi(x.ja, x.en)}</button>`).join('')}</div>
+      <div class="rank-tabs" role="tablist">${tabsShown.map((x) => `<button type="button" role="tab" data-rank-key="${esc(x.key)}" aria-selected="${x.key === pick}">${esc(x.icon)} ${bi(x.ja, x.en)}</button>`).join('')}${boards.length > 3 ? `<button type="button" class="rank-more" aria-expanded="${moreTabs}">${moreTabs ? `▴ ${bi('とじる', 'Less')}` : `▾ ${bi('もっと', 'More')}`}</button>` : ''}</div>
       ${boardHtml}
       <p class="cos-fine">${bi('ほかの 子の かずは 見えないよ。くらべるのは きのうの じぶん！', "Other kids' numbers stay private. Beat your past self!")}</p>
       <div class="quiz-actions">
         ${lastBonus ? `<button type="button" id="daily-back">🎁 ${bi('今日のボーナス', "Today's bonus")}</button>` : ''}
         <button type="button" class="primary" id="daily-go">${bi('とじる', 'Close')}</button>
       </div></div>`;
+    const more = body().querySelector('.rank-more'); if (more) more.onclick = () => { moreTabs = !moreTabs; onRank(lastRank); };
     body().querySelectorAll('[data-rank-key]').forEach((t) => { t.onclick = () => { pick = t.dataset.rankKey; onRank(lastRank); body().querySelector('[aria-selected="true"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' }); }; });
     $('#daily-go', dialog).onclick = close;
     const back = $('#daily-back', dialog);

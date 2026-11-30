@@ -205,3 +205,10 @@
 #wear-dialog .wear-group { grid-column: 1 / -1; margin: 6px 4px 0; font-size: 15px; color: #7a4fb0; }
 #wear-dialog .wear-card.folk .wear-swatch img { object-fit: cover; object-position: 50% 12%; }
 #wear-dialog .wear-card.folk .wear-price.owned { font-size: 14px; }
+
+/* 色ちがいの まる（wardrobe.js・2026-11）。おすと その 色を ためす。もって いる 色は ✓ の 小さな 点。 */
+.wear-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 2px 0 1px; }
+.wear-dot { position: relative; width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px #0003; cursor: pointer; }
+.wear-dot.on { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #e27a2d; transform: scale(1.12); }
+.wear-dot.owned::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border-radius: 50%; background: #2f8f5b; box-shadow: 0 0 0 1.5px #fff; }
+.wear-dot:focus-visible { outline: 2px solid #1b3a2f; outline-offset: 2px; }

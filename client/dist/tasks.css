@@ -81,3 +81,11 @@ body[data-main] .quest-panel.has-tasks, body[data-warp] .quest-panel.has-tasks, 
 /* じどうで あるく：カードの いちばん 目立つ ボタン（歩き方が わからない 子の ため）。 */
 #task-card .task-walk-btn { margin-top: 8px; width: 100%; min-height: 44px; border-radius: 12px; border: 0; background: linear-gradient(90deg, #f2b04a, #e27a2d); color: #1b3a2f; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 #a9541b; }
 #task-card .task-walk-btn[aria-pressed="true"] { background: #1b3a2f; color: #fff4d6; box-shadow: 0 3px 0 #0c241c; }
+
+/* たたんだ とき：いまの 1 つを 1 行（2026-11・原神の クエスト表示の ように）。 */
+#task-card .task-mini { display: none; }
+#task-card.folded .task-mini { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; }
+#task-card .task-mini-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: 14px; }
+#task-card .task-mini b { flex: none; font-size: 13px; color: #ffb066; }
+#task-card .task-mini .task-mini-walk { flex: none; width: 36px; min-height: 32px; padding: 0; margin: 0; border-radius: 10px; font-size: 17px; }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) { #task-card.folded .task-mini { display: none; } }   /* スマホは 札 1 つの まま */
